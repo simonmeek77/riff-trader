@@ -108,6 +108,19 @@ canvas{display:block;width:100%;height:100%}
 .empty{color:var(--muted)}
 
 .go{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.transport{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
+.tgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tlab{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);width:100%}
+.lcd{display:flex;align-items:center;background:#0f0d14;border:1px solid #0a0910;border-radius:9px;box-shadow:inset 0 2px 6px #000a;padding:3px}
+.lcd input{width:3.2ch;background:transparent;border:0;color:var(--you);font:500 26px/1 var(--mono);text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 8px #f2b84b66;-moz-appearance:textfield;appearance:textfield;padding:0}
+.lcd input::-webkit-outer-spin-button,.lcd input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.lcd .unit{font:500 11px var(--mono);color:var(--muted);margin:0 6px 0 2px;white-space:nowrap}
+.tbtn{width:38px;height:38px;padding:0;border-radius:7px;font:600 20px/1 var(--mono);background:linear-gradient(180deg,#332d40,#211d2b);border:1px solid #0d0b12;color:var(--fg);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tap{height:44px}
+.lcdsel{width:auto;min-width:5.5ch;background:#0f0d14;border:1px solid #0a0910;box-shadow:inset 0 2px 6px #000a;color:var(--you);font:500 22px var(--mono);padding:6px 10px;border-radius:9px}
+.tnote{font:500 11px var(--mono);color:var(--muted)}
+.mini.bars span{padding:8px 12px;font-size:14px}
+.pending{width:100%;margin:0;font-size:13px;color:var(--you)}
 button{font:600 15px var(--body);color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
 button:hover{border-color:var(--muted)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--me);outline-offset:2px}
@@ -162,6 +175,37 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
       <div class="legend"><span><i style="background:var(--you)"></i>You</span><span><i style="background:var(--me)"></i>Reply</span></div>
     </section>
 
+    <section class="transport" aria-label="Tempo and time">
+      <div class="tgroup">
+        <span class="tlab">Tempo</span>
+        <div class="lcd">
+          <button type="button" class="tbtn" id="bpmDown" aria-label="Slower">&minus;</button>
+          <input type="number" id="bpmNum" min="40" max="240" step="1" inputmode="numeric" aria-label="Tempo in beats per minute">
+          <span class="unit" id="bpmUnit">BPM</span>
+          <button type="button" class="tbtn" id="bpmUp" aria-label="Faster">+</button>
+        </div>
+        <button type="button" class="tap" id="tapBtn">Tap</button>
+      </div>
+      <div class="tgroup">
+        <label class="tlab" for="meter">Time</label>
+        <select id="meter" class="lcdsel">
+          <option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="5/4">5/4</option>
+          <option value="5/8">5/8</option><option value="6/8">6/8</option><option value="7/8">7/8</option><option value="9/8">9/8</option><option value="12/8">12/8</option>
+        </select>
+        <span class="tnote" id="meterNote"></span>
+      </div>
+      <div class="tgroup">
+        <span class="tlab">Bars each</span>
+        <div class="mini bars" role="radiogroup" aria-label="Bars per phrase">
+          <label><input type="radio" name="bars" value="1" id="bars1"><span>1</span></label>
+          <label><input type="radio" name="bars" value="2" id="bars2"><span>2</span></label>
+          <label><input type="radio" name="bars" value="4" id="bars4"><span>4</span></label>
+          <label><input type="radio" name="bars" value="8" id="bars8"><span>8</span></label>
+        </div>
+      </div>
+      <p class="pending" id="pendingNote" hidden></p>
+    </section>
+
     <div class="go">
       <button id="startBtn" type="button">Start</button>
       <div class="meterwrap"><span id="meterLab">Input level</span><div class="meter"><div id="meterFill"></div></div></div>
@@ -212,25 +256,6 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
   <section class="controls" aria-label="Settings">
     <h2>Setup</h2>
     <div class="ctl">
-      <label for="bpm">Tempo <output id="bpmOut">96 BPM</output></label>
-      <div class="row"><input type="range" id="bpm" min="50" max="200" step="1"><button type="button" id="tapBtn">Tap</button></div>
-    </div>
-    <div class="two">
-      <div class="ctl">
-        <span class="lab">Phrase length</span>
-        <div class="seg" role="radiogroup" aria-label="Phrase length in bars">
-          <label><input type="radio" name="bars" value="1" id="bars1"><span>1</span></label>
-          <label><input type="radio" name="bars" value="2" id="bars2"><span>2</span></label>
-          <label><input type="radio" name="bars" value="4" id="bars4"><span>4</span></label>
-        </div>
-      </div>
-      <div class="ctl">
-        <label for="beats">Beats per bar</label>
-        <select id="beats"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="7">7</option></select>
-      </div>
-    </div>
-    <p class="locked" id="lockNote" hidden>Tempo and bar settings are locked while you play. Stop to change them.</p>
-    <div class="ctl">
       <label for="voice">Reply sound</label>
       <select id="voice"><option value="pluck">Plucked string</option><option value="keys">Electric piano</option><option value="synth">Synth lead</option><option value="vibes">Vibes</option></select>
     </div>
@@ -269,9 +294,11 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const DEFAULTS = {bpm:96, bars:2, beats:4, rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {bpm:96, bars:2, meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
+if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
+if (S.beats) { const m = S.beats + '/4'; if (['2/4','3/4','4/4','5/4'].includes(m)) S.meter = m; delete S.beats; }   // older saved settings
 const save = () => { try { localStorage.setItem('riffTrader', JSON.stringify(S)); } catch (e) {} };
 
 /* ---------- audio graph ---------- */
@@ -376,22 +403,23 @@ function disconnectMic(){ if (micSrc) { try { micSrc.disconnect(); } catch (e) {
    Swing moves every second note of a pair later: pairs of 8ths (one per beat) or pairs of 16ths (one per 8th).
    The ratio is the share of the pair the first note takes: 50% straight, 66% triplet swing, 75% dotted. */
 const swingRatio = () => 0.5 + 0.25 * S.swing / 100;
-const swingUnit = () => S.swingGrid === 16 ? 2 : 4;   // 16ths per pair
+// 16ths per swing pair: 8th-note meters (5/8, 6/8, 7/8…) only swing 16ths
+const swingUnit = r => (r && r.m && r.m.eighths) || S.swingGrid === 16 ? 2 : 4;
 // grid position (in 16ths) → seconds from the start of the phrase
 function posTime(pos, r){
-  const u = swingUnit(), R = swingRatio(), k = Math.floor(pos / u), f = (pos - k * u) / u;
+  const u = swingUnit(r), R = swingRatio(), k = Math.floor(pos / u), f = (pos - k * u) / u;
   const g = f < 0.5 ? f * 2 * R : R + (f - 0.5) * 2 * (1 - R);
   return (k + g) * u * r.six;
 }
 // seconds from the start of the phrase → grid position (in 16ths, unrounded)
 function timePos(t, r){
-  const u = swingUnit(), R = swingRatio(), x = t / (u * r.six), k = Math.floor(x), g = x - k;
+  const u = swingUnit(r), R = swingRatio(), x = t / (u * r.six), k = Math.floor(x), g = x - k;
   const f = g < R ? g / (2 * R) : 0.5 + (g - R) / (2 * (1 - R));
   return (k + f) * u;
 }
 // how swung your playing was (0–100 on the Swing knob's scale), from where your offbeats fell; null if it can't tell
 function measureSwing(times, r){
-  const u = swingUnit(), offs = [], busy = [];
+  const u = swingUnit(r), offs = [], busy = [];
   times.forEach(t => { const x = t / (u * r.six), g = x - Math.floor(x); if (g > 0.42 && g < 0.8) offs.push(g); else if (g > 0.12 && g < 0.38) busy.push(g); });
   if (offs.length < 2 || busy.length > offs.length / 2) return null;
   offs.sort((a, b) => a - b);
@@ -819,7 +847,7 @@ function tidy(ns, P){
 }
 
 function compose(src, key, P, round){
-  const rAmt = S.rhythmFree / 100, nAmt = S.noteFree / 100, barLen = run ? run.beats * 4 : 16;
+  const rAmt = S.rhythmFree / 100, nAmt = S.noteFree / 100, barLen = run ? run.barLen : 16;
   const rhythm = [], notes = [], ids = [];
   let base;
   if (!src.length) { base = seedPhrase(key, P); rhythm.push("Didn't hear you, so I started something"); }
@@ -901,29 +929,75 @@ function makeReply(src, key, P, round){
 let run = null, lastReply = null;
 const cycles = [];
 
-function phaseOf(bar){
-  if (bar < 1) return {kind: 'count', turn: 0, barIn: 0};
-  const L = run.L, k = (bar - 1) % (2 * L);
-  return {kind: k < L ? 'you' : 'me', turn: Math.floor((bar - 1) / (2 * L)), barIn: k % L};
+/* Time signatures, in 16ths. Clicks fall on the beats (dotted quarters in 6/8, 9/8, 12/8;
+   the group starts in 5/8 and 7/8). Tempo is quarter notes per minute, or dotted quarters in compound time. */
+const METERS = {
+  '2/4': {bar: 8, clicks: [0, 4]},
+  '3/4': {bar: 12, clicks: [0, 4, 8]},
+  '4/4': {bar: 16, clicks: [0, 4, 8, 12]},
+  '5/4': {bar: 20, clicks: [0, 4, 8, 12, 16]},
+  '5/8': {bar: 10, clicks: [0, 6], eighths: true, note: 'Counted 3+2'},
+  '6/8': {bar: 12, clicks: [0, 6], eighths: true, compound: true, note: 'Two dotted-quarter beats'},
+  '7/8': {bar: 14, clicks: [0, 4, 8], eighths: true, note: 'Counted 2+2+3'},
+  '9/8': {bar: 18, clicks: [0, 6, 12], eighths: true, compound: true, note: 'Three dotted-quarter beats'},
+  '12/8': {bar: 24, clicks: [0, 6, 12, 18], eighths: true, compound: true, note: 'Four dotted-quarter beats'},
+};
+const meterOf = k => METERS[k] || METERS['4/4'];
+function makeTiming(){
+  const m = meterOf(S.meter), six = 60 / S.bpm / (m.compound ? 6 : 4);
+  return {meter: S.meter, m, bpm: S.bpm, six, barLen: m.bar, barDur: m.bar * six, L: S.bars, P: S.bars * m.bar};
 }
-function cycleStart(n){ return run.t0 + (1 + n * 2 * run.L) * run.barDur; }
+const TIMING_KEYS = ['meter', 'm', 'bpm', 'six', 'barLen', 'barDur', 'L', 'P', 't0', 'turnBase'];
+// the timing in force at time `now` (the old one until a change takes over)
+const tmAt = now => (run.old && now < run.switchAt) ? run.old : run;
+
+function phaseOf(bar, tm = run){
+  if (bar < 1) return {kind: 'count', turn: tm.turnBase, barIn: 0};
+  const L = tm.L, k = (bar - 1) % (2 * L);
+  return {kind: k < L ? 'you' : 'me', turn: tm.turnBase + Math.floor((bar - 1) / (2 * L)), barIn: k % L};
+}
+function cycleStart(n, tm = run){ return tm.t0 + (1 + (n - tm.turnBase) * 2 * tm.L) * tm.barDur; }
 function getCycle(n){ return cycles[n] || (cycles[n] = {you: null, me: null, rhythm: [], notesMoves: [], memory: [], mode: S.input}); }
 
 function schedule(){
   const r = run; if (!r) return;
-  const horizon = A.ctx.currentTime + 0.15;
-  for (;;) {
-    const t = r.t0 + r.beatIdx * r.beatDur; if (t >= horizon) break;
-    const bar = Math.floor(r.beatIdx / r.beats), beat = r.beatIdx % r.beats, ph = phaseOf(bar);
-    playClick(t, beat === 0, ph.kind);
-    // with swing on, quiet ticks on the swung offbeats so you can feel the lilt
-    if (S.swing >= 4) (S.swingGrid === 16 ? [1, 2, 3] : [2]).forEach(p => playClick(t + posTime(p, r), false, 'sub'));
-    if (beat === 0 && ph.barIn === 0) {
+  const horizon = A.ctx.currentTime + 0.2;
+  while (r.t0 + r.nextBar * r.barDur < horizon) {
+    const b = r.nextBar, ph = phaseOf(b);
+    // tempo, time or phrase length changed: switch as your next turn would start, with a fresh count-in bar
+    if (r.pendingSwitch && ph.kind === 'you' && ph.barIn === 0) { switchTiming(r.t0 + b * r.barDur, ph.turn); continue; }
+    const t = r.t0 + b * r.barDur, u = swingUnit(r);
+    r.m.clicks.forEach((p, i) => playClick(t + posTime(p, r), i === 0, ph.kind));
+    // quiet ticks: the 8th pulse in 8th-note meters; the swung offbeats when swing is on
+    for (let p = 1; p < r.barLen; p++) {
+      if (r.m.clicks.includes(p)) continue;
+      const pulse = r.m.eighths && p % 2 === 0, swung = S.swing >= 4 && p % (u / 2) === 0;
+      if (pulse || swung) playClick(t + posTime(p, r), false, 'sub');
+    }
+    if (ph.barIn === 0) {
       if (ph.kind === 'you') { const c = getCycle(ph.turn); c.mode = S.input; if (S.input === 'demo') playDemo(t); }
       if (ph.kind === 'me') queueAnalysis(ph.turn, t);
     }
-    r.beatIdx++;
+    r.nextBar++;
   }
+}
+
+function switchTiming(T, turn){
+  const r = run, old = {};
+  TIMING_KEYS.forEach(k => { old[k] = r[k]; });
+  r.old = old; r.switchAt = T;
+  Object.assign(r, makeTiming(), {t0: T, turnBase: turn, nextBar: 0, pendingSwitch: false});
+  updatePending();
+}
+
+// a change made while playing waits for the next round
+function updatePending(){
+  const note = $('pendingNote');
+  if (!run) { note.hidden = true; return; }
+  const differs = run.bpm !== S.bpm || run.meter !== S.meter || run.L !== S.bars;
+  run.pendingSwitch = differs;
+  note.hidden = !differs;
+  if (differs) note.textContent = `Changes to ${S.bpm} BPM, ${S.meter}, ${S.bars} bar${S.bars > 1 ? 's' : ''} at your next turn, after a bar of count-in.`;
 }
 
 const latSec = () => S.latency / 1000;
@@ -973,11 +1047,10 @@ async function startJam(){
   say('');
   await ensureAudio();
   if (S.input === 'mic') { if (!(await enableMic())) return; } else disconnectMic();
-  const beatDur = 60 / S.bpm;
-  run = {t0: A.ctx.currentTime + 0.35, beatDur, six: beatDur / 4, beats: S.beats, barDur: S.beats * beatDur, L: S.bars, P: S.bars * S.beats * 4, beatIdx: 0, timeouts: [], sources: new Set()};
+  run = {...makeTiming(), t0: A.ctx.currentTime + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
   cycles.length = 0; lastReply = null; lastKey = null; resetMemory();
   run.timer = setInterval(schedule, 25); schedule();
-  lockSettings(true);
+  updatePending();
   $('startBtn').textContent = 'Stop'; $('startBtn').classList.add('stop');
   try { if (navigator.wakeLock) run.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   buildPips();
@@ -989,7 +1062,7 @@ function stopJam(){
   run.sources.forEach(s => { try { s.stop(); } catch (e) {} });
   try { run.wake && run.wake.release(); } catch (e) {}
   run = null;
-  lockSettings(false);
+  updatePending();
   $('startBtn').textContent = 'Start'; $('startBtn').classList.remove('stop');
   setPhase('idle', 'Stopped', 'Press Start to trade again.');
 }
@@ -1030,7 +1103,8 @@ function setPhase(kind, title, where){
 }
 function buildPips(){
   const p = $('pips'); p.textContent = '';
-  for (let i = 0; i < (run ? run.beats : S.beats); i++) { const d = document.createElement('div'); d.className = 'pip' + (i === 0 ? ' first' : ''); p.appendChild(d); }
+  const n = run ? tmAt(A.ctx.currentTime).m.clicks.length : meterOf(S.meter).clicks.length;
+  for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'pip' + (i === 0 ? ' first' : ''); p.appendChild(d); }
 }
 function say(t, bad){ const m = $('msg'); m.textContent = t; m.classList.toggle('bad', !!bad); }
 
@@ -1060,17 +1134,18 @@ const COL = {};
 function drawRoll(now){
   g2.clearRect(0, 0, cw, ch);
   if (!run) { drawIdle(); return; }
-  const r = run, beatsF = (now - r.t0) / r.beatDur, bar = Math.floor(beatsF / r.beats);
-  const n = bar < 1 ? 0 : phaseOf(bar).turn, cs = cycleStart(n), total = 2 * r.L * r.barDur;
+  const r = tmAt(now), bar = Math.floor((now - r.t0) / r.barDur);
+  const n = bar < 1 ? r.turnBase : phaseOf(bar, r).turn, cs = cycleStart(n, r), total = 2 * r.L * r.barDur;
   const X = t => (t - cs) / total * cw, half = cw / 2, top = 22, bot = ch - 8;
   g2.fillStyle = COL['--you'] + '14'; g2.fillRect(0, 0, half, ch);
   g2.fillStyle = COL['--me'] + '14'; g2.fillRect(half, 0, half, ch);
   // grid
-  for (let b = 0; b <= 2 * r.L * r.beats; b++) {
-    const x = Math.round(b / (2 * r.L * r.beats) * cw) + 0.5, isBar = b % r.beats === 0;
+  for (let b = 0; b <= 2 * r.L; b++) r.m.clicks.forEach((p, i) => {
+    if (b === 2 * r.L && i > 0) return;
+    const x = Math.round(X(cs + b * r.barDur + posTime(p, r))) + 0.5, isBar = i === 0;
     g2.strokeStyle = isBar ? COL['--line'] : COL['--line'] + '66'; g2.lineWidth = isBar ? 1.5 : 1;
     g2.beginPath(); g2.moveTo(x, isBar ? 0 : top); g2.lineTo(x, ch); g2.stroke();
-  }
+  });
   g2.font = '500 11px "IBM Plex Mono", monospace'; g2.textBaseline = 'top';
   g2.fillStyle = COL['--you']; g2.fillText('YOU', 8, 6);
   g2.fillStyle = COL['--me']; g2.fillText('REPLY', half + 8, 6);
@@ -1121,15 +1196,18 @@ let meterV = 0;
 function frame(){
   const now = A ? A.ctx.currentTime - (A.ctx.outputLatency || 0) : 0;
   if (run) {
-    const r = run, beatsF = (now - r.t0) / r.beatDur;
-    if (beatsF < 0) setPhase('count', 'Get ready', '');
+    const r = tmAt(now), nClicks = r.m.clicks.length;
+    if ($('pips').children.length !== nClicks) buildPips();
+    if (now < r.t0) setPhase('count', 'Get ready', '');
     else {
-      const bi = Math.floor(beatsF), bar = Math.floor(bi / r.beats), beat = bi % r.beats, ph = phaseOf(bar);
-      if (ph.kind === 'count') setPhase('count', String(r.beats - beat), 'Count-in. Play when the bar turns over.');
+      const bar = Math.floor((now - r.t0) / r.barDur), inBar = now - r.t0 - bar * r.barDur, ph = phaseOf(bar, r);
+      let beat = 0; r.m.clicks.forEach((p, i) => { if (posTime(p, r) <= inBar + 0.001) beat = i; });
+      const meterTxt = `${r.bpm} BPM, ${r.meter}`;
+      if (ph.kind === 'count') setPhase('count', String(nClicks - beat), `Count-in at ${meterTxt}. Play when the bar turns over.`);
       else if (ph.kind === 'you') setPhase('you', 'Your turn', `Bar ${ph.barIn + 1} of ${r.L}. Play a phrase.`);
       else {
-        const left = (r.L - ph.barIn) * r.beats - beat;
-        setPhase('me', 'My reply', left <= r.beats ? `You're back in ${left}…` : `Bar ${ph.barIn + 1} of ${r.L}. Listen, then answer back.`);
+        const left = (r.L - ph.barIn - 1) * nClicks + (nClicks - beat);
+        setPhase('me', 'My reply', left <= nClicks ? `You're back in ${left}…` : `Bar ${ph.barIn + 1} of ${r.L}. Listen, then answer back.`);
       }
       const pips = $('pips').children;
       for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('on', i === beat);
@@ -1143,8 +1221,10 @@ function frame(){
 
 /* ---------- controls ---------- */
 function syncUI(){
-  $('bpm').value = S.bpm; $('bpmOut').textContent = S.bpm + ' BPM';
-  $('bars' + S.bars).checked = true; $('beats').value = S.beats;
+  if (document.activeElement !== $('bpmNum')) $('bpmNum').value = S.bpm;
+  $('bpmUnit').textContent = meterOf(S.meter).compound ? 'BPM ♩.' : 'BPM ♩';
+  $('bars' + S.bars).checked = true; $('meter').value = S.meter;
+  $('meterNote').textContent = meterOf(S.meter).note || '';
   $('voice').value = S.voice; $(S.input === 'mic' ? 'inMic' : 'inDemo').checked = true;
   $('sens').value = S.sens; $('sensOut').textContent = S.sens + ' / 10';
   KNOBS.forEach(k => k.render());
@@ -1154,12 +1234,8 @@ function syncUI(){
   $('latency').value = Math.max(0, S.latency); $('latOut').textContent = S.latency < 0 ? 'auto' : S.latency + ' ms';
   $('meterLab').textContent = S.input === 'mic' ? 'Mic level' : 'Demo level';
 }
-function lockSettings(on){
-  ['bpm', 'tapBtn', 'beats', 'bars1', 'bars2', 'bars4'].forEach(id => $(id).disabled = on);
-  $('lockNote').hidden = !on;
-}
 const bindRange = (id, key) => $(id).addEventListener('input', e => { S[key] = +e.target.value; syncUI(); save(); applyVolumes(); });
-bindRange('bpm', 'bpm'); bindRange('sens', 'sens'); bindRange('latency', 'latency');
+bindRange('sens', 'sens'); bindRange('latency', 'latency');
 
 /* ---------- knobs ---------- */
 const KNOBS = [];
@@ -1229,8 +1305,20 @@ document.querySelectorAll('input[name=style]').forEach(el => el.addEventListener
 }));
 makeKnob('kClick', 'clickVol', 'Click volume', '#cfc8de', v => v + '%');
 makeKnob('kReply', 'replyVol', 'Reply volume', '#cfc8de', v => v + '%');
-document.querySelectorAll('input[name=bars]').forEach(el => el.addEventListener('change', e => { S.bars = +e.target.value; save(); }));
-$('beats').addEventListener('change', e => { S.beats = +e.target.value; save(); buildPips(); });
+document.querySelectorAll('input[name=bars]').forEach(el => el.addEventListener('change', e => { S.bars = +e.target.value; save(); updatePending(); }));
+$('meter').addEventListener('change', e => { S.meter = e.target.value; save(); syncUI(); updatePending(); if (!run) buildPips(); });
+function setBpm(v){ S.bpm = Math.max(40, Math.min(240, Math.round(v) || 96)); save(); syncUI(); updatePending(); }
+$('bpmNum').addEventListener('change', e => setBpm(+e.target.value));
+$('bpmNum').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('bpmNum').addEventListener('blur', () => syncUI());
+// − and +: tap for one, hold to keep going
+[['bpmDown', -1], ['bpmUp', 1]].forEach(([id, d]) => {
+  const el = $(id); let hold = null, rpt = null;
+  const stop = () => { clearTimeout(hold); clearInterval(rpt); hold = rpt = null; };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); setBpm(S.bpm + d); hold = setTimeout(() => { rpt = setInterval(() => setBpm(S.bpm + d), 70); }, 400); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, stop));
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBpm(S.bpm + d); } });
+});
 $('voice').addEventListener('change', e => { S.voice = e.target.value; save(); });
 document.querySelectorAll('input[name=input]').forEach(el => el.addEventListener('change', async e => {
   S.input = e.target.value; save(); syncUI();
@@ -1240,7 +1328,7 @@ document.querySelectorAll('input[name=input]').forEach(el => el.addEventListener
 let taps = [];
 $('tapBtn').addEventListener('click', () => {
   const t = performance.now(); taps = taps.filter(x => t - x < 2500); taps.push(t);
-  if (taps.length >= 2) { const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); S.bpm = Math.max(50, Math.min(200, Math.round(60000 / iv))); syncUI(); save(); }
+  if (taps.length >= 2) { const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); setBpm(60000 / iv); }
 });
 $('startBtn').addEventListener('click', () => run ? stopJam() : startJam());
 $('calBtn').addEventListener('click', measure);

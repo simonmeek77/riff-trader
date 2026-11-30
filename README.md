@@ -7,6 +7,17 @@ outside the key, and so on. Then it's your turn again, round and round.
 
 Everything is in one file, `index.html`. No build step, no server code, no data leaves the device.
 
+## Tempo, time and phrase length
+
+The strip under the phrase roll sets them, and you can change them while you play:
+the change waits for your next turn and gives you a bar of count-in at the new setting.
+
+- **Tempo:** 40–240 BPM. Type it, tap − or + (hold to keep going), or Tap it in.
+  It counts quarter notes, or dotted quarters in 6/8, 9/8 and 12/8.
+- **Time:** 2/4, 3/4, 4/4, 5/4, 5/8 (counted 3+2), 6/8, 7/8 (counted 2+2+3), 9/8, 12/8.
+  The click is on the beats; 8th-note meters add a quiet 8th pulse.
+- **Bars each:** 1, 2, 4 or 8 bars per phrase.
+
 ## How it works
 
 1. **Listening.** The mic signal is recorded on the audio clock. When your turn ends, the app finds
