@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Riff Trader: your phrase (amber) and the reply (teal), with the playhead between them -->
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="#16131d"/>
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="none" stroke="#352f47" stroke-width="16"/>
+  <rect x="150" y="250" width="300" height="96" rx="48" fill="#f2b84b"/>
+  <rect x="210" y="400" width="200" height="96" rx="48" fill="#f2b84b" opacity=".75"/>
+  <rect x="574" y="528" width="300" height="96" rx="48" fill="#5ccbc2"/>
+  <rect x="614" y="678" width="200" height="96" rx="48" fill="#5ccbc2" opacity=".75"/>
+  <rect x="500" y="190" width="24" height="644" rx="12" fill="#efeaf6"/>
+</svg>

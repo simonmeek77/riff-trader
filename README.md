@@ -149,6 +149,29 @@ Later idea: a foot pedal (for example a Bluetooth page-turner) to say "my turn" 
 
 The "What the reply did" panel names the rhythm moves and the note moves it made each round.
 
+## The installed app (Windows and Android)
+
+`app/` wraps the same web app in [Tauri 2](https://tauri.app), so it installs and runs offline on
+a Windows laptop and an Android phone or tablet. `app/scripts/build-web.mjs` copies `index.html`
+into `app/dist` and swaps the Google Fonts link for bundled fonts (`@fontsource`); the web
+version on GitHub Pages carries on as it is. Nothing in `app/dist`, `node_modules` or build
+output is kept in Git.
+
+Build it (from `app/`):
+
+```powershell
+npm install
+npx tauri build                       # Windows installer: src-tauri\target\release\bundle\nsis\
+npx tauri android build --apk         # Android: src-tauri\gen\android\app\build\outputs\apk\
+```
+
+Android needs the Android SDK and NDK (`ANDROID_HOME`, `NDK_HOME`) and Rust's Android targets
+(`rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`).
+The app icon is drawn in `app/icon.svg`; `npx tauri icon icon.svg` makes every size from it.
+
+The Windows installer isn't code-signed yet, so Windows shows "Windows protected your PC" the
+first time: More info, then Run anyway.
+
 ## Running it
 
 **On the PC:** open `index.html` in Chrome or Edge and allow the microphone. Use "Demo riffs" to
