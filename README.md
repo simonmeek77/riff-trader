@@ -53,6 +53,13 @@ the change waits for your next turn and gives you a bar of count-in at the new s
   again after a change), or *Drum kit (808)*: synthesised kick, snare, clap, hats and ride,
   with a pattern for the time signature and style and a short snare fill into your turn.
   The Beat knob sets its volume.
+- **My beat:** tap your own. **Make a beat** opens four pads (Kick, Snare, Hi-hat, Open hat;
+  keys 1–4 or Z X C V on a computer). Press Record: a bar of clicks, then the loop goes round
+  with a quiet click and each tap is snapped to the nearest 8th or 16th (your choice).
+  *Layer each time round* keeps adding until you press **Use this beat**; *One pass, then loop*
+  records once and plays it back. 1 or 2 bars long. Tap a square on the grid to add or remove
+  a hit; **Undo last pass** takes back one time round. The beat is kept with the session or
+  song, for its time signature (in another one, the drum kit plays instead).
 
 ## Your instrument and the reply's sound
 

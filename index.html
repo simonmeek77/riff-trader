@@ -152,7 +152,7 @@ button.armed{border-color:var(--warn);color:var(--warn)}
 .pending{width:100%;margin:0;font-size:13px;color:var(--you)}
 .formsel{font-size:15px;max-width:15em}
 .beatgroup{width:100%}
-.beatbtns{grid-template-columns:repeat(3,1fr);margin:0;width:100%;max-width:520px}
+.beatbtns{grid-template-columns:repeat(4,1fr);margin:0;width:100%;max-width:640px}
 .beatside{display:grid;gap:8px;justify-items:end}
 .drumlights{display:flex;gap:6px}
 .drumlights i{font:500 10px/18px var(--mono);font-style:normal;width:20px;height:20px;text-align:center;border-radius:5px;border:1px solid var(--line);color:var(--muted);transition:background .06s}
@@ -215,6 +215,33 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
 .stopbig{font:800 18px var(--display);padding:12px 26px;border:none;border-radius:999px;background:var(--warn);color:#230803}
 .playnote{flex:1;min-width:0;margin:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:480px) and (orientation:landscape){ body.playing .phase{font-size:30px} body.playing .where{font-size:12px;margin-top:2px} body.playing .stage{gap:6px} body.playing .formstrip{min-height:0} }
+/* beat editor */
+.beated{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;gap:10px;overflow:auto;
+  padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px));
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.behead{display:flex;align-items:center;gap:12px}
+.behead h2{margin:0;font:800 24px var(--display)}
+.behead .tnote{flex:1}
+.beopts{display:flex;gap:8px;flex-wrap:wrap}
+.begridwrap{overflow-x:auto}
+.begrid{display:grid;gap:3px;min-width:100%}
+.begrid .lab{font:500 11px var(--mono);color:var(--muted);text-transform:uppercase;align-self:center;padding-right:6px;white-space:nowrap}
+.begrid button{padding:0;height:26px;min-width:14px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
+.begrid button.beat{border-color:#4a4360}
+.begrid button.bar{border-left:2px solid var(--muted)}
+.begrid button.on{background:#e98a5a;border-color:#e98a5a}
+.begrid button.now{outline:2px solid var(--fg);outline-offset:-2px}
+.bestatus{margin:0;font-size:14px;color:var(--you);min-height:1.4em}
+.bepads{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:200px}
+.pad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;border:1px solid #0d0b12;
+  background:linear-gradient(180deg,#332d40,#211d2b);box-shadow:inset 0 1px 0 #ffffff14,0 3px 6px #0007;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pad b{font:800 20px var(--display)} .pad small{font:500 11px var(--mono);color:var(--muted)}
+.pad.hit{background:#e98a5a;color:#16131d} .pad.hit small{color:#16131d}
+.beact{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.recbtn{font:800 18px var(--display);padding:12px 26px;border:none;border-radius:999px;background:var(--warn);color:#230803}
+.recbtn.on{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
+.usebtn{margin-left:auto;font:800 16px var(--display);padding:12px 20px;border:none;border-radius:999px;background:var(--you);color:#1d1606}
+@media (orientation:landscape) and (max-height:500px){ .bepads{grid-template-columns:repeat(4,1fr);min-height:110px} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -304,7 +331,10 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
           <label><input type="radio" name="clickMode" value="always" id="cm-always"><span><i></i>Click</span></label>
           <label><input type="radio" name="clickMode" value="countin" id="cm-countin"><span><i></i>Count-in only</span></label>
           <label><input type="radio" name="clickMode" value="drums" id="cm-drums"><span><i></i>Drums (808)</span></label>
+          <label><input type="radio" name="clickMode" value="mine" id="cm-mine"><span><i></i>My beat</span></label>
         </div>
+        <button type="button" class="small" id="beOpen">Make a beat</button>
+        <span class="tnote" id="myBeatNote"></span>
       </div>
       <p class="pending" id="pendingNote" hidden></p>
     </section>
@@ -382,6 +412,38 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
     </section>
   </div>
 
+  <section class="beated" id="beatEd" hidden aria-label="Make a beat">
+    <div class="behead"><h2>Make a beat</h2><span class="tnote" id="beInfo"></span><button type="button" class="small" id="beClose">Close</button></div>
+    <div class="beopts">
+      <div class="mini" role="radiogroup" aria-label="How taps are kept">
+        <label><input type="radio" name="beMode" value="layer" id="beMode-layer"><span>Layer each time round</span></label>
+        <label><input type="radio" name="beMode" value="once" id="beMode-once"><span>One pass, then loop</span></label>
+      </div>
+      <div class="mini" role="radiogroup" aria-label="Snap taps to">
+        <label><input type="radio" name="beGrid" value="8" id="beGrid-8"><span>8ths</span></label>
+        <label><input type="radio" name="beGrid" value="16" id="beGrid-16"><span>16ths</span></label>
+      </div>
+      <div class="mini" role="radiogroup" aria-label="Length">
+        <label><input type="radio" name="beBars" value="1" id="beBars-1"><span>1 bar</span></label>
+        <label><input type="radio" name="beBars" value="2" id="beBars-2"><span>2 bars</span></label>
+      </div>
+    </div>
+    <div class="begridwrap"><div class="begrid" id="beGridBox"></div></div>
+    <p class="bestatus" id="beStatus"></p>
+    <div class="bepads">
+      <button type="button" class="pad" data-k="kick"><b>Kick</b><small>1 · Z</small></button>
+      <button type="button" class="pad" data-k="snare"><b>Snare</b><small>2 · X</small></button>
+      <button type="button" class="pad" data-k="hat"><b>Hi-hat</b><small>3 · C</small></button>
+      <button type="button" class="pad" data-k="ohat"><b>Open hat</b><small>4 · V</small></button>
+    </div>
+    <div class="beact">
+      <button type="button" class="recbtn" id="beRec">Record</button>
+      <button type="button" class="small" id="beUndo">Undo last pass</button>
+      <button type="button" class="small" id="beClear">Clear</button>
+      <button type="button" class="usebtn" id="beUse">Use this beat</button>
+    </div>
+  </section>
+
   <section class="controls" aria-label="Settings">
     <h2>Setup</h2>
     <div class="ctl">
@@ -434,8 +496,8 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const APP_VERSION = 7;
-const DEFAULTS = {lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const APP_VERSION = 8;
+const DEFAULTS = {myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
@@ -599,7 +661,10 @@ function measureSwing(times, r){
 }
 const swingText = v => v < 2 ? 'Straight' : Math.round(50 + v / 4) + '%';
 
-function track(node){ if (run) { run.sources.add(node); node.onended = () => run && run.sources.delete(node); } }
+function track(node){
+  const bag = run ? run.sources : (BE && BE.rec ? BE.rec.sources : null);
+  if (bag) { bag.add(node); node.onended = () => bag.delete(node); }
+}
 
 function playClick(t, accent, kind){
   const ctx = A.ctx, o = ctx.createOscillator(), g = ctx.createGain();
@@ -1385,7 +1450,11 @@ function schedule(){
         const pulse = r.m.eighths && p % 2 === 0, swung = S.swing >= 4 && p % (u / 2) === 0;
         if (pulse || swung) playClick(t + posTime(p, r), false, 'sub');
       }
-    } else if (S.clickMode === 'drums') {
+    } else if (S.clickMode === 'mine' && myBeatFits()) {
+      // your own beat: bar by bar through its length
+      const mb = S.myBeat, bi = (b - 1) % mb.bars;
+      mb.hits.forEach(([k, p, v]) => { if (Math.floor(p / r.barLen) === bi) drum(k, t + posTime(p - bi * r.barLen, r), v); });
+    } else if (S.clickMode === 'drums' || S.clickMode === 'mine') {
       const nx = phaseOf(b + 1);
       drumHits(r, nx.kind === 'you' && nx.barIn === 0).forEach(([k, p, v]) => drum(k, t + posTime(p, r), v));
     }
@@ -1802,7 +1871,8 @@ function syncUI(){
   if (document.activeElement !== $('bpmNum')) $('bpmNum').value = S.bpm;
   $('bpmUnit').textContent = meterOf(S.meter).compound ? 'BPM ♩.' : 'BPM ♩';
   $('bars' + S.bars).checked = true; $('meter').value = S.meter; $('cm-' + (S.clickMode || 'always')).checked = true;
-  $('drumLights').hidden = S.clickMode !== 'drums';
+  $('drumLights').hidden = S.clickMode !== 'drums' && S.clickMode !== 'mine';
+  $('myBeatNote').textContent = S.clickMode !== 'mine' ? '' : myBeatFits() ? `Your beat: ${S.myBeat.hits.length} hits, ${S.myBeat.bars} bar${S.myBeat.bars > 1 ? 's' : ''}` : (S.myBeat ? `Your beat is in ${S.myBeat.meter}; playing the drum kit in ${S.meter}` : 'No beat yet: Make a beat. Playing the drum kit meanwhile.');
   $('st-' + (S.starts === 'me' ? 'me' : 'you')).checked = true;
   $('predictBtn').setAttribute('aria-pressed', S.predict ? 'true' : 'false'); $('autoLatBtn').setAttribute('aria-pressed', S.autoLat ? 'true' : 'false');
   if (!FORMS[S.form]) S.form = 'even';
@@ -1974,9 +2044,138 @@ $('startBtn').addEventListener('click', () => run ? stopJam() : startJam());
 $('stopBtn2').addEventListener('click', () => stopJam());
 $('ctlBtn').addEventListener('click', () => { enterPlayView(false); $('viewBtn').hidden = false; });
 $('viewBtn').addEventListener('click', () => { enterPlayView(true); $('viewBtn').hidden = true; });
+/* ---------- your own beat: tap it in ----------
+   Record: a bar of clicks, then the loop goes round with a quiet click. Tap the pads (or keys 1-4 / Z X C V);
+   each tap is snapped to the nearest 8th or 16th. Layer keeps adding each time round until you press
+   Use this beat; One pass records once, then loops it for you to hear. Tap a square on the grid to fix a hit. */
+const PADS = [['kick', 'Kick'], ['snare', 'Snare'], ['hat', 'Hi-hat'], ['ohat', 'Open hat']];
+const PADVEL = {kick: 1, snare: 0.95, hat: 0.6, ohat: 0.6};
+let BE = null;
+const myBeatFits = () => S.myBeat && S.myBeat.meter === S.meter && S.myBeat.hits && S.myBeat.hits.length;
+function beLen(){ return BE.bars * meterOf(S.meter).bar; }
+function openBeatEditor(){
+  if (run) stopJam();
+  const mb = S.myBeat && S.myBeat.meter === S.meter ? S.myBeat : null;
+  BE = {hits: mb ? mb.hits.map(h => h.slice()) : [], bars: mb ? mb.bars : 1, passes: [], rec: null};
+  $('beatEd').hidden = false; document.body.style.overflow = 'hidden';
+  syncBeatEditor(); beSay(mb ? 'Your beat so far. Record to add to it, or tap squares to change it.' : 'Press Record: one bar of clicks, then tap the pads in time.');
+}
+function closeBeatEditor(){ beStop(); $('beatEd').hidden = true; document.body.style.overflow = ''; BE = null; }
+function beSay(t){ $('beStatus').textContent = t; }
+function syncBeatEditor(){
+  if (!BE) return;
+  $('beMode-' + S.beatMode).checked = true; $('beGrid-' + S.beatGrid).checked = true; $('beBars-' + BE.bars).checked = true;
+  $('beInfo').textContent = `${S.meter} at ${S.bpm} BPM · ${BE.hits.length} hit${BE.hits.length === 1 ? '' : 's'}`;
+  $('beRec').textContent = BE.rec ? 'Stop' : 'Record'; $('beRec').classList.toggle('on', !!BE.rec);
+  renderBeatGrid();
+}
+function renderBeatGrid(){
+  const box = $('beGridBox'), L = beLen(), barLen = meterOf(S.meter).bar, step = S.beatGrid === 8 ? 2 : 1, clicks = meterOf(S.meter).clicks;
+  const cols = []; for (let p = 0; p < L; p += step) cols.push(p);
+  box.style.gridTemplateColumns = `auto repeat(${cols.length}, minmax(14px, 1fr))`;
+  box.textContent = '';
+  PADS.forEach(([k, name]) => {
+    const lab = document.createElement('span'); lab.className = 'lab'; lab.textContent = name; box.appendChild(lab);
+    cols.forEach(p => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.dataset.p = p;
+      const inBar = p % barLen;
+      b.className = (BE.hits.some(h => h[0] === k && h[1] === p) ? 'on ' : '') + (inBar === 0 ? 'bar ' : clicks.includes(inBar) ? 'beat' : '');
+      b.setAttribute('aria-label', `${name}, bar ${Math.floor(p / barLen) + 1}, 16th ${inBar + 1}`);
+      b.addEventListener('click', () => { const i = BE.hits.findIndex(h => h[0] === k && h[1] === p);
+        if (i >= 0) BE.hits.splice(i, 1); else { BE.hits.push([k, p, PADVEL[k]]); BE.passes.push([[k, p]]); if (A) drum(k, A.ctx.currentTime, PADVEL[k]); }
+        syncBeatEditor(); });
+      box.appendChild(b);
+    });
+  });
+}
+async function beStart(){
+  await ensureAudio();
+  const tm = makeTiming(), ctx = A.ctx;
+  BE.rec = {...tm, t0: ctx.currentTime + 0.3, nextBar: 0, recording: true, sources: new Set(), passStart: BE.passes.length};
+  if (S.beatMode === 'once') BE.hits = [];
+  BE.rec.timer = setInterval(beSchedule, 25); beSchedule();
+  syncBeatEditor(); beSay('Count-in…');
+}
+function beStop(){
+  if (!BE || !BE.rec) return;
+  clearInterval(BE.rec.timer); BE.rec.sources.forEach(n => { try { n.stop(); } catch (e) {} });
+  BE.rec = null; syncBeatEditor();
+}
+function beSchedule(){
+  const R = BE && BE.rec; if (!R) return;
+  const horizon = A.ctx.currentTime + 0.2;
+  while (R.t0 + R.nextBar * R.barDur < horizon) {
+    const b = R.nextBar, t = R.t0 + b * R.barDur;
+    if (b === 0) R.m.clicks.forEach((p, i) => playClick(t + posTime(p, R), i === 0, 'count'));
+    else {
+      const bi = (b - 1) % BE.bars;
+      R.m.clicks.forEach((p, i) => playClick(t + posTime(p, R), i === 0, 'sub'));   // a quiet click to keep you in time
+      BE.hits.forEach(([k, p, v]) => { if (Math.floor(p / R.barLen) === bi) drum(k, t + posTime(p - bi * R.barLen, R), v); });
+    }
+    R.nextBar++;
+  }
+}
+// a tap: play it now; while recording, snap it to the grid (where you heard the beat) and keep it
+function padHit(k){
+  if (!A || !BE) return;
+  const now = A.ctx.currentTime; drum(k, now, PADVEL[k]);
+  const pad = document.querySelector(`.pad[data-k="${k}"]`); if (pad) { pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90); }
+  const R = BE.rec; if (!R || !R.recording) return;
+  const heard = now - (A.ctx.outputLatency || 0) - 0.025;              // what you heard, less a touch of tap delay
+  const loopDur = BE.bars * R.barDur, rel = heard - (R.t0 + R.barDur);
+  if (rel < -R.six * 1.5) return;                                         // still counting in
+  const pass = Math.max(0, Math.floor((rel + R.six) / loopDur)), inLoop = ((rel % loopDur) + loopDur) % loopDur;
+  const step = S.beatGrid === 8 ? 2 : 1, L = beLen();
+  let pos = Math.round(timePos(inLoop, R) / step) * step; if (pos >= L) pos -= L;
+  if (BE.hits.some(h => h[0] === k && h[1] === pos)) return;
+  BE.hits.push([k, pos, PADVEL[k]]);
+  (BE.passes[R.passStart + pass] = BE.passes[R.passStart + pass] || []).push([k, pos]);
+  syncBeatEditor();
+}
+// the editor's loop: where it is, and One pass stops recording after its pass
+function beFrame(){
+  const R = BE && BE.rec;
+  if (R) {
+    const now = A.ctx.currentTime - (A.ctx.outputLatency || 0), rel = now - (R.t0 + R.barDur), loopDur = BE.bars * R.barDur;
+    if (rel < 0) beSay(`Count-in: ${R.m.clicks.length - Math.min(R.m.clicks.length - 1, Math.floor((now - R.t0) / R.barDur * R.m.clicks.length))}…`);
+    else {
+      const pass = Math.floor(rel / loopDur), pos = Math.floor(timePos(rel % loopDur, R)), step = S.beatGrid === 8 ? 2 : 1;
+      if (S.beatMode === 'once' && R.recording && pass >= 1) { R.recording = false; }
+      beSay(R.recording ? (S.beatMode === 'once' ? 'Recording one pass: tap the pads.' : `Layering, time round ${pass + 1}: tap to add. Use this beat when it's done.`)
+                        : 'Playing it back. Use this beat, or Record to start again.');
+      const col = Math.floor(pos / step) * step;
+      document.querySelectorAll('#beGridBox button').forEach(b => b.classList.toggle('now', +b.dataset.p === col));
+    }
+  }
+  requestAnimationFrame(beFrame);
+}
+requestAnimationFrame(beFrame);
+$('beOpen').addEventListener('click', openBeatEditor);
+$('beClose').addEventListener('click', closeBeatEditor);
+$('beRec').addEventListener('click', () => BE.rec ? beStop() : beStart());
+$('beClear').addEventListener('click', () => { BE.hits = []; BE.passes = []; syncBeatEditor(); });
+$('beUndo').addEventListener('click', () => {
+  for (let i = BE.passes.length - 1; i >= 0; i--) { const ps = BE.passes[i]; if (ps && ps.length) { BE.hits = BE.hits.filter(h => !ps.some(([k, p]) => h[0] === k && h[1] === p)); BE.passes.splice(i, 1); break; } }
+  syncBeatEditor();
+});
+$('beUse').addEventListener('click', () => {
+  if (!BE.hits.length) { beSay('No hits yet: record some, or tap squares on the grid.'); return; }
+  S.myBeat = {meter: S.meter, bars: BE.bars, hits: BE.hits.slice().sort((a, b) => a[1] - b[1])}; S.clickMode = 'mine'; save();
+  closeBeatEditor(); syncUI(); say(`Your beat is set: ${S.myBeat.hits.length} hits over ${S.myBeat.bars} bar${S.myBeat.bars > 1 ? 's' : ''} of ${S.meter}.`);
+});
+document.querySelectorAll('.pad').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); padHit(b.dataset.k); }));
+document.querySelectorAll('input[name=beMode]').forEach(el => el.addEventListener('change', e => { S.beatMode = e.target.value; save(); }));
+document.querySelectorAll('input[name=beGrid]').forEach(el => el.addEventListener('change', e => { S.beatGrid = +e.target.value; save(); syncBeatEditor(); }));
+document.querySelectorAll('input[name=beBars]').forEach(el => el.addEventListener('change', e => { beStop(); BE.bars = +e.target.value; BE.hits = BE.hits.filter(h => h[1] < beLen()); syncBeatEditor(); }));
+document.addEventListener('keydown', e => {
+  if (!BE || e.repeat || /INPUT|SELECT/.test(e.target.tagName)) return;
+  const k = {Digit1: 'kick', KeyZ: 'kick', Digit2: 'snare', KeyX: 'snare', Digit3: 'hat', KeyC: 'hat', Digit4: 'ohat', KeyV: 'ohat'}[e.code];
+  if (k) { e.preventDefault(); padHit(k); }
+});
+
 function enterPlayView(on){ document.body.classList.toggle('playing', on); if (on) window.scrollTo(0, 0); }
 $('calBtn').addEventListener('click', measure);
-document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); run ? stopJam() : startJam(); } });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !BE && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); run ? stopJam() : startJam(); } });
 
 /* ---------- library: freeform, sessions and songs ----------
    Freeform: settings as you leave them, nothing kept between jams.
