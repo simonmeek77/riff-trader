@@ -23,6 +23,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--fg)}
 body{font:15px/1.45 var(--body);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-tap-highlight-color:transparent}
 .wrap{max-width:1180px;margin:0 auto;padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
@@ -145,6 +146,20 @@ button.armed{border-color:var(--warn);color:var(--warn)}
 .tnote{font:500 11px var(--mono);color:var(--muted)}
 .mini.bars span{padding:8px 12px;font-size:14px}
 .pending{width:100%;margin:0;font-size:13px;color:var(--you)}
+.formsel{font-size:15px;max-width:15em}
+.customform{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pair{display:flex;align-items:center;gap:4px;background:#0f0d14;border:1px solid #0a0910;border-radius:9px;padding:4px 6px;font:500 12px var(--mono);color:var(--muted)}
+.pair select{width:auto;padding:4px 6px;font:500 13px var(--mono);border-radius:6px}
+.pair .y{color:var(--you)} .pair .m{color:var(--me)}
+.pair button{padding:2px 7px;font-size:13px;border-radius:6px}
+.formstrip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:24px}
+.fpair{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--line);opacity:.65}
+.fpair span{display:flex;align-items:center;justify-content:center;font:500 11px var(--mono);color:#16131d;min-width:16px}
+.fpair .y{background:var(--you)} .fpair .m{background:var(--me)}
+.fpair.now{opacity:1;border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+.fpair.now .on{box-shadow:inset 0 -3px 0 #16131d}
+.fpair span.dim{filter:saturate(.4) brightness(.8)}
+.formlab{font:500 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
 button{font:600 15px var(--body);color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
 button:hover{border-color:var(--muted)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--me);outline-offset:2px}
@@ -215,6 +230,7 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
         </div>
         <div class="pips" id="pips" aria-hidden="true"></div>
       </div>
+      <div class="formstrip" id="formStrip" aria-label="The form: your bars and the reply's bars, round by round"></div>
       <div class="rollbox"><canvas id="roll" aria-label="Phrase roll: your phrase and the reply"></canvas></div>
       <div class="legend"><span><i style="background:var(--you)"></i>You</span><span><i style="background:var(--me)"></i>Reply</span></div>
     </section>
@@ -239,14 +255,19 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
         <span class="tnote" id="meterNote"></span>
       </div>
       <div class="tgroup">
-        <span class="tlab">Bars each</span>
-        <div class="mini bars" role="radiogroup" aria-label="Bars per phrase">
+        <label class="tlab" for="formSel">Form</label>
+        <select id="formSel" class="lcdsel formsel"></select>
+      </div>
+      <div class="tgroup" id="barsGroup">
+        <span class="tlab">Bars</span>
+        <div class="mini bars" role="radiogroup" aria-label="Bars">
           <label><input type="radio" name="bars" value="1" id="bars1"><span>1</span></label>
           <label><input type="radio" name="bars" value="2" id="bars2"><span>2</span></label>
           <label><input type="radio" name="bars" value="4" id="bars4"><span>4</span></label>
           <label><input type="radio" name="bars" value="8" id="bars8"><span>8</span></label>
         </div>
       </div>
+      <div class="customform" id="customForm" hidden></div>
       <p class="pending" id="pendingNote" hidden></p>
     </section>
 
@@ -356,7 +377,7 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const DEFAULTS = {instrument:'guitar', replyPoly:'mono', bpm:96, bars:2, meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {instrument:'guitar', replyPoly:'mono', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
@@ -600,11 +621,11 @@ const DEMO = [
   [[2,1,57],[3,1,57],[4,2,60],[7,2,57],[10,1,62],[11,1,63],[12,4,64]],
   [[0,2,52],[3,1,55],[4,2,57],[6,2,55],[10,2,57],[12,1,60],[13,1,62],[14,2,64],[16,6,62],[24,2,60],[26,6,57]],
 ];
-function playDemo(t){
+function playDemo(t, P){
   const r = run, riff = pick(DEMO);
   const span = Math.ceil(Math.max(...riff.map(n => n[0] + n[1])) / 16) * 16;
-  for (let k = 0; k * span < r.P; k++) for (const [p, l, m] of riff) {
-    const pos = k * span + p; if (pos >= r.P) continue;
+  for (let k = 0; k * span < P; k++) for (const [p, l, m] of riff) {
+    const pos = k * span + p; if (pos >= P) continue;
     pluck(t + posTime(pos, r), posTime(pos + l, r) - posTime(pos, r), m + INST().demo, 0.65 + rnd() * 0.3, A.demo);
   }
 }
@@ -1010,12 +1031,30 @@ function addChords(ns, key){
   return {jazz: 'Chords: quartal voicings (stacked 4ths)', blues: 'Chords: double stops in thirds', funk: 'Chords: short stabs'}[st] || 'Chords on the longer notes';
 }
 
+// The reply's turn can be shorter or longer than yours.
+function fitReply(res, src, key, P, Pme, round){
+  if (Pme === P) return;
+  const barLen = run ? run.barLen : 16;
+  if (Pme < P) {   // the busiest stretch of it, starting on a bar line
+    let best = 0, bestN = -1;
+    for (let st = 0; st + Pme <= P; st += barLen) { const n = res.notes.filter(x => x.pos >= st && x.pos < st + Pme).length; if (n > bestN) { bestN = n; best = st; } }
+    res.notes = tidy(res.notes.filter(x => x.pos >= best && x.pos < best + Pme).map(x => ({...x, pos: x.pos - best})), Pme);
+    res.rhythm.push(`Answered with ${Pme / barLen} bar${Pme / barLen > 1 ? 's' : ''} of it`);
+  } else {         // longer: this take, then more takes on your phrase
+    const out = [];
+    for (let k = 0; k * P < Pme; k++) (k === 0 ? res.notes : compose(src, key, P, round).notes).forEach(x => { if (k * P + x.pos < Pme) out.push({...x, pos: k * P + x.pos}); });
+    res.notes = tidy(out, Pme);
+    res.rhythm.push(`A longer answer: ${Math.ceil(Pme / P)} takes on your phrase`);
+  }
+  if (!res.notes.length) res.notes = seedPhrase(key, Pme);
+}
+
 // The whole reply for one round: style form, compose (avoiding a repeat of a recent reply), memory, style finish.
-function makeReply(src, key, P, round){
+function makeReply(src, key, P, round, Pme = P){
   const st = STYLE(), step = st.form === 'aab' ? round % 3 : -1, mem = [];
   let res;
   if (step === 1 && lastReply && lastReply.length) {
-    res = {notes: tidy(lastReply.map(n => ({...n, midi: n.midi + 5, mem: false, chord: undefined})), P), rhythm: ['Kept my last line'], notesMoves: ['Same line again, up a fourth (the IV chord)'], ids: []};
+    res = {notes: tidy(lastReply.filter(n => n.pos < Pme).map(n => ({...n, midi: n.midi + 5, mem: false, chord: undefined})), Pme), rhythm: ['Kept my last line'], notesMoves: ['Same line again, up a fourth (the IV chord)'], ids: []};
   } else {
     const mirrorOnly = S.rhythmFree < 5 && S.noteFree < 5;
     for (let tries = 0; tries < 5; tries++) {
@@ -1029,6 +1068,7 @@ function makeReply(src, key, P, round){
     }
     const rc = recall(res.notes, round, P, key);
     if (rc) { res.notes = rc.ns; mem.push(rc.label); }
+    fitReply(res, src, key, P, Pme, round);
   }
   if (S.replyPoly === 'poly') { const lab = addChords(res.notes, key); if (lab) res.notesMoves.push(lab); }
   if (st.staccato) res.notes.forEach(n => { n.len = Math.min(n.len, 2); });
@@ -1059,20 +1099,57 @@ const METERS = {
   '12/8': {bar: 24, clicks: [0, 6, 12, 18], eighths: true, compound: true, note: 'Four dotted-quarter beats'},
 };
 const meterOf = k => METERS[k] || METERS['4/4'];
+/* Forms: a round is a pair, your bars then the reply's bars. A form is a list of pairs that repeats. */
+const FORMS = {
+  even:    {name: 'Even trades', usesBars: true, make: N => [[N, N]]},
+  short:   {name: 'Call, short answer', usesBars: true, make: N => [[N, Math.max(1, N / 2)]]},
+  long:    {name: 'Short call, long answer', usesBars: true, make: N => [[Math.max(1, N / 2), N]]},
+  trading: {name: 'Trading 4s, 2s, 1s', make: () => [[4, 4], [4, 4], [2, 2], [2, 2], [1, 1], [1, 1], [1, 1], [1, 1]]},
+  build:   {name: 'Build up: 1, 2, 4 bars', make: () => [[1, 1], [2, 2], [4, 4]]},
+  song:    {name: 'From the song’s riffs', usesBars: true, make: N => songForm(N)},
+  random:  {name: 'Random', make: () => randomForm()},
+  custom:  {name: 'Your own', make: () => S.customForm},
+};
+function randomForm(){
+  const out = [];
+  for (let i = 0; i < 12; i++) { const y = pick([1, 2, 2, 4]); out.push([y, pick([y, y, Math.max(1, y / 2), Math.min(8, y * 2)])]); }
+  return out;
+}
+// one pair per established riff, each as long as the riff (in this time signature)
+function songForm(N){
+  const song = curSong(), rs = song ? song.riffs.filter(x => x.established && x.meter === S.meter) : [];
+  if (!rs.length) return [[N, N]];
+  return rs.map(x => { const b = Math.max(1, Math.round(x.P / meterOf(x.meter).bar)); return [b, b]; });
+}
+function cleanForm(f){
+  const ok = (Array.isArray(f) ? f : []).filter(c => Array.isArray(c) && c.length === 2)
+    .map(([y, m]) => [Math.max(1, Math.min(8, Math.round(+y) || 1)), Math.max(1, Math.min(8, Math.round(+m) || 1))]).slice(0, 16);
+  return ok.length ? ok : [[2, 2]];
+}
+const formKey = () => `${S.form}:${S.bars}:${S.form === 'custom' ? JSON.stringify(S.customForm) : ''}`;
 function makeTiming(){
   const m = meterOf(S.meter), six = 60 / S.bpm / (m.compound ? 6 : 4);
-  return {meter: S.meter, m, bpm: S.bpm, six, barLen: m.bar, barDur: m.bar * six, L: S.bars, P: S.bars * m.bar};
+  const form = cleanForm((FORMS[S.form] || FORMS.even).make(S.bars)), fOff = [];
+  let C = 0; form.forEach(([y, mm]) => { fOff.push(C); C += y + mm; });
+  return {meter: S.meter, m, bpm: S.bpm, six, barLen: m.bar, barDur: m.bar * six, form, fOff, C, formKey: formKey()};
 }
-const TIMING_KEYS = ['meter', 'm', 'bpm', 'six', 'barLen', 'barDur', 'L', 'P', 't0', 'turnBase'];
+const TIMING_KEYS = ['meter', 'm', 'bpm', 'six', 'barLen', 'barDur', 'form', 'fOff', 'C', 'formKey', 't0', 'turnBase'];
 // the timing in force at time `now` (the old one until a change takes over)
 const tmAt = now => (run.old && now < run.switchAt) ? run.old : run;
 
 function phaseOf(bar, tm = run){
-  if (bar < 1) return {kind: 'count', turn: tm.turnBase, barIn: 0};
-  const L = tm.L, k = (bar - 1) % (2 * L);
-  return {kind: k < L ? 'you' : 'me', turn: tm.turnBase + Math.floor((bar - 1) / (2 * L)), barIn: k % L};
+  if (bar < 1) return {kind: 'count', turn: tm.turnBase, barIn: 0, ci: 0, you: tm.form[0][0], me: tm.form[0][1], bars: 1};
+  const k = bar - 1, loop = Math.floor(k / tm.C), inLoop = k % tm.C, F = tm.form.length;
+  let ci = 0; while (ci < F - 1 && tm.fOff[ci + 1] <= inLoop) ci++;
+  const [y, mm] = tm.form[ci], off = inLoop - tm.fOff[ci], turn = tm.turnBase + loop * F + ci;
+  return off < y ? {kind: 'you', turn, barIn: off, bars: y, ci, you: y, me: mm} : {kind: 'me', turn, barIn: off - y, bars: mm, ci, you: y, me: mm};
 }
-function cycleStart(n, tm = run){ return tm.t0 + (1 + (n - tm.turnBase) * 2 * tm.L) * tm.barDur; }
+const formIndex = (n, tm) => { const F = tm.form.length, j = n - tm.turnBase; return ((j % F) + F) % F; };
+const pairOf = (n, tm = run) => tm.form[formIndex(n, tm)];
+function cycleStart(n, tm = run){
+  const F = tm.form.length, j = n - tm.turnBase, loop = Math.floor(j / F);
+  return tm.t0 + (1 + loop * tm.C + tm.fOff[formIndex(n, tm)]) * tm.barDur;
+}
 function getCycle(n){ return cycles[n] || (cycles[n] = {you: null, me: null, rhythm: [], notesMoves: [], memory: [], mode: S.input}); }
 
 function schedule(){
@@ -1091,7 +1168,7 @@ function schedule(){
       if (pulse || swung) playClick(t + posTime(p, r), false, 'sub');
     }
     if (ph.barIn === 0) {
-      if (ph.kind === 'you') { const c = getCycle(ph.turn); c.mode = S.input; if (S.input === 'demo') playDemo(t); }
+      if (ph.kind === 'you') { const c = getCycle(ph.turn); Object.assign(c, {mode: S.input, youBars: ph.you, meBars: ph.me}); if (S.input === 'demo') playDemo(t, ph.you * r.barLen); }
       if (ph.kind === 'me') queueAnalysis(ph.turn, t);
     }
     r.nextBar++;
@@ -1110,10 +1187,11 @@ function switchTiming(T, turn){
 function updatePending(){
   const note = $('pendingNote');
   if (!run) { note.hidden = true; return; }
-  const differs = run.bpm !== S.bpm || run.meter !== S.meter || run.L !== S.bars;
+  const differs = run.bpm !== S.bpm || run.meter !== S.meter || run.formKey !== formKey();
   run.pendingSwitch = differs;
   note.hidden = !differs;
-  if (differs) note.textContent = `Changes to ${S.bpm} BPM, ${S.meter}, ${S.bars} bar${S.bars > 1 ? 's' : ''} at your next turn, after a bar of count-in.`;
+  if (differs) note.textContent = `Changes to ${S.bpm} BPM, ${S.meter}, ${(FORMS[S.form] || FORMS.even).name.toLowerCase()} at your next turn, after a bar of count-in.`;
+  renderFormStrip(true);
 }
 
 const latSec = () => S.latency / 1000;
@@ -1127,7 +1205,8 @@ function queueAnalysis(n, T){
 
 function analyse(n, T, lat){
   const r = run; if (!r) return;
-  const ctx = A.ctx, c = getCycle(n), yStart = T - r.L * r.barDur, pre = r.six * 0.5;
+  const ctx = A.ctx, c = getCycle(n), yb = c.youBars || r.form[0][0], mb = c.meBars || r.form[0][1];
+  const P = yb * r.barLen, Pme = mb * r.barLen, yStart = T - yb * r.barDur, pre = r.six * 0.5;
   const x = getSamples(yStart + lat - pre, T + lat);
   const evs = detect(x, ctx.sampleRate, S.sens);
   // your feel: how swung your offbeats were, measured before quantising
@@ -1139,18 +1218,18 @@ function analyse(n, T, lat){
     if (e.midi == null) continue;
     const p0 = timePos(e.t - pre, r);
     let pos = Math.round(p0);
-    if (pos < 0) pos = 0; if (pos >= r.P) continue;
+    if (pos < 0) pos = 0; if (pos >= P) continue;
     const prev = notes[notes.length - 1];
     // a quieter re-trigger of the same note right after it is usually the string ringing, not a new note
     if (prev && prev.midi === e.midi && pos - prev.pos <= 1 && e.vel < prev.vel * 0.6) continue;
     notes.push({pos, len: Math.max(1, Math.round(timePos(e.t - pre + e.dur, r) - p0)), midi: e.midi, vel: e.vel});
   }
-  notes = tidy(notes, r.P);
+  notes = tidy(notes, P);
   const song = curSong(); let songInfo = null;
-  if (song) { const sl = songListen(song, notes, r); notes = sl.notes; songInfo = sl.info; }
+  if (song) { const sl = songListen(song, notes, {...r, P}); notes = sl.notes; songInfo = sl.info; }
   const key = song && song.key ? (lastKey = {...song.key}) : estimateKey(notes);
   c.songInfo = songInfoText(songInfo);
-  const res = makeReply(notes, key, r.P, n);
+  const res = makeReply(notes, key, P, n, Pme);
   Object.assign(c, {you: notes, me: res.notes, rhythm: res.rhythm, notesMoves: res.notesMoves, memory: res.memory, key, heard: evs.length});
   lastReply = res.notes;
   const now = ctx.currentTime;
@@ -1186,6 +1265,7 @@ function stopJam(){
   updatePending();
   $('startBtn').textContent = 'Start'; $('startBtn').classList.remove('stop');
   setPhase('idle', 'Stopped', 'Press Start to trade again.');
+  formPos = null; renderFormStrip(true);
 }
 
 /* ---------- latency measuring ---------- */
@@ -1257,13 +1337,13 @@ function drawRoll(now){
   g2.clearRect(0, 0, cw, ch);
   if (!run) { drawIdle(); return; }
   const r = tmAt(now), bar = Math.floor((now - r.t0) / r.barDur);
-  const n = bar < 1 ? r.turnBase : phaseOf(bar, r).turn, cs = cycleStart(n, r), total = 2 * r.L * r.barDur;
-  const X = t => (t - cs) / total * cw, half = cw / 2, top = 22, bot = ch - 8;
+  const n = bar < 1 ? r.turnBase : phaseOf(bar, r).turn, cs = cycleStart(n, r), [yb, mb] = pairOf(n, r), total = (yb + mb) * r.barDur;
+  const X = t => (t - cs) / total * cw, half = cw * yb / (yb + mb), top = 22, bot = ch - 8;
   g2.fillStyle = COL['--you'] + '14'; g2.fillRect(0, 0, half, ch);
-  g2.fillStyle = COL['--me'] + '14'; g2.fillRect(half, 0, half, ch);
+  g2.fillStyle = COL['--me'] + '14'; g2.fillRect(half, 0, cw - half, ch);
   // grid
-  for (let b = 0; b <= 2 * r.L; b++) r.m.clicks.forEach((p, i) => {
-    if (b === 2 * r.L && i > 0) return;
+  for (let b = 0; b <= yb + mb; b++) r.m.clicks.forEach((p, i) => {
+    if (b === yb + mb && i > 0) return;
     const x = Math.round(X(cs + b * r.barDur + posTime(p, r))) + 0.5, isBar = i === 0;
     g2.strokeStyle = isBar ? COL['--line'] : COL['--line'] + '66'; g2.lineWidth = isBar ? 1.5 : 1;
     g2.beginPath(); g2.moveTo(x, isBar ? 0 : top); g2.lineTo(x, ch); g2.stroke();
@@ -1274,7 +1354,7 @@ function drawRoll(now){
   g2.fillStyle = COL['--muted']; g2.textAlign = 'right'; g2.fillText(bar < 1 ? 'COUNT-IN' : `ROUND ${n + 1}`, cw - 8, 6); g2.textAlign = 'left';
   const c = cycles[n];
   // live input envelope for your half
-  const lat = (c ? c.mode : S.input) === 'demo' ? 0 : latSec(), sr = A.ctx.sampleRate, ys = cs, ye = cs + r.L * r.barDur;
+  const lat = (c ? c.mode : S.input) === 'demo' ? 0 : latSec(), sr = A.ctx.sampleRate, ys = cs, ye = cs + yb * r.barDur;
   g2.fillStyle = COL['--you'] + '55';
   for (const k of rec.chunks) {
     const t = k.start / sr - lat; if (t < ys || t > ye) continue;
@@ -1297,7 +1377,7 @@ function drawRoll(now){
       if (w > 26) { g2.fillStyle = COL['--muted']; g2.font = '500 10px "IBM Plex Mono", monospace'; g2.fillText(NOTE[pcOf(nt.midi)], x + 1, y - 12 < top ? y + rowH + 2 : y - 12); }
     });
     drawSet(c.you, 0, COL['--you']);
-    drawSet(c.me, r.L * r.barDur, COL['--me']);
+    drawSet(c.me, yb * r.barDur, COL['--me']);
   }
   // playhead
   if (now >= cs) { const x = X(now); g2.fillStyle = COL['--fg']; g2.fillRect(x - 1, 0, 2, ch); }
@@ -1328,16 +1408,19 @@ function frame(){
       let beat = 0; r.m.clicks.forEach((p, i) => { if (posTime(p, r) <= inBar + 0.001) beat = i; });
       const meterTxt = `${r.bpm} BPM, ${r.meter}`;
       if (ph.kind === 'count') setPhase('count', String(nClicks - beat), `Count-in at ${meterTxt}. Play when the bar turns over.`);
-      else if (ph.kind === 'you') setPhase('you', 'Your turn', `Bar ${ph.barIn + 1} of ${r.L}. Play a phrase.`);
+      else if (ph.kind === 'you') setPhase('you', 'Your turn', `Bar ${ph.barIn + 1} of ${ph.bars}. Then I answer with ${ph.me} bar${ph.me > 1 ? 's' : ''}.`);
       else {
-        const left = (r.L - ph.barIn - 1) * nClicks + (nClicks - beat);
-        setPhase('me', 'My reply', left <= nClicks ? `You're back in ${left}…` : `Bar ${ph.barIn + 1} of ${r.L}. Listen, then answer back.`);
+        const left = (ph.bars - ph.barIn - 1) * nClicks + (nClicks - beat), next = phaseOf(bar + ph.bars - ph.barIn, r);
+        const nextTxt = next.kind === 'you' ? ` Next: ${next.bars} bar${next.bars > 1 ? 's' : ''} for you.` : '';
+        setPhase('me', 'My reply', left <= nClicks ? `You're back in ${left}…${nextTxt}` : `Bar ${ph.barIn + 1} of ${ph.bars}. Listen, then answer back.${nextTxt}`);
       }
+      formPos = {ci: ph.kind === 'count' ? -1 : ph.ci, kind: ph.kind, form: r.form};
       const pips = $('pips').children;
       for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('on', i === beat);
     }
   }
   drawRoll(now);
+  renderFormStrip();
   meterV = Math.max(rec.level, meterV * 0.92); rec.level *= 0.9;
   $('meterFill').style.width = Math.min(100, Math.sqrt(meterV) * 120) + '%';
   requestAnimationFrame(frame);
@@ -1348,6 +1431,8 @@ function syncUI(){
   if (document.activeElement !== $('bpmNum')) $('bpmNum').value = S.bpm;
   $('bpmUnit').textContent = meterOf(S.meter).compound ? 'BPM ♩.' : 'BPM ♩';
   $('bars' + S.bars).checked = true; $('meter').value = S.meter;
+  if (!FORMS[S.form]) S.form = 'even';
+  $('formSel').value = S.form; $('barsGroup').hidden = !FORMS[S.form].usesBars; renderCustomForm();
   $('meterNote').textContent = meterOf(S.meter).note || '';
   $('instrument').value = S.instrument; $('rp-' + (S.replyPoly === 'poly' ? 'poly' : 'mono')).checked = true;
   $('instNote').textContent = 'You: ' + INST().name;
@@ -1431,7 +1516,50 @@ document.querySelectorAll('input[name=style]').forEach(el => el.addEventListener
 }));
 makeKnob('kClick', 'clickVol', 'Click volume', '#cfc8de', v => v + '%');
 makeKnob('kReply', 'replyVol', 'Reply volume', '#cfc8de', v => v + '%');
-document.querySelectorAll('input[name=bars]').forEach(el => el.addEventListener('change', e => { S.bars = +e.target.value; save(); updatePending(); }));
+document.querySelectorAll('input[name=bars]').forEach(el => el.addEventListener('change', e => { S.bars = +e.target.value; save(); updatePending(); renderFormStrip(true); }));
+// form controls
+Object.entries(FORMS).forEach(([k, f]) => { const o = document.createElement('option'); o.value = k; o.textContent = f.name; $('formSel').appendChild(o); });
+$('formSel').addEventListener('change', e => { S.form = e.target.value; save(); syncUI(); updatePending(); renderFormStrip(true); });
+function renderCustomForm(){
+  const box = $('customForm'); box.hidden = S.form !== 'custom'; if (box.hidden) return;
+  box.textContent = '';
+  S.customForm = cleanForm(S.customForm);
+  const opts = [1, 2, 3, 4, 6, 8];
+  S.customForm.forEach((pair, i) => {
+    const d = document.createElement('div'); d.className = 'pair';
+    const mk = (cls, label, idx) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = label; d.appendChild(sp);
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', `Round ${i + 1}: ${label} bars`);
+      opts.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); }); sel.value = pair[idx];
+      sel.addEventListener('change', () => { S.customForm[i][idx] = +sel.value; save(); updatePending(); renderFormStrip(true); }); d.appendChild(sel); };
+    mk('y', 'You', 0); mk('m', 'Reply', 1);
+    if (S.customForm.length > 1) { const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', `Remove round ${i + 1}`);
+      x.addEventListener('click', () => { S.customForm.splice(i, 1); save(); renderCustomForm(); updatePending(); renderFormStrip(true); }); d.appendChild(x); }
+    box.appendChild(d);
+  });
+  if (S.customForm.length < 16) { const add = document.createElement('button'); add.type = 'button'; add.className = 'small'; add.textContent = '+ Add a round';
+    add.addEventListener('click', () => { S.customForm.push(S.customForm[S.customForm.length - 1].slice()); save(); renderCustomForm(); updatePending(); renderFormStrip(true); }); box.appendChild(add); }
+}
+// the strip on the stage: each round's pair, the one you're in lit up
+let formPos = null, formShown = '';
+function renderFormStrip(force){
+  const box = $('formStrip');
+  const form = run ? formPos && formPos.form || run.form : (S.form === 'random' ? null : makeTiming().form);
+  const key = JSON.stringify([form, formPos && formPos.ci, formPos && formPos.kind, S.form, !!run]);
+  if (!force && key === formShown) return; formShown = key;
+  box.textContent = '';
+  const lab = document.createElement('span'); lab.className = 'formlab'; lab.textContent = (FORMS[S.form] || FORMS.even).name; box.appendChild(lab);
+  if (!form) { const t = document.createElement('span'); t.className = 'tnote'; t.textContent = 'A new pattern each time you start'; box.appendChild(t); return; }
+  const unit = Math.max(10, Math.min(18, 260 / form.reduce((a, [y, m]) => a + y + m, 0)));
+  form.forEach(([y, m], i) => {
+    const d = document.createElement('div'); d.className = 'fpair' + (run && formPos && formPos.ci === i ? ' now' : '');
+    const a = document.createElement('span'), b = document.createElement('span');
+    a.className = 'y'; b.className = 'm'; a.textContent = y; b.textContent = m;
+    a.style.width = y * unit + 'px'; b.style.width = m * unit + 'px';
+    if (run && formPos && formPos.ci === i) { (formPos.kind === 'you' ? a : b).classList.add('on'); (formPos.kind === 'you' ? b : a).classList.add('dim'); }
+    a.title = `Round ${i + 1}: you ${y} bar${y > 1 ? 's' : ''}`; b.title = `reply ${m} bar${m > 1 ? 's' : ''}`;
+    d.appendChild(a); d.appendChild(b); box.appendChild(d);
+  });
+}
 $('meter').addEventListener('change', e => { S.meter = e.target.value; save(); syncUI(); updatePending(); if (!run) buildPips(); });
 function setBpm(v){ S.bpm = Math.max(40, Math.min(240, Math.round(v) || 96)); save(); syncUI(); updatePending(); }
 $('bpmNum').addEventListener('change', e => setBpm(+e.target.value));
@@ -1680,7 +1808,7 @@ $('libImport').addEventListener('change', async e => {
   } catch (err) { say(`Couldn't import that file: ${err.message}.`, true); }
 });
 
-syncUI(); buildPips(); fit(); renderLib(); renderSongPanel(); requestAnimationFrame(frame);
+syncUI(); buildPips(); fit(); renderLib(); renderSongPanel(); renderFormStrip(true); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
