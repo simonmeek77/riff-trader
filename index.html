@@ -58,7 +58,29 @@ canvas{display:block;width:100%;height:100%}
 .card.moves{grid-column:1/-1;display:grid;gap:10px}
 .moverow{display:flex;gap:12px;align-items:flex-start}
 .mk{flex:none;width:64px;padding-top:6px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.1em}
-.mk.you{color:var(--you)} .mk.me{color:var(--me)} .mk.mem{color:var(--fg)}
+.mk.you{color:var(--you)} .mk.me{color:var(--me)} .mk.mem{color:var(--fg)} .mk.song{color:#e98a5a}
+.library{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
+.librow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.libmode{flex:1;min-width:250px;max-width:420px}
+.libfile{display:flex;gap:6px}
+#libPick{justify-content:flex-start}
+#libSelect{width:auto;min-width:9em;flex:1;max-width:16em}
+#libName{flex:1;min-width:8em;font:500 15px var(--body);background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+button.small{padding:7px 12px;font-size:13px}
+button.armed{border-color:var(--warn);color:var(--warn)}
+.libnote{margin:0;font-size:12.5px;color:var(--muted)}
+.songcard{grid-column:1/-1;display:grid;gap:10px}
+.songtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.songtop h2{margin:0}
+#riffList{display:grid;gap:8px}
+.riff{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;background:var(--panel2)}
+.riff.idea{background:transparent;border-style:dashed}
+.riffhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.riffhead input{font:800 15px var(--display);background:transparent;border:1px solid transparent;border-radius:6px;color:var(--fg);padding:3px 6px;width:9em}
+.riffhead input:hover,.riffhead input:focus{border-color:var(--line)}
+.ideatag{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:3px 6px}
+.riffmeta{font:500 11px var(--mono);color:var(--muted);flex:1}
+.riffnotes{margin:0;font:500 13px var(--mono);color:var(--fg);overflow-wrap:anywhere}
 .moverow .tags li:first-child{border-color:var(--line);color:var(--fg)}
 
 /* analogue rack: brushed panel, knurled caps, LED arc */
@@ -163,6 +185,26 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
   </header>
 
   <div class="main">
+    <section class="library" aria-label="Freeform, session or song">
+      <div class="librow">
+        <div class="seg libmode" role="radiogroup" aria-label="How to jam">
+          <label><input type="radio" name="libmode" value="free" id="lib-free"><span>Freeform</span></label>
+          <label><input type="radio" name="libmode" value="session" id="lib-session"><span>Session</span></label>
+          <label><input type="radio" name="libmode" value="song" id="lib-song"><span>Song</span></label>
+        </div>
+        <div class="libfile">
+          <button type="button" class="small" id="libExport">Export</button>
+          <button type="button" class="small" id="libImportBtn">Import</button>
+          <input type="file" id="libImport" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="librow" id="libPick" hidden>
+        <select id="libSelect" aria-label="Which one"></select>
+        <input id="libName" maxlength="60" aria-label="Name">
+        <button type="button" class="small" id="libDelete">Delete</button>
+      </div>
+      <p class="libnote" id="libNote"></p>
+    </section>
     <section class="stage" id="stage" data-phase="idle" aria-live="polite">
       <div class="head">
         <div>
@@ -242,12 +284,17 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
     </section>
 
     <section class="readout">
+      <div class="card songcard" id="songPanel" hidden>
+        <div class="songtop"><h2>Song riffs</h2><span class="tnote" id="songKey"></span></div>
+        <div id="riffList"></div>
+      </div>
       <div class="card"><h2>You played</h2><p id="youPlayed" class="empty">Nothing yet</p></div>
       <div class="card"><h2>Sounds like</h2><p id="keyOut" class="empty">Waiting for your first phrase</p></div>
       <div class="card"><h2>Your feel</h2><p id="feelOut" class="empty">Measured from your offbeats</p></div>
       <div class="card moves"><h2>What the reply did</h2>
         <div class="moverow"><span class="mk you">Rhythm</span><ul class="tags" id="rhythmMoves"><li>Mirrors your rhythm, or bends it as you turn the knob</li></ul></div>
         <div class="moverow"><span class="mk me">Notes</span><ul class="tags" id="noteMoves"><li>Mirrors your notes, or wanders off</li></ul></div>
+        <div class="moverow" id="songRow" hidden><span class="mk song">Song</span><ul class="tags" id="songMoves"><li>Waiting for your first phrase</li></ul></div>
         <div class="moverow"><span class="mk mem">Memory</span><ul class="tags" id="memMoves"><li>Brings back earlier riffs, yours and its own, now and then</li></ul></div>
       </div>
     </section>
@@ -299,7 +346,25 @@ const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
 if (S.beats) { const m = S.beats + '/4'; if (['2/4','3/4','4/4','5/4'].includes(m)) S.meter = m; delete S.beats; }   // older saved settings
-const save = () => { try { localStorage.setItem('riffTrader', JSON.stringify(S)); } catch (e) {} };
+// settings that belong to this device, not to a session or song
+const DEVICE_KEYS = ['input', 'sens', 'latency'];
+const JAM_KEYS = Object.keys(DEFAULTS).filter(k => !DEVICE_KEYS.includes(k));
+const pickSettings = () => Object.fromEntries(JAM_KEYS.map(k => [k, S[k]]));
+const LIB = {mode: 'free', sessionId: null, songId: null, sessions: [], songs: []};
+try { Object.assign(LIB, JSON.parse(localStorage.getItem('riffTrader.lib') || '{}')); } catch (e) {}
+const saveLib = () => { try { localStorage.setItem('riffTrader.lib', JSON.stringify(LIB)); } catch (e) {} };
+{ const it = curItem(); if (it) Object.assign(S, it.settings); else LIB.mode = 'free'; }
+const save = () => {
+  try {
+    const it = curItem();
+    if (it) {
+      it.settings = pickSettings(); it.updated = Date.now(); saveLib();
+      let stored = {}; try { stored = JSON.parse(localStorage.getItem('riffTrader') || '{}'); } catch (e) {}
+      DEVICE_KEYS.forEach(k => { stored[k] = S[k]; });
+      localStorage.setItem('riffTrader', JSON.stringify(stored));   // freeform settings stay as they were
+    } else localStorage.setItem('riffTrader', JSON.stringify(S));
+  } catch (e) {}
+};
 
 /* ---------- audio graph ---------- */
 let A = null;        // {ctx, master, click, reply, demo, inputBus, rec}
@@ -745,7 +810,7 @@ function recentPenalty(id, round){
   return p;
 }
 
-function extractMotifs(notes, who, round){
+function extractMotifs(notes, who, round, name){
   const cands = [];
   for (let i = 0; i < notes.length; i++) for (const k of [2, 3, 4]) {
     if (i + k > notes.length) break;
@@ -753,7 +818,7 @@ function extractMotifs(notes, who, round){
     if (span > 12) continue;
     const ivs = fr.slice(1).map((n, j) => n.midi - fr[j].midi);
     const score = new Set(ivs).size + (ivs.some(v => Math.abs(v) >= 4) ? 1 : 0) + fr.filter(n => n.pos % 4 !== 0).length / k + 0.3 * k - (ivs.every(v => v === 0) ? 1.5 : 0);
-    cands.push({who, round, start: fr[0].pos, span, root: fr[0].midi, score, used: 0, lastUsed: -99,
+    cands.push({who, round, name, start: fr[0].pos, span, root: fr[0].midi, score, used: 0, lastUsed: -99,
                 rel: fr.map(n => ({d: n.pos - fr[0].pos, len: n.len, iv: n.midi - fr[0].midi, vel: n.vel}))});
   }
   cands.sort((a, b) => b.score - a.score);
@@ -765,23 +830,24 @@ function extractMotifs(notes, who, round){
 
 function recall(ns, round, P, key){
   const amt = S.memory / 100;
-  if (amt <= 0 || round < 1 || !ns.length) return null;
+  if (amt <= 0 || !ns.length) return null;
+  if (round < 1 && !memory.motifs.some(m => m.who === 'song')) return null;
   if (round - memory.lastRecall < 2 && rnd() < 0.7) return null;     // not every round
   const chance = Math.min(0.85, amt * (0.3 + 0.12 * Math.min(round, 4)));   // grows as the jam goes on
   if (rnd() > chance) return null;
   const cands = memory.motifs.filter(m => m.round < round && round - m.lastUsed >= 3 && m.used < 2 && m.span < P);
   if (!cands.length) return null;
-  const ws = cands.map(m => Math.max(0.1, m.score) * (m.who === 'you' ? 1.5 : 1) * (round - m.round >= 2 ? 1.6 : 1) * (m.used ? 0.5 : 1));
+  const ws = cands.map(m => Math.max(0.1, m.score) * (m.who === 'song' ? 1.8 : m.who === 'you' ? 1.5 : 1) * (round - m.round >= 2 ? 1.6 : 1) * (m.used ? 0.5 : 1));
   let r = rnd() * ws.reduce((a, b) => a + b, 0), m = cands[0];
   for (let i = 0; i < cands.length; i++) { r -= ws[i]; if (r <= 0) { m = cands[i]; break; } }
   m.used++; m.lastUsed = round; memory.lastRecall = round;
-  const whose = m.who === 'you' ? 'your' : 'my', from = `from round ${m.round + 1}`;
+  const fromSong = m.who === 'song', whose = m.who === 'you' ? 'your' : 'my', from = `from round ${m.round + 1}`;
   const mode = pick(P >= 16 ? ['end', 'end', 'start', 'cell'] : ['end', 'cell']);
   if (mode === 'cell') {
     const pitches = ns.map(n => n.midi), out = []; let i = 0;
     const step = Math.max(4, Math.ceil(m.span / 2) * 2);
     for (let o = 0; o < P; o += step) m.rel.forEach(x => { if (o + x.d < P) out.push({pos: o + x.d, len: x.len, vel: x.vel, midi: pitches[i++ % pitches.length], mem: true}); });
-    return {ns: tidy(out, P), label: `Built this on ${whose} rhythm ${from}`};
+    return {ns: tidy(out, P), label: fromSong ? `Built this on the rhythm of ${m.name}` : `Built this on ${whose} rhythm ${from}`};
   }
   const start = mode === 'end' ? Math.max(0, Math.floor((P - m.span) / 2) * 2) : 0;
   const keep = mode === 'end' ? ns.filter(n => n.pos < start) : ns.filter(n => n.pos >= m.span);
@@ -796,7 +862,7 @@ function recall(ns, round, P, key){
     q = m.rel.map(x => ({pos: start + x.d, len: x.len, vel: x.vel, midi: m.root + x.iv + shift, mem: true, chrom: true}));
   }
   const verb = mode === 'end' ? 'Ended with' : 'Opened with';
-  return {ns: tidy(keep.concat(q), P), label: `${verb} ${whose} riff ${from}${moved ? ', moved to fit' : ''}`};
+  return {ns: tidy(keep.concat(q), P), label: (fromSong ? `${verb} ${m.name}` : `${verb} ${whose} riff ${from}`) + (moved ? ', moved to fit' : '')};
 }
 
 /* ---------- composing ---------- */
@@ -1030,7 +1096,10 @@ function analyse(n, T, lat){
     notes.push({pos, len: Math.max(1, Math.round(timePos(e.t - pre + e.dur, r) - p0)), midi: e.midi, vel: e.vel});
   }
   notes = tidy(notes, r.P);
-  const key = estimateKey(notes);
+  const song = curSong(); let songInfo = null;
+  if (song) { const sl = songListen(song, notes, r); notes = sl.notes; songInfo = sl.info; }
+  const key = song && song.key ? (lastKey = {...song.key}) : estimateKey(notes);
+  c.songInfo = songInfoText(songInfo);
   const res = makeReply(notes, key, r.P, n);
   Object.assign(c, {you: notes, me: res.notes, rhythm: res.rhythm, notesMoves: res.notesMoves, memory: res.memory, key, heard: evs.length});
   lastReply = res.notes;
@@ -1049,6 +1118,7 @@ async function startJam(){
   if (S.input === 'mic') { if (!(await enableMic())) return; } else disconnectMic();
   run = {...makeTiming(), t0: A.ctx.currentTime + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
   cycles.length = 0; lastReply = null; lastKey = null; resetMemory();
+  { const song = curSong(); if (song) { seedSongMemory(song, run); if (song.key) lastKey = {...song.key}; } }
   run.timer = setInterval(schedule, 25); schedule();
   updatePending();
   $('startBtn').textContent = 'Stop'; $('startBtn').classList.add('stop');
@@ -1115,7 +1185,8 @@ function showReadout(c){
   const fo = $('feelOut');
   if (c.feel == null) { fo.textContent = 'Not enough offbeats to tell'; fo.classList.add('empty'); }
   else { fo.textContent = c.feel < 2 ? 'Straight' : `Swung ${swingText(c.feel)} on the ${S.swingGrid === 16 ? '16ths' : '8ths'}`; fo.classList.remove('empty'); }
-  const ko = $('keyOut'); ko.textContent = `${NOTE[c.key.root]} ${c.key.mode}`; ko.classList.remove('empty');
+  const ko = $('keyOut'); ko.textContent = `${NOTE[c.key.root]} ${c.key.mode}${curSong() && curSong().key ? ' (the song’s key)' : ''}`; ko.classList.remove('empty');
+  if (curSong()) { const ul = $('songMoves'); ul.textContent = ''; const li = document.createElement('li'); li.textContent = c.songInfo || 'Too few notes to match against the song'; ul.appendChild(li); }
   const memList = c.memory && c.memory.length ? c.memory : [S.memory > 0 ? 'Nothing from earlier this round' : 'Memory is off'];
   [['rhythmMoves', c.rhythm], ['noteMoves', c.notesMoves], ['memMoves', memList]].forEach(([id, list]) => {
     const ul = $(id); ul.textContent = '';
@@ -1334,7 +1405,225 @@ $('startBtn').addEventListener('click', () => run ? stopJam() : startJam());
 $('calBtn').addEventListener('click', measure);
 document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); run ? stopJam() : startJam(); } });
 
-syncUI(); buildPips(); fit(); requestAnimationFrame(frame);
+/* ---------- library: freeform, sessions and songs ----------
+   Freeform: settings as you leave them, nothing kept between jams.
+   Session: a named set of jam settings, kept as you change them.
+   Song: a session that also learns its riffs. A phrase played twice becomes one of the song's riffs;
+   after that it's recognised when you play it, small listening mistakes are corrected against it,
+   and the reply can bring it back. Kept in this browser; Export / Import moves it between devices. */
+function newId(p){ return p + Date.now().toString(36) + Math.floor(rnd() * 1e4).toString(36); }
+function curItem(){
+  if (LIB.mode === 'session') return LIB.sessions.find(x => x.id === LIB.sessionId) || null;
+  if (LIB.mode === 'song') return LIB.songs.find(x => x.id === LIB.songId) || null;
+  return null;
+}
+const curSong = () => LIB.mode === 'song' ? curItem() : null;
+function newItem(kind){
+  const list = kind === 'song' ? LIB.songs : LIB.sessions, word = kind === 'song' ? 'Song' : 'Session';
+  let n = list.length + 1; while (list.some(x => x.name === `${word} ${n}`)) n++;
+  const it = {id: newId(kind[0]), name: `${word} ${n}`, settings: pickSettings(), created: Date.now(), updated: Date.now()};
+  if (kind === 'song') Object.assign(it, {key: null, riffs: []});
+  list.push(it);
+  return it;
+}
+function enterLib(mode, id){
+  if (run) { stopJam(); say('Stopped the jam to switch.'); }
+  LIB.mode = mode;
+  if (mode !== 'free') {
+    const list = mode === 'song' ? LIB.songs : LIB.sessions;
+    const it = (id && list.find(x => x.id === id)) || list.find(x => x.id === (mode === 'song' ? LIB.songId : LIB.sessionId)) || list[list.length - 1] || newItem(mode);
+    if (mode === 'song') LIB.songId = it.id; else LIB.sessionId = it.id;
+    Object.assign(S, it.settings);
+  } else {
+    let free = {}; try { free = JSON.parse(localStorage.getItem('riffTrader') || '{}'); } catch (e) {}
+    JAM_KEYS.forEach(k => { S[k] = k in free ? free[k] : DEFAULTS[k]; });
+  }
+  saveLib(); syncUI(); buildPips(); renderLib(); renderSongPanel();
+}
+
+/* --- songs: recognising, correcting and learning riffs --- */
+// the riff's settled notes: played in at least half its plays
+const coreNotes = riff => riff.notes.filter(n => n.hits >= Math.max(1, riff.plays * 0.5));
+function riffScore(riff, notes){
+  const core = coreNotes(riff); if (!core.length || !notes.length) return 0;
+  let matched = 0, pcOk = 0; const used = new Set();
+  core.forEach(rn => { let best = -1, bd = 2; notes.forEach((n, i) => { if (used.has(i)) return; const d = Math.abs(n.pos - rn.pos); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { used.add(best); matched++; if (pcOf(notes[best].midi) === pcOf(rn.midi)) pcOk++; } });
+  if (!matched) return 0;
+  const prec = matched / notes.length, rec = matched / core.length;
+  return (2 * prec * rec / (prec + rec)) * (0.4 + 0.6 * pcOk / matched);
+}
+// put what was heard right where it's clearly the riff: timing nudges, octave slips, a semitone off, a missed note
+function correctToRiff(riff, notes, score, P){
+  const out = clone(notes), used = new Set(), core = coreNotes(riff), match = new Map(); let fixed = 0, filled = 0;
+  // first the notes right on the riff's spots, then same-pitch notes a 16th off; nothing else is pulled in
+  core.forEach(rn => { const i = out.findIndex((n, j) => !used.has(j) && n.pos === rn.pos); if (i >= 0) { used.add(i); match.set(rn, i); } });
+  core.forEach(rn => { if (match.has(rn)) return;
+    const i = out.findIndex((n, j) => !used.has(j) && Math.abs(n.pos - rn.pos) === 1 && pcOf(n.midi) === pcOf(rn.midi) && !core.some(o => o !== rn && o.pos === n.pos));
+    if (i >= 0) { used.add(i); match.set(rn, i); } });
+  // one missing note is probably a mishearing; more than one is probably you playing it differently
+  const missing = core.filter(rn => !match.has(rn)).length;
+  core.forEach(rn => {
+    if (match.has(rn)) {
+      const n = out[match.get(rn)]; let ch = false;
+      if (n.pos !== rn.pos) { n.pos = rn.pos; ch = true; }
+      const diff = Math.abs(n.midi - rn.midi);
+      if (diff && (diff % 12 === 0 || (diff === 1 && rn.hits >= 2))) { n.midi = rn.midi; ch = true; }
+      if (ch) fixed++;
+    } else if (missing === 1 && rn.hits >= 2 && score >= 0.7) { out.push({pos: rn.pos, len: rn.len, midi: rn.midi, vel: 0.5, filled: true}); filled++; }
+  });
+  return {notes: tidy(out, P), fixed, filled};
+}
+function nextRiffName(song){ for (let i = 0; i < 26; i++) { const nm = 'Riff ' + String.fromCharCode(65 + i); if (!song.riffs.some(x => x.name === nm)) return nm; } return 'Riff ' + (song.riffs.length + 1); }
+function learnRiff(song, riff, notes){
+  riff.plays++; riff.last = Date.now();
+  notes.forEach(n => {
+    if (n.filled) return;   // only what you actually played counts
+    const rn = riff.notes.find(x => x.pos === n.pos && pcOf(x.midi) === pcOf(n.midi));
+    if (rn) { rn.hits++; rn.vel = (rn.vel + n.vel) / 2; rn.len = Math.max(1, Math.round((rn.len * 2 + n.len) / 3)); }
+    else riff.notes.push({pos: n.pos, len: n.len, midi: n.midi, vel: n.vel, hits: 1});
+  });
+  if (riff.plays >= 3) riff.notes = riff.notes.filter(x => x.hits >= riff.plays * 0.3);
+  riff.notes.sort((a, b) => a.pos - b.pos);
+  if (!riff.established && riff.plays >= 2) { riff.established = true; riff.name = nextRiffName(song); return true; }
+  return false;
+}
+function songKey(song){
+  const all = song.riffs.filter(x => x.established).flatMap(x => coreNotes(x));
+  if (!all.length) return null;
+  const keep = lastKey; lastKey = null; const k = estimateKey(all); lastKey = keep;
+  return {root: k.root, mode: k.mode};
+}
+// called with each phrase you play in a song: returns the (corrected) notes and what it made of them
+function songListen(song, notes, r){
+  let info = null;
+  const pool = song.riffs.filter(x => x.meter === r.meter && x.P === r.P);
+  let best = null, bs = 0; pool.forEach(x => { const sc = riffScore(x, notes); if (sc > bs) { bs = sc; best = x; } });
+  if (best && bs >= 0.55) {
+    const c = correctToRiff(best, notes, bs, r.P), was = best.established;
+    const est = learnRiff(song, best, c.notes);
+    notes = c.notes;
+    info = {riff: best, fixed: c.fixed, filled: c.filled, justEstablished: est, wasIdea: !was};
+  } else if (notes.length >= 3) {
+    song.riffs.push({id: newId('r'), name: '', meter: r.meter, P: r.P, notes: notes.map(n => ({pos: n.pos, len: n.len, midi: n.midi, vel: n.vel, hits: 1})), plays: 1, established: false, created: Date.now(), last: Date.now()});
+    const ideas = song.riffs.filter(x => !x.established).sort((a, b) => a.last - b.last);
+    while (ideas.length > 6) { const drop = ideas.shift(); song.riffs.splice(song.riffs.indexOf(drop), 1); }
+    info = {newIdea: true};
+  }
+  if (info && info.justEstablished || !song.key) song.key = songKey(song);
+  song.updated = Date.now(); saveLib(); renderSongPanel();
+  return {notes, info};
+}
+function songInfoText(info){
+  if (!info) return null;
+  if (info.newIdea) return 'New idea. Play it again and it becomes one of the song’s riffs';
+  const parts = [];
+  if (info.justEstablished) parts.push(`You played that twice: it’s now ${info.riff.name}`);
+  else parts.push(`Recognised ${info.riff.name || 'an idea from earlier'}`);
+  if (info.fixed) parts.push(`tidied ${info.fixed} note${info.fixed > 1 ? 's' : ''} to match it`);
+  if (info.filled) parts.push(`filled in ${info.filled} I missed`);
+  return parts.join(', ');
+}
+// the song's riffs go into the reply's memory at the start of each jam
+function seedSongMemory(song, r){
+  song.riffs.filter(x => x.established && x.meter === r.meter).forEach(x => extractMotifs(coreNotes(x), 'song', -1, x.name));
+}
+
+/* --- library UI --- */
+function renderLib(){
+  ['free', 'session', 'song'].forEach(m => { $('lib-' + m).checked = LIB.mode === m; });
+  const it = curItem(), pickRow = $('libPick');
+  pickRow.hidden = !it;
+  $('libNote').textContent = LIB.mode === 'free' ? 'Freeform: just play. Nothing is kept between jams.'
+    : LIB.mode === 'session' ? 'Session: these settings are kept as you change them.'
+    : 'Song: settings are kept, and the riffs you establish are learned and recognised.';
+  if (!it) return;
+  const list = LIB.mode === 'song' ? LIB.songs : LIB.sessions, sel = $('libSelect');
+  sel.textContent = '';
+  list.forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; sel.appendChild(o); });
+  const o = document.createElement('option'); o.value = '__new'; o.textContent = LIB.mode === 'song' ? '+ New song' : '+ New session'; sel.appendChild(o);
+  sel.value = it.id;
+  if (document.activeElement !== $('libName')) $('libName').value = it.name;
+  resetDelete();
+}
+let delTimer = null;
+function resetDelete(){ clearTimeout(delTimer); const b = $('libDelete'); b.textContent = 'Delete'; b.classList.remove('armed'); }
+function renderSongPanel(){
+  const song = curSong(), panel = $('songPanel');
+  panel.hidden = !song; $('songRow').hidden = !song;
+  if (!song) return;
+  const list = $('riffList'); list.textContent = '';
+  const riffs = song.riffs.slice().sort((a, b) => (b.established - a.established) || (a.created - b.created));
+  $('songKey').textContent = song.key ? `Key: ${NOTE[song.key.root]} ${song.key.mode}` : 'Key: not settled yet';
+  if (!riffs.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No riffs yet. Play a phrase on your turn, then play it again on a later turn.'; list.appendChild(p); return; }
+  riffs.forEach(rf => {
+    const row = document.createElement('div'); row.className = 'riff' + (rf.established ? '' : ' idea');
+    const head = document.createElement('div'); head.className = 'riffhead';
+    if (rf.established) {
+      const inp = document.createElement('input'); inp.value = rf.name; inp.setAttribute('aria-label', 'Riff name'); inp.maxLength = 40;
+      inp.addEventListener('change', () => { rf.name = inp.value.trim() || rf.name; song.updated = Date.now(); saveLib(); });
+      head.appendChild(inp);
+    } else { const sp = document.createElement('span'); sp.className = 'ideatag'; sp.textContent = 'New idea'; head.appendChild(sp); }
+    const meta = document.createElement('span'); meta.className = 'riffmeta';
+    const bars = rf.P / meterOf(rf.meter).bar;
+    meta.textContent = `${rf.meter} · ${bars} bar${bars > 1 ? 's' : ''} · played ${rf.plays}×`;
+    head.appendChild(meta);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'small'; del.textContent = 'Remove';
+    let armed = null;
+    del.addEventListener('click', () => {
+      if (!armed) { del.textContent = 'Remove it?'; del.classList.add('armed'); armed = setTimeout(() => { armed = null; del.textContent = 'Remove'; del.classList.remove('armed'); }, 3000); return; }
+      clearTimeout(armed); song.riffs.splice(song.riffs.indexOf(rf), 1); song.key = songKey(song); song.updated = Date.now(); saveLib(); renderSongPanel();
+    });
+    head.appendChild(del);
+    const notesEl = document.createElement('p'); notesEl.className = 'riffnotes';
+    notesEl.textContent = coreNotes(rf).map(n => noteName(n.midi)).join('  ') || '(still settling)';
+    row.appendChild(head); row.appendChild(notesEl); list.appendChild(row);
+  });
+}
+document.querySelectorAll('input[name=libmode]').forEach(el => el.addEventListener('change', e => enterLib(e.target.value)));
+$('libSelect').addEventListener('change', e => {
+  if (e.target.value === '__new') { if (run) stopJam(); const it = newItem(LIB.mode); enterLib(LIB.mode, it.id); say(`Started ${it.name} with your current settings.`); }
+  else enterLib(LIB.mode, e.target.value);
+});
+$('libName').addEventListener('change', e => { const it = curItem(); if (!it) return; it.name = e.target.value.trim() || it.name; it.updated = Date.now(); saveLib(); renderLib(); });
+$('libName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('libDelete').addEventListener('click', () => {
+  const b = $('libDelete'), it = curItem(); if (!it) return;
+  if (!b.classList.contains('armed')) { b.textContent = `Delete “${it.name}”?`; b.classList.add('armed'); delTimer = setTimeout(resetDelete, 3500); return; }
+  resetDelete();
+  if (run) stopJam();
+  const list = LIB.mode === 'song' ? LIB.songs : LIB.sessions;
+  list.splice(list.indexOf(it), 1);
+  if (LIB.mode === 'song') LIB.songId = null; else LIB.sessionId = null;
+  say(`Deleted ${it.name}.`);
+  if (list.length) enterLib(LIB.mode, list[list.length - 1].id); else enterLib('free');
+});
+$('libExport').addEventListener('click', () => {
+  const data = JSON.stringify({app: 'Riff Trader', version: 1, exported: new Date().toISOString(), sessions: LIB.sessions, songs: LIB.songs}, null, 1);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'}));
+  a.download = 'riff-trader-library.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  say(`Exported ${LIB.sessions.length} session${LIB.sessions.length === 1 ? '' : 's'} and ${LIB.songs.length} song${LIB.songs.length === 1 ? '' : 's'}.`);
+});
+$('libImportBtn').addEventListener('click', () => $('libImport').click());
+$('libImport').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.app !== 'Riff Trader' || !Array.isArray(d.sessions) || !Array.isArray(d.songs)) throw new Error('not a Riff Trader library');
+    let added = 0, updated = 0;
+    [['sessions', d.sessions], ['songs', d.songs]].forEach(([k, items]) => items.forEach(x => {
+      if (!x || typeof x.id !== 'string' || typeof x.name !== 'string' || !x.settings) return;
+      if (k === 'songs' && !Array.isArray(x.riffs)) return;
+      const i = LIB[k].findIndex(y => y.id === x.id);
+      if (i < 0) { LIB[k].push(x); added++; } else if ((x.updated || 0) >= (LIB[k][i].updated || 0)) { LIB[k][i] = x; updated++; }
+    }));
+    saveLib(); renderLib(); renderSongPanel();
+    say(`Imported: ${added} new, ${updated} updated.`);
+  } catch (err) { say(`Couldn't import that file: ${err.message}.`, true); }
+});
+
+syncUI(); buildPips(); fit(); renderLib(); renderSongPanel(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>

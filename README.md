@@ -7,6 +7,29 @@ outside the key, and so on. Then it's your turn again, round and round.
 
 Everything is in one file, `index.html`. No build step, no server code, no data leaves the device.
 
+## Freeform, sessions and songs
+
+The bar at the top picks how you're jamming:
+
+- **Freeform:** just play. Settings stay as you leave them; nothing about the jam is kept.
+- **Session:** a named set of jam settings (tempo, time, bars, style, knobs, swing, sound),
+  saved as you change them. Pick one from the list, rename it in place, or make a new one,
+  which starts from your current settings. Mic, sensitivity and mic delay belong to the
+  device, so they aren't part of a session.
+- **Song:** a session that also learns its riffs.
+  - A phrase you play once is a *new idea*. Play it again on a later turn (in the same time
+    signature and length) and it becomes one of the song's riffs: Riff A, B, C… (rename them).
+  - After that, when you play it, it's recognised, and small listening mistakes are corrected
+    against it: a note a 16th off, an octave slip, a note a semitone off, or one note it missed.
+    Deliberate changes (more than one note different) are left as you played them.
+  - Each riff keeps the notes you play in at least half of its plays, so it settles over time.
+  - The song's key is set from its riffs, and the reply can bring the riffs back
+    ("Ended with Riff B"), from the first round of every jam.
+  - The Song riffs panel lists them, with how often each was played; remove any you don't want.
+
+Everything is kept in this browser. **Export** saves sessions and songs to a file and
+**Import** loads one, to move them between phone and PC.
+
 ## Tempo, time and phrase length
 
 The strip under the phrase roll sets them, and you can change them while you play:
