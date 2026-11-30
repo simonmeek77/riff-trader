@@ -32,6 +32,7 @@ body{font:15px/1.45 var(--body);padding-top:env(safe-area-inset-top,0px);padding
 h1{font:800 clamp(28px,6vw,40px)/1 var(--display);letter-spacing:-.02em;margin:0}
 h1 span{color:var(--you)} h1 em{font-style:normal;color:var(--me)}
 .sub{color:var(--muted);font-size:14px}
+.ver{margin-left:auto;font:500 11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .main{display:grid;gap:16px;min-width:0}
 
 .stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:14px;transition:border-color .2s,box-shadow .2s;min-width:0}
@@ -56,6 +57,7 @@ canvas{display:block;width:100%;height:100%}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;min-width:0}
 .card h2{margin:0 0 6px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .card p{margin:0;font:500 15px var(--mono);overflow-wrap:anywhere}
+.guess{margin:6px 0 0!important;font:500 12px var(--body)!important;color:var(--muted)}
 .card.moves{grid-column:1/-1;display:grid;gap:10px}
 .moverow{display:flex;gap:12px;align-items:flex-start}
 .mk{flex:none;width:64px;padding-top:6px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.1em}
@@ -114,6 +116,7 @@ button.armed{border-color:var(--warn);color:var(--warn)}
 .mini input:checked+span{background:#cfc8de;color:#16131d}
 .mini input:focus-visible+span{outline:2px solid var(--me)}
 .led{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:7px;background:#16131d;border-color:#3c3550;font:500 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.led.wide{width:100%;justify-content:flex-start;padding:9px 12px;font-size:12px}
 .led i{width:8px;height:8px;border-radius:50%;background:#3a2a1a;box-shadow:inset 0 0 0 1px #0008}
 .led[aria-pressed="true"]{color:var(--fg)}
 .led[aria-pressed="true"] i{background:var(--you);box-shadow:0 0 8px var(--you)}
@@ -148,6 +151,12 @@ button.armed{border-color:var(--warn);color:var(--warn)}
 .mini.bars span{padding:8px 12px;font-size:14px}
 .pending{width:100%;margin:0;font-size:13px;color:var(--you)}
 .formsel{font-size:15px;max-width:15em}
+.beatgroup{width:100%}
+.beatbtns{grid-template-columns:repeat(3,1fr);margin:0;width:100%;max-width:520px}
+.beatside{display:grid;gap:8px;justify-items:end}
+.drumlights{display:flex;gap:6px}
+.drumlights i{font:500 10px/18px var(--mono);font-style:normal;width:20px;height:20px;text-align:center;border-radius:5px;border:1px solid var(--line);color:var(--muted);transition:background .06s}
+.drumlights i.on{background:#e98a5a;border-color:#e98a5a;color:#16131d}
 .customform{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pair{display:flex;align-items:center;gap:4px;background:#0f0d14;border:1px solid #0a0910;border-radius:9px;padding:4px 6px;font:500 12px var(--mono);color:var(--muted)}
 .pair select{width:auto;padding:4px 6px;font:500 13px var(--mono);border-radius:6px}
@@ -192,6 +201,20 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
 .hint{font-size:12.5px;color:var(--muted);margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .locked{font-size:12px;color:var(--muted)}
+/* play view: while playing, the stage fills the screen */
+.playbar{display:none}
+body.playing{overflow:hidden}
+body.playing .top,body.playing .library,body.playing .transport,body.playing .go,body.playing .msg,body.playing .rack,body.playing .readout,body.playing .controls,body.playing .legend{display:none}
+body.playing .stage{position:fixed;inset:0;z-index:30;border-radius:0;border-width:0;box-shadow:none;display:flex;flex-direction:column;gap:10px;
+  padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px));
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+body.playing .stage[data-phase="you"]{box-shadow:inset 0 0 0 3px var(--you)}
+body.playing .stage[data-phase="me"]{box-shadow:inset 0 0 0 3px var(--me)}
+body.playing .rollbox{flex:1;height:auto;min-height:120px}
+body.playing .playbar{display:flex;align-items:center;gap:12px}
+.stopbig{font:800 18px var(--display);padding:12px 26px;border:none;border-radius:999px;background:var(--warn);color:#230803}
+.playnote{flex:1;min-width:0;margin:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:480px) and (orientation:landscape){ body.playing .phase{font-size:30px} body.playing .where{font-size:12px;margin-top:2px} body.playing .stage{gap:6px} body.playing .formstrip{min-height:0} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -200,6 +223,7 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
   <header class="top">
     <h1><span>Riff</span> <em>Trader</em></h1>
     <span class="sub">Play a phrase. It plays something back. Keep trading.</span>
+    <span class="ver" id="ver"></span>
   </header>
 
   <div class="main">
@@ -229,11 +253,16 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
           <div class="phase" id="phase">Ready</div>
           <div class="where" id="where">Press Start. One bar of count-in, then it's your turn.</div>
         </div>
-        <div class="pips" id="pips" aria-hidden="true"></div>
+        <div class="beatside"><div class="drumlights" id="drumLights" hidden aria-hidden="true"><i data-k="kick">K</i><i data-k="snare">S</i><i data-k="hat">H</i></div><div class="pips" id="pips" aria-hidden="true"></div></div>
       </div>
       <div class="formstrip" id="formStrip" aria-label="The form: your bars and the reply's bars, round by round"></div>
       <div class="rollbox"><canvas id="roll" aria-label="Phrase roll: your phrase and the reply"></canvas></div>
       <div class="legend"><span><i style="background:var(--you)"></i>You</span><span><i style="background:var(--me)"></i>Reply</span></div>
+      <div class="playbar" id="playbar">
+        <button type="button" id="stopBtn2" class="stopbig">Stop</button>
+        <p class="playnote" id="playNote"></p>
+        <button type="button" class="small" id="ctlBtn">Controls</button>
+      </div>
     </section>
 
     <section class="transport" aria-label="Tempo and time">
@@ -269,19 +298,20 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
         </div>
       </div>
       <div class="customform" id="customForm" hidden></div>
-      <div class="tgroup">
-        <label class="tlab" for="clickMode">Beat</label>
-        <select id="clickMode" class="lcdsel formsel">
-          <option value="always">Click all the time</option>
-          <option value="countin">Count-in, then silence</option>
-          <option value="drums">Drum kit (808)</option>
-        </select>
+      <div class="tgroup beatgroup">
+        <span class="tlab">Beat</span>
+        <div class="presets beatbtns" role="radiogroup" aria-label="Beat">
+          <label><input type="radio" name="clickMode" value="always" id="cm-always"><span><i></i>Click</span></label>
+          <label><input type="radio" name="clickMode" value="countin" id="cm-countin"><span><i></i>Count-in only</span></label>
+          <label><input type="radio" name="clickMode" value="drums" id="cm-drums"><span><i></i>Drums (808)</span></label>
+        </div>
       </div>
       <p class="pending" id="pendingNote" hidden></p>
     </section>
 
     <div class="go">
       <button id="startBtn" type="button">Start</button>
+      <button type="button" class="small" id="viewBtn" hidden>Back to the play view</button>
       <div class="meterwrap"><span id="meterLab">Input level</span><div class="meter"><div id="meterFill"></div></div></div>
     </div>
     <p class="msg" id="msg" role="status"></p>
@@ -301,6 +331,11 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
           <label><input type="radio" name="replyPoly" value="mono" id="rp-mono"><span>Single notes</span></label>
           <label><input type="radio" name="replyPoly" value="poly" id="rp-poly"><span>Chords</span></label>
         </div>
+        <span class="tlab">Who starts</span>
+        <div class="mini" role="radiogroup" aria-label="Who starts">
+          <label><input type="radio" name="starts" value="you" id="st-you"><span>You</span></label>
+          <label><input type="radio" name="starts" value="me" id="st-me"><span>The app</span></label>
+        </div>
         <span class="tnote" id="instNote"></span>
       </div>
       <div class="knobs">
@@ -318,6 +353,7 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
       </div>
       <div class="knobs">
         <div class="kslot"><div class="knob" id="kMemory"></div><div class="klab">Memory</div><div class="kval" id="kMemoryVal"></div></div>
+        <div class="kslot"><div class="knob" id="kLead"></div><div class="klab">Lead</div><div class="kval" id="kLeadVal"></div></div>
         <div class="kslot"><div class="knob" id="kClick"></div><div class="klab">Beat</div><div class="kval" id="kClickVal"></div></div>
         <div class="kslot"><div class="knob" id="kReply"></div><div class="klab">Reply</div><div class="kval" id="kReplyVal"></div></div>
       </div>
@@ -334,14 +370,14 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
         <div class="songtop"><h2>Song riffs</h2><span class="tnote" id="songKey"></span></div>
         <div id="riffList"></div>
       </div>
-      <div class="card"><h2>You played</h2><p id="youPlayed" class="empty">Nothing yet</p></div>
+      <div class="card"><h2>You played</h2><p id="youPlayed" class="empty">Nothing yet</p><p class="guess" id="youGuess" hidden></p></div>
       <div class="card"><h2>Sounds like</h2><p id="keyOut" class="empty">Waiting for your first phrase</p></div>
       <div class="card"><h2>Your feel</h2><p id="feelOut" class="empty">Measured from your offbeats</p></div>
       <div class="card moves"><h2>What the reply did</h2>
         <div class="moverow"><span class="mk you">Rhythm</span><ul class="tags" id="rhythmMoves"><li>Mirrors your rhythm, or bends it as you turn the knob</li></ul></div>
         <div class="moverow"><span class="mk me">Notes</span><ul class="tags" id="noteMoves"><li>Mirrors your notes, or wanders off</li></ul></div>
         <div class="moverow" id="songRow" hidden><span class="mk song">Song</span><ul class="tags" id="songMoves"><li>Waiting for your first phrase</li></ul></div>
-        <div class="moverow"><span class="mk mem">Memory</span><ul class="tags" id="memMoves"><li>Brings back earlier riffs, yours and its own, now and then</li></ul></div>
+        <div class="moverow"><span class="mk mem">Ideas</span><ul class="tags" id="memMoves"><li>Brings back earlier riffs, yours and its own, now and then</li></ul></div>
       </div>
     </section>
   </div>
@@ -373,6 +409,12 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
       <label for="latency">Mic delay <output id="latOut"></output></label>
       <div class="row"><input type="range" id="latency" min="0" max="400" step="1"><button type="button" id="calBtn">Measure</button></div>
       <p class="hint">How late your playing reaches the app. Measure plays 8 clicks: hit muted strings exactly on each one.</p>
+      <button type="button" class="led wide" id="autoLatBtn" aria-pressed="true"><i></i>Check it from the count-in clicks</button>
+      <p class="hint">Without headphones the mic hears the count-in click, and it sets the delay from that. With headphones it hears nothing and leaves it alone.</p>
+    </div>
+    <div class="ctl">
+      <button type="button" class="led wide" id="predictBtn" aria-pressed="true"><i></i>Answer on time (guess the end of my phrase)</button>
+      <p class="hint">The mic and the listening take a moment, so it decides just before your turn ends and guesses your last notes from your earlier phrases or the song's riffs. It shows what it guessed.</p>
     </div>
     <p class="hint">Headphones or a little distance from the speaker help, so the reply doesn't get heard as you.</p>
   </section>
@@ -392,7 +434,8 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const DEFAULTS = {instrument:'guitar', replyPoly:'mono', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const APP_VERSION = 7;
+const DEFAULTS = {lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
@@ -577,8 +620,10 @@ function noiseHit(t, dur, vel, type, freq, q){
   g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   n.connect(f).connect(g).connect(A.click); n.start(t, rnd() * 0.5); n.stop(t + dur + 0.02); track(n);
 }
+const DRUMVIS = [];
 function drum(kind, t, vel = 1){
   const ctx = A.ctx;
+  DRUMVIS.push({t, k: kind === 'kick' ? 'kick' : (kind === 'snare' || kind === 'clap') ? 'snare' : 'hat'});
   if (kind === 'kick') {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
@@ -948,7 +993,7 @@ const NOTE_MOVES = [
    it used, and a fingerprint of each reply. It uses that to bring old ideas back now and then, and to
    avoid repeating itself. */
 const memory = {motifs: [], moveHist: [], fps: [], lastRecall: -9};
-function resetMemory(){ memory.motifs = []; memory.moveHist = []; memory.fps = []; memory.lastRecall = -9; }
+function resetMemory(){ memory.motifs = []; memory.moveHist = []; memory.fps = []; memory.lastRecall = -9; memory.own = []; memory.lastLead = -9; }
 const fingerprint = ns => ns.length ? ns.map(n => n.pos + ':' + (n.midi - ns[0].midi)).join(' ') : '';
 
 // how much a move has been used lately: last round counts most
@@ -1162,12 +1207,68 @@ function applyExpression(ns, key){
   return out;
 }
 
+/* ---------- leading ----------
+   Now and then (the Lead knob) the reply doesn't answer: it starts an idea of its own, a short motif built
+   into a phrase (state it, sequence it, round it off), and later develops that motif. */
+const CELLS = {
+  open:  [[0, 2, 4, 7], [0, 3, 6], [0, 2, 3, 6], [0, 1, 2, 4], [2, 4, 6, 8], [0, 3, 4, 7]],
+  jazz:  [[2, 4, 6, 8], [0, 3, 6, 10], [2, 5, 8], [0, 2, 6, 8]],
+  blues: [[0, 3, 6], [0, 2, 3, 6], [0, 6, 8, 12]],
+  funk:  [[0, 3, 6, 7, 10], [0, 1, 3, 6], [0, 2, 5, 7]],
+};
+function makeMotif(key){
+  const barLen = run ? run.barLen : 16, cell = pick(CELLS[S.style] || CELLS.open).filter(p => p < barLen);
+  const inst = INST(), centre = Math.round((inst.lo + inst.hi) / 2) - 2;
+  let m = nearestRoot(centre, key); m = steps(m, pick([0, 2, 4]), key);
+  return cell.map((p, i) => { const n = {pos: p, len: Math.max(1, Math.min(3, (cell[i + 1] != null ? cell[i + 1] : p + 3) - p)), midi: m, vel: i === 0 ? 0.9 : 0.72}; m = steps(m, pick([1, 1, -1, 2, -2, 3, -1, 4]), key); return n; });
+}
+function developMotif(mo, key){
+  const how = pick(['inv', 'seq', 'shift', 'back', 'slow']);
+  const end = Math.max(...mo.map(n => n.pos + n.len));
+  if (how === 'inv') { const piv = mo[0].midi; return {notes: mo.map(n => ({...n, midi: snap(2 * piv - n.midi, key)})), how: 'turned upside down'}; }
+  if (how === 'seq') return {notes: mo.map(n => ({...n, midi: steps(n.midi, 2, key)})), how: 'moved up a third'};
+  if (how === 'shift') return {notes: mo.map(n => ({...n, pos: n.pos + 2})), how: 'shifted an 8th later'};
+  if (how === 'back') return {notes: mo.map(n => ({...n, pos: end - n.pos - n.len})).sort((a, b) => a.pos - b.pos), how: 'played backwards'};
+  return {notes: mo.map(n => ({...n, pos: n.pos * 2, len: n.len * 2})), how: 'twice as slow'};
+}
+// a phrase from a motif: state it, then sequence or restate it, and round it off on the root
+function leadPhrase(mo, key, P){
+  const barLen = run ? run.barLen : 16, end = Math.max(...mo.map(n => n.pos + n.len));
+  const unit = end <= barLen / 2 ? barLen / 2 : barLen * Math.ceil(end / barLen), slots = Math.max(1, Math.floor(P / unit)), out = [];
+  for (let i = 0; i < slots; i++) {
+    let ns = mo.map(n => ({...n, pos: i * unit + n.pos}));
+    if (i > 0 && i === slots - 1 && slots > 2) {
+      ns = ns.slice(0, Math.max(1, ns.length - 1)); const last = ns[ns.length - 1];
+      ns.push({pos: Math.min(i * unit + unit - 2, last.pos + 2), len: 2, midi: nearestRoot(last.midi, key), vel: 0.9});
+    } else if (i % 2 === 1) { const st = pick([1, 2, -1]); ns = ns.map(n => ({...n, midi: steps(n.midi, st, key)})); }
+    out.push(...ns.filter(n => n.pos < P));
+  }
+  return out;
+}
+function decideLead(src, round, key, Pme){
+  const amt = S.lead / 100;
+  let chance = amt * 0.55;
+  if (!src.length) chance = 1;                        // you were quiet: it leads
+  if (memory.lastLead === round - 1) chance *= 0.35;  // rarely twice running
+  if (rnd() >= chance) return null;
+  memory.lastLead = round;
+  const own = memory.own.filter(m => round - m.round >= 2);
+  if (own.length && rnd() < 0.55) {
+    const m = pick(own), dev = developMotif(m.notes, key);
+    return {notes: tidy(leadPhrase(dev.notes, key, Pme), Pme), label: `Developed ${m.round < 0 ? 'my opening idea' : `my idea from round ${m.round + 1}`}: ${dev.how}`};
+  }
+  const mo = makeMotif(key); memory.own.push({round, notes: mo});
+  return {notes: tidy(leadPhrase(mo, key, Pme), Pme), label: src.length ? 'Led with a new idea of my own' : 'You were quiet, so I led with an idea of my own'};
+}
+
 // The whole reply for one round: style form, compose (avoiding a repeat of a recent reply), memory, style finish.
 function makeReply(src, key, P, round, Pme = P){
   const st = STYLE(), step = st.form === 'aab' ? round % 3 : -1, mem = [];
-  let res;
+  let res, lead = null;
   if (step === 1 && lastReply && lastReply.length) {
     res = {notes: tidy(lastReply.filter(n => n.pos < Pme).map(n => ({...n, midi: n.midi + 5, mem: false, chord: undefined, ex: undefined})), Pme), rhythm: ['Kept my last line'], notesMoves: ['Same line again, up a fourth (the IV chord)'], ids: []};
+  } else if ((lead = decideLead(src, round, key, Pme))) {
+    res = {notes: lead.notes, rhythm: [], notesMoves: [], ids: []}; mem.push(lead.label);
   } else {
     const mirrorOnly = S.rhythmFree < 5 && S.noteFree < 5;
     for (let tries = 0; tries < 5; tries++) {
@@ -1190,8 +1291,7 @@ function makeReply(src, key, P, round, Pme = P){
   res.memory = mem;
   memory.moveHist[round] = res.ids || [];
   memory.fps.push(fingerprint(res.notes)); if (memory.fps.length > 4) memory.fps.shift();
-  if (src.length) extractMotifs(src, 'you', round);
-  extractMotifs(res.notes, 'me', round);
+  extractMotifs(res.notes, 'me', round);   // your phrase is remembered once it has been heard in full
   return res;
 }
 
@@ -1245,15 +1345,16 @@ function makeTiming(){
   const m = meterOf(S.meter), six = 60 / S.bpm / (m.compound ? 6 : 4);
   const form = cleanForm((FORMS[S.form] || FORMS.even).make(S.bars)), fOff = [];
   let C = 0; form.forEach(([y, mm]) => { fOff.push(C); C += y + mm; });
-  return {meter: S.meter, m, bpm: S.bpm, six, barLen: m.bar, barDur: m.bar * six, form, fOff, C, formKey: formKey()};
+  return {meter: S.meter, m, bpm: S.bpm, six, barLen: m.bar, barDur: m.bar * six, form, fOff, C, formKey: formKey(), intro: 0};
 }
-const TIMING_KEYS = ['meter', 'm', 'bpm', 'six', 'barLen', 'barDur', 'form', 'fOff', 'C', 'formKey', 't0', 'turnBase'];
+const TIMING_KEYS = ['meter', 'm', 'bpm', 'six', 'barLen', 'barDur', 'form', 'fOff', 'C', 'formKey', 't0', 'turnBase', 'intro'];
 // the timing in force at time `now` (the old one until a change takes over)
 const tmAt = now => (run.old && now < run.switchAt) ? run.old : run;
 
 function phaseOf(bar, tm = run){
   if (bar < 1) return {kind: 'count', turn: tm.turnBase, barIn: 0, ci: 0, you: tm.form[0][0], me: tm.form[0][1], bars: 1};
-  const k = bar - 1, loop = Math.floor(k / tm.C), inLoop = k % tm.C, F = tm.form.length;
+  if (bar < 1 + tm.intro) return {kind: 'lead', turn: tm.turnBase, barIn: bar - 1, ci: -1, you: tm.form[0][0], me: tm.form[0][1], bars: tm.intro};
+  const k = bar - 1 - tm.intro, loop = Math.floor(k / tm.C), inLoop = k % tm.C, F = tm.form.length;
   let ci = 0; while (ci < F - 1 && tm.fOff[ci + 1] <= inLoop) ci++;
   const [y, mm] = tm.form[ci], off = inLoop - tm.fOff[ci], turn = tm.turnBase + loop * F + ci;
   return off < y ? {kind: 'you', turn, barIn: off, bars: y, ci, you: y, me: mm} : {kind: 'me', turn, barIn: off - y, bars: mm, ci, you: y, me: mm};
@@ -1262,7 +1363,7 @@ const formIndex = (n, tm) => { const F = tm.form.length, j = n - tm.turnBase; re
 const pairOf = (n, tm = run) => tm.form[formIndex(n, tm)];
 function cycleStart(n, tm = run){
   const F = tm.form.length, j = n - tm.turnBase, loop = Math.floor(j / F);
-  return tm.t0 + (1 + loop * tm.C + tm.fOff[formIndex(n, tm)]) * tm.barDur;
+  return tm.t0 + (1 + tm.intro + loop * tm.C + tm.fOff[formIndex(n, tm)]) * tm.barDur;
 }
 function getCycle(n){ return cycles[n] || (cycles[n] = {you: null, me: null, rhythm: [], notesMoves: [], memory: [], mode: S.input}); }
 
@@ -1275,6 +1376,7 @@ function schedule(){
     if (r.pendingSwitch && ph.kind === 'you' && ph.barIn === 0) { switchTiming(r.t0 + b * r.barDur, ph.turn); continue; }
     const t = r.t0 + b * r.barDur, u = swingUnit(r);
     // the beat: a click (all the time, or only the count-in), or the drum kit
+    if (ph.kind === 'count' && S.input === 'mic' && S.autoLat) queueLatencyCheck(t, r);
     if (ph.kind === 'count' || S.clickMode === 'always') {
       r.m.clicks.forEach((p, i) => playClick(t + posTime(p, r), i === 0, ph.kind));
       // quiet ticks: the 8th pulse in 8th-note meters; the swung offbeats when swing is on
@@ -1290,16 +1392,48 @@ function schedule(){
     if (ph.barIn === 0) {
       if (ph.kind === 'you') { const c = getCycle(ph.turn); Object.assign(c, {mode: S.input, youBars: ph.you, meBars: ph.me}); if (S.input === 'demo') playDemo(t, ph.you * r.barLen); }
       if (ph.kind === 'me') queueAnalysis(ph.turn, t);
+      if (ph.kind === 'lead') playLead(t, ph.bars * r.barLen);
     }
     r.nextBar++;
   }
+}
+
+// The app goes first: an opening idea of its own, which your first turn answers.
+function playLead(t, P){
+  const r = run, key = lastKey || {root: 9, mode: 'minor'}, mo = makeMotif(key);
+  memory.own.push({round: -1, notes: mo});
+  let notes = tidy(leadPhrase(mo, key, P), P);
+  if (S.replyPoly === 'poly') addChords(notes, key);
+  applyExpression(notes, key);
+  r.leadNotes = notes; lastReply = notes;
+  notes.forEach(nt => { const st = t + posTime(nt.pos, r), dur = (posTime(nt.pos + nt.len, r) - posTime(nt.pos, r)) * 0.95;
+    playVoice(st, dur, nt.midi, nt.vel, nt.ex); if (nt.chord) nt.chord.forEach(m => playVoice(st, dur, m, nt.vel * 0.7)); });
+}
+
+// Without headphones the mic hears the count-in click: the steady delay between click and mic is the mic delay.
+function queueLatencyCheck(t, r){
+  const ts = r.m.clicks.map(p => t + posTime(p, r)), end = t + r.barDur + 0.45;
+  r.timeouts.push(setTimeout(() => autoLatency(ts), Math.max(0, (end - A.ctx.currentTime) * 1000)));
+}
+function autoLatency(ts){
+  if (!run || S.input !== 'mic') return;
+  const from = ts[0] - 0.05, x = getSamples(from, ts[ts.length - 1] + 0.45);
+  const hits = detect(x, A.ctx.sampleRate, Math.max(S.sens, 6), false).map(e => from + e.t), offs = [];
+  ts.forEach(ct => { const h = hits.filter(t => t > ct - 0.03 && t < ct + 0.4).sort((a, b) => a - b)[0]; if (h != null) offs.push(h - ct); });
+  if (offs.length < Math.min(3, ts.length)) return;                 // heard nothing: headphones, probably
+  offs.sort((a, b) => a - b);
+  const med = offs[Math.floor(offs.length / 2)];
+  if (offs.some(o => Math.abs(o - med) > 0.025)) return;            // not steady: that's you playing, not the click
+  const ms = Math.max(0, Math.round(med * 1000));
+  if (Math.abs(ms - S.latency) < 12) return;
+  S.latency = ms; save(); syncUI(); say(`Mic delay set to ${ms} ms from the count-in clicks.`);
 }
 
 function switchTiming(T, turn){
   const r = run, old = {};
   TIMING_KEYS.forEach(k => { old[k] = r[k]; });
   r.old = old; r.switchAt = T;
-  Object.assign(r, makeTiming(), {t0: T, turnBase: turn, nextBar: 0, pendingSwitch: false});
+  Object.assign(r, makeTiming(), {t0: T, turnBase: turn, nextBar: 0, pendingSwitch: false, intro: 0});
   updatePending(); applyVolumes();
 }
 
@@ -1317,25 +1451,59 @@ function updatePending(){
 const latSec = () => S.latency / 1000;
 
 function queueAnalysis(n, T){
-  const c = getCycle(n), lat = c.mode === 'demo' ? 0 : latSec();
-  const due = T + lat + 0.05;
-  const id = setTimeout(() => analyse(n, T, lat), Math.max(0, (due - A.ctx.currentTime) * 1000));
-  run.timeouts.push(id);
+  const c = getCycle(n), lat = c.mode === 'demo' ? 0 : latSec(), now = A.ctx.currentTime;
+  const later = ms => Math.max(0, ms * 1000);
+  if (S.predict) {
+    // decide the reply just before your turn ends, so it starts on time; listen again once it's all in, for the record
+    run.timeouts.push(setTimeout(() => analyse(n, T, lat, 'early'), later(T - 0.07 - now)));
+    run.timeouts.push(setTimeout(() => analyse(n, T, lat, 'final'), later(T + lat + 0.06 - now)));
+  } else run.timeouts.push(setTimeout(() => analyse(n, T, lat, 'full'), later(T + lat + 0.05 - now)));
 }
 
-function analyse(n, T, lat){
+// how well two note lists agree (onsets within a 16th, same note name)
+function agree(a, b){
+  if (!a.length || !b.length) return 0;
+  let hit = 0; const used = new Set();
+  a.forEach(x => { const i = b.findIndex((y, j) => !used.has(j) && Math.abs(y.pos - x.pos) <= 1 && pcOf(y.midi) === pcOf(x.midi)); if (i >= 0) { used.add(i); hit++; } });
+  const pr = hit / b.length, rc = hit / a.length;
+  return hit ? 2 * pr * rc / (pr + rc) : 0;
+}
+// guess the rest of your phrase from what's been heard: a song riff or one of your recent phrases that starts the
+// same way; otherwise, in a phrase of 2 bars or more, the bar before
+function predictTail(notes, fromPos, P, r, n){
+  const cands = [], song = curSong();
+  if (song) song.riffs.filter(x => x.established && x.meter === r.meter && x.P === P).forEach(x => cands.push({notes: coreNotes(x), from: x.name}));
+  for (let k = n - 1; k >= Math.max(0, n - 4); k--) { const c = cycles[k]; if (c && c.you && c.you.length && c.youBars * r.barLen === P) cands.push({notes: c.you, from: `your phrase in round ${k + 1}`}); }
+  let best = null, bs = 0;
+  cands.forEach(cd => { const sc = agree(cd.notes.filter(x => x.pos < fromPos), notes); if (sc > bs) { bs = sc; best = cd; } });
+  if (best && bs >= 0.6) return {notes: best.notes.filter(x => x.pos >= fromPos).map(x => ({...x, guess: true})), from: best.from};
+  if (P >= 2 * r.barLen) {
+    const tail = notes.filter(x => x.pos + r.barLen >= fromPos && x.pos + r.barLen < P).map(x => ({...x, pos: x.pos + r.barLen, guess: true}));
+    if (tail.length) return {notes: tail, from: 'the bar before'};
+  }
+  return {notes: [], from: null};
+}
+
+// mode: 'full' hears it all, then replies; 'early' replies on time with a guess at the end;
+// 'final' hears it all afterwards, for the record (song riffs, memory, what's shown)
+function analyse(n, T, lat, mode = 'full'){
   const r = run; if (!r) return;
   const ctx = A.ctx, c = getCycle(n), yb = c.youBars || r.form[0][0], mb = c.meBars || r.form[0][1];
   const P = yb * r.barLen, Pme = mb * r.barLen, yStart = T - yb * r.barDur, pre = r.six * 0.5;
-  const x = getSamples(yStart + lat - pre, T + lat);
+  const heardEnd = mode === 'early' ? Math.min(T + lat, ctx.currentTime - 0.025) : T + lat;
+  // in the early pass, only notes that started long enough ago for their pitch to be read
+  const reliable = mode === 'early' ? heardEnd - lat - yStart - 0.11 : Infinity;
+  const x = getSamples(yStart + lat - pre, heardEnd);
   const evs = detect(x, ctx.sampleRate, S.sens);
-  // your feel: how swung your offbeats were, measured before quantising
-  const feel = measureSwing(evs.filter(e => e.midi != null).map(e => e.t - pre), r);
-  c.feel = feel;
-  if (S.swingFollow && feel != null) { S.swing = Math.round(S.swing * 0.4 + feel * 0.6); save(); KNOBS.forEach(k => k.render()); }
+  if (mode !== 'early') {
+    // your feel: how swung your offbeats were, measured before quantising
+    const feel = measureSwing(evs.filter(e => e.midi != null).map(e => e.t - pre), r);
+    c.feel = feel;
+    if (S.swingFollow && feel != null) { S.swing = Math.round(S.swing * 0.4 + feel * 0.6); save(); KNOBS.forEach(k => k.render()); }
+  }
   let notes = [];
   for (const e of evs) {
-    if (e.midi == null) continue;
+    if (e.midi == null || e.t - pre > reliable) continue;
     const p0 = timePos(e.t - pre, r);
     let pos = Math.round(p0);
     if (pos < 0) pos = 0; if (pos >= P) continue;
@@ -1345,12 +1513,28 @@ function analyse(n, T, lat){
     notes.push({pos, len: Math.max(1, Math.round(timePos(e.t - pre + e.dur, r) - p0)), midi: e.midi, vel: e.vel});
   }
   notes = tidy(notes, P);
-  const song = curSong(); let songInfo = null;
-  if (song) { const sl = songListen(song, notes, {...r, P}); notes = sl.notes; songInfo = sl.info; }
-  const key = song && song.key ? (lastKey = {...song.key}) : estimateKey(notes);
-  c.songInfo = songInfoText(songInfo);
-  const res = makeReply(notes, key, P, n, Pme);
-  Object.assign(c, {you: notes, me: res.notes, rhythm: res.rhythm, notesMoves: res.notesMoves, memory: res.memory, key, heard: evs.length});
+  const song = curSong();
+  if (mode !== 'early') {
+    let songInfo = null;
+    if (song) { const sl = songListen(song, notes, {...r, P}); notes = sl.notes; songInfo = sl.info; }
+    c.songInfo = songInfoText(songInfo);
+    if (notes.length) extractMotifs(notes, 'you', n);
+  }
+  if (mode === 'final') {
+    // what you really played: check the guess, keep the record
+    if (c.guess) { const tail = notes.filter(x => x.pos >= c.guessFrom); c.guessRight = c.guess.filter(g => tail.some(x => x.pos === g.pos && pcOf(x.midi) === pcOf(g.midi))).length; c.guessActual = tail.length; }
+    Object.assign(c, {you: notes, heard: evs.length});
+    showReadout(c); return;
+  }
+  let src = notes;
+  if (mode === 'early') {
+    const fromPos = Math.max(0, Math.ceil(timePos(Math.max(0, reliable), r)));
+    c.guessFrom = fromPos; c.guess = null;
+    if (fromPos < P) { const pr = predictTail(notes, fromPos, P, r, n); src = tidy(notes.concat(pr.notes), P); c.guess = pr.notes; c.guessSrc = pr.from; }
+  }
+  const key = song && song.key ? (lastKey = {...song.key}) : estimateKey(src);
+  const res = makeReply(src, key, P, n, Pme);
+  Object.assign(c, {you: src, me: res.notes, rhythm: res.rhythm, notesMoves: res.notesMoves, memory: res.memory, key, heard: evs.length});
   lastReply = res.notes;
   const now = ctx.currentTime;
   for (const nt of res.notes) {
@@ -1367,12 +1551,14 @@ async function startJam(){
   await ensureAudio();
   if (S.input === 'mic') { if (!(await enableMic())) return; } else disconnectMic();
   run = {...makeTiming(), t0: A.ctx.currentTime + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
+  if (S.starts === 'me') run.intro = run.form[0][1];
   cycles.length = 0; lastReply = null; lastKey = null; resetMemory();
   { const song = curSong(); if (song) { seedSongMemory(song, run); if (song.key) lastKey = {...song.key}; } }
   applyVolumes();
   run.timer = setInterval(schedule, 25); schedule();
   updatePending();
   $('startBtn').textContent = 'Stop'; $('startBtn').classList.add('stop');
+  enterPlayView(true);
   try { if (navigator.wakeLock) run.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   buildPips();
 }
@@ -1385,6 +1571,7 @@ function stopJam(){
   run = null;
   updatePending();
   $('startBtn').textContent = 'Start'; $('startBtn').classList.remove('stop');
+  enterPlayView(false); $('viewBtn').hidden = true;
   setPhase('idle', 'Stopped', 'Press Start to trade again.');
   formPos = null; renderFormStrip(true);
 }
@@ -1434,6 +1621,15 @@ function showReadout(c){
   const yp = $('youPlayed');
   if (c.you.length) { yp.textContent = c.you.map(n => noteName(n.midi)).join('  '); yp.classList.remove('empty'); }
   else { yp.textContent = c.heard ? "Heard sound but couldn't pick out notes" : 'Heard nothing. Check the input level or turn sensitivity up.'; yp.classList.add('empty'); }
+  $('playNote').textContent = [...(c.memory || []), ...(c.rhythm || []), ...(c.notesMoves || [])].slice(0, 3).join(' · ');
+  const yg = $('youGuess');
+  if (c.guess && c.guessFrom != null && c.guessFrom < (c.youBars || 1) * (run ? run.barLen : 16)) {
+    const k = c.guess.length, bl = run ? run.barLen : 16, beat = `bar ${Math.floor(c.guessFrom / bl) + 1}, beat ${Math.floor((c.guessFrom % bl) / 4) + 1}`;
+    let t = k ? `To answer on time I guessed your last ${k} note${k > 1 ? 's' : ''} (from ${beat}) from ${c.guessSrc}` : `To answer on time I decided at ${beat} and guessed you'd leave the rest empty`;
+    if (c.guessRight != null) t += k ? `: ${c.guessRight} of ${k} right.` : (c.guessActual ? `: you played ${c.guessActual} more.` : ': right.');
+    else t += '.';
+    yg.textContent = t; yg.hidden = false;
+  } else yg.hidden = true;
   const fo = $('feelOut');
   if (c.feel == null) { fo.textContent = 'Not enough offbeats to tell'; fo.classList.add('empty'); }
   else { fo.textContent = c.feel < 2 ? 'Straight' : `Swung ${swingText(c.feel)} on the ${S.swingGrid === 16 ? '16ths' : '8ths'}`; fo.classList.remove('empty'); }
@@ -1457,8 +1653,10 @@ const COL = {};
 function drawRoll(now){
   g2.clearRect(0, 0, cw, ch);
   if (!run) { drawIdle(); return; }
+  { const r0 = tmAt(now), b0 = Math.floor((now - r0.t0) / r0.barDur); if (r0.intro && b0 >= 1 && b0 < 1 + r0.intro) { drawLead(now, r0); return; } }
   const r = tmAt(now), bar = Math.floor((now - r.t0) / r.barDur);
   const n = bar < 1 ? r.turnBase : phaseOf(bar, r).turn, cs = cycleStart(n, r), [yb, mb] = pairOf(n, r), total = (yb + mb) * r.barDur;
+  if (ch > cw * 0.9) { drawStacked(now, r, bar, n, cs, yb, mb); return; }
   const X = t => (t - cs) / total * cw, half = cw * yb / (yb + mb), top = 22, bot = ch - 8;
   g2.fillStyle = COL['--you'] + '14'; g2.fillRect(0, 0, half, ch);
   g2.fillStyle = COL['--me'] + '14'; g2.fillRect(half, 0, cw - half, ch);
@@ -1503,6 +1701,55 @@ function drawRoll(now){
   // playhead
   if (now >= cs) { const x = X(now); g2.fillStyle = COL['--fg']; g2.fillRect(x - 1, 0, 2, ch); }
 }
+function drawLead(now, r){
+  const cs = r.t0 + r.barDur, total = r.intro * r.barDur, X = t => (t - cs) / total * cw, top = 22, bot = ch - 8;
+  g2.fillStyle = COL['--me'] + '14'; g2.fillRect(0, 0, cw, ch);
+  for (let b = 0; b <= r.intro; b++) { const x = Math.round(X(cs + b * r.barDur)) + 0.5; g2.strokeStyle = COL['--line']; g2.lineWidth = 1.5; g2.beginPath(); g2.moveTo(x, 0); g2.lineTo(x, ch); g2.stroke(); }
+  g2.font = '500 11px "IBM Plex Mono", monospace'; g2.textBaseline = 'top'; g2.fillStyle = COL['--me']; g2.fillText('MY OPENING IDEA', 8, 6);
+  const ns = r.leadNotes || [];
+  if (ns.length) {
+    const lo = Math.min(...ns.map(n => n.midi)) - 4, hi = Math.max(...ns.map(n => n.midi)) + 4, Y = m => bot - (m - lo) / (hi - lo) * (bot - top);
+    ns.forEach(n => { const t0 = posTime(n.pos, r), t1 = posTime(n.pos + n.len, r); g2.fillStyle = COL['--me']; g2.globalAlpha = 0.85; rr(X(cs + t0), Y(n.midi) - 5, Math.max(3, (t1 - t0) / total * cw - 2), 10, 3); g2.globalAlpha = 1; });
+  }
+  if (now >= cs) { g2.fillStyle = COL['--fg']; g2.fillRect(X(now) - 1, 0, 2, ch); }
+}
+// tall screens: your bars on top, the reply's bars underneath, each across the full width
+function drawStacked(now, r, bar, n, cs, yb, mb){
+  const gap = 8, laneH = (ch - gap) / 2, c = cycles[n];
+  const lanes = [
+    {label: 'YOU', col: COL['--you'], start: cs, bars: yb, y0: 0, notes: c && c.you || []},
+    {label: 'REPLY', col: COL['--me'], start: cs + yb * r.barDur, bars: mb, y0: laneH + gap, notes: c && c.me || []},
+  ];
+  const pitches = lanes.flatMap(L => L.notes.flatMap(x => [x.midi, ...(x.chord || [])]));
+  let lo = 48, hi = 72;
+  if (pitches.length) { lo = Math.min(...pitches) - 1; hi = Math.max(...pitches) + 1; if (hi - lo < 14) { const mid = (hi + lo) / 2; lo = mid - 7; hi = mid + 7; } }
+  const lat = (c ? c.mode : S.input) === 'demo' ? 0 : latSec(), sr = A.ctx.sampleRate;
+  lanes.forEach((L, li) => {
+    const dur = L.bars * r.barDur, X = t => (t - L.start) / dur * cw, top = L.y0 + 22, bot = L.y0 + laneH - 6, active = now >= L.start && now < L.start + dur;
+    g2.fillStyle = L.col + (active ? '26' : '10'); g2.fillRect(0, L.y0, cw, laneH);
+    for (let b = 0; b <= L.bars; b++) r.m.clicks.forEach((p, i) => {
+      if (b === L.bars && i > 0) return;
+      const x = Math.round(X(L.start + b * r.barDur + posTime(p, r))) + 0.5;
+      g2.strokeStyle = i === 0 ? COL['--line'] : COL['--line'] + '66'; g2.lineWidth = i === 0 ? 1.5 : 1;
+      g2.beginPath(); g2.moveTo(x, i === 0 ? L.y0 : top); g2.lineTo(x, L.y0 + laneH); g2.stroke();
+    });
+    g2.font = '500 11px "IBM Plex Mono", monospace'; g2.textBaseline = 'top';
+    g2.fillStyle = L.col; g2.fillText(`${L.label} · ${L.bars} BAR${L.bars > 1 ? 'S' : ''}`, 8, L.y0 + 6);
+    if (li === 0) { g2.fillStyle = COL['--muted']; g2.textAlign = 'right'; g2.fillText(bar < 1 ? 'COUNT-IN' : `ROUND ${n + 1}`, cw - 8, L.y0 + 6); g2.textAlign = 'left';
+      g2.fillStyle = L.col + '55';
+      for (const k of rec.chunks) { const t = k.start / sr - lat; if (t < L.start || t > L.start + dur) continue;
+        const h = Math.min(1, k.peak * 1.6) * (laneH - 22) * 0.5; g2.fillRect(X(t), L.y0 + laneH - h, Math.max(1, cw / (dur * sr / 1024)), h); } }
+    const Y = m => bot - (m - lo) / (hi - lo) * (bot - top), rowH = Math.max(5, Math.min(14, (bot - top) / (hi - lo)));
+    L.notes.forEach(nt => {
+      const t0 = posTime(nt.pos, r), t1 = posTime(nt.pos + nt.len, r), x = X(L.start + t0), w = Math.max(3, (t1 - t0) / dur * cw - 2), y = Y(nt.midi) - rowH / 2;
+      g2.fillStyle = L.col; g2.globalAlpha = 0.55 + 0.45 * nt.vel; rr(x, y, w, rowH, 3); g2.globalAlpha = 1;
+      if (nt.mem) { g2.strokeStyle = COL['--fg']; g2.lineWidth = 1.5; g2.stroke(); }
+      if (nt.chord) { g2.globalAlpha = 0.35; nt.chord.forEach(m => rr(x, Y(m) - rowH / 2, w, rowH, 3)); g2.globalAlpha = 1; }
+      if (w > 22) { g2.fillStyle = COL['--muted']; g2.font = '500 10px "IBM Plex Mono", monospace'; g2.fillText(NOTE[pcOf(nt.midi)], x + 1, y - 12 < top ? y + rowH + 2 : y - 12); }
+    });
+    if (active) { g2.fillStyle = COL['--fg']; g2.fillRect(X(now) - 1, L.y0, 2, laneH); }
+  });
+}
 function rr(x, y, w, h, rad){ g2.beginPath(); g2.roundRect ? g2.roundRect(x, y, w, h, rad) : g2.rect(x, y, w, h); g2.fill(); }
 function drawIdle(){
   // a sample exchange so the roll isn't blank before you start
@@ -1528,7 +1775,8 @@ function frame(){
       const bar = Math.floor((now - r.t0) / r.barDur), inBar = now - r.t0 - bar * r.barDur, ph = phaseOf(bar, r);
       let beat = 0; r.m.clicks.forEach((p, i) => { if (posTime(p, r) <= inBar + 0.001) beat = i; });
       const meterTxt = `${r.bpm} BPM, ${r.meter}`;
-      if (ph.kind === 'count') setPhase('count', String(nClicks - beat), `Count-in at ${meterTxt}. Play when the bar turns over.`);
+      if (ph.kind === 'count') setPhase('count', String(nClicks - beat), `Count-in at ${meterTxt}. ${r.intro ? 'I start, then you answer.' : 'Play when the bar turns over.'}`);
+      else if (ph.kind === 'lead') setPhase('me', 'My opening', `Bar ${ph.barIn + 1} of ${ph.bars}. An idea of my own: answer it on your turn.`);
       else if (ph.kind === 'you') setPhase('you', 'Your turn', `Bar ${ph.barIn + 1} of ${ph.bars}. Then I answer with ${ph.me} bar${ph.me > 1 ? 's' : ''}.`);
       else {
         const left = (ph.bars - ph.barIn - 1) * nClicks + (nClicks - beat), next = phaseOf(bar + ph.bars - ph.barIn, r);
@@ -1542,6 +1790,8 @@ function frame(){
   }
   drawRoll(now);
   renderFormStrip();
+  if (DRUMVIS.length) { const on = new Set(); while (DRUMVIS.length && DRUMVIS[0].t < now - 0.2) DRUMVIS.shift(); DRUMVIS.forEach(d => { if (d.t <= now && now < d.t + 0.09) on.add(d.k); });
+    $('drumLights').querySelectorAll('i').forEach(i => i.classList.toggle('on', on.has(i.dataset.k))); }
   meterV = Math.max(rec.level, meterV * 0.92); rec.level *= 0.9;
   $('meterFill').style.width = Math.min(100, Math.sqrt(meterV) * 120) + '%';
   requestAnimationFrame(frame);
@@ -1551,7 +1801,10 @@ function frame(){
 function syncUI(){
   if (document.activeElement !== $('bpmNum')) $('bpmNum').value = S.bpm;
   $('bpmUnit').textContent = meterOf(S.meter).compound ? 'BPM ♩.' : 'BPM ♩';
-  $('bars' + S.bars).checked = true; $('meter').value = S.meter; $('clickMode').value = S.clickMode;
+  $('bars' + S.bars).checked = true; $('meter').value = S.meter; $('cm-' + (S.clickMode || 'always')).checked = true;
+  $('drumLights').hidden = S.clickMode !== 'drums';
+  $('st-' + (S.starts === 'me' ? 'me' : 'you')).checked = true;
+  $('predictBtn').setAttribute('aria-pressed', S.predict ? 'true' : 'false'); $('autoLatBtn').setAttribute('aria-pressed', S.autoLat ? 'true' : 'false');
   if (!FORMS[S.form]) S.form = 'even';
   $('formSel').value = S.form; $('barsGroup').hidden = !FORMS[S.form].usesBars; renderCustomForm();
   $('meterNote').textContent = meterOf(S.meter).note || '';
@@ -1639,7 +1892,12 @@ const offPct = v => v < 2 ? 'Off' : v + '%';
 makeKnob('kBend', 'bend', 'Bend: slides, bends and vibrato on the reply', '#e98a5a', offPct);
 makeKnob('kWah', 'wah', 'Wah on the reply', '#e98a5a', offPct);
 makeKnob('kTrem', 'trem', 'Tremolo on the reply, in time', '#e98a5a', offPct);
-$('clickMode').addEventListener('change', e => { S.clickMode = e.target.value; save(); });
+document.querySelectorAll('input[name=clickMode]').forEach(el => el.addEventListener('change', e => { S.clickMode = e.target.value; save(); syncUI(); }));
+document.querySelectorAll('input[name=starts]').forEach(el => el.addEventListener('change', e => { S.starts = e.target.value; save(); }));
+$('predictBtn').addEventListener('click', () => { S.predict = !S.predict; save(); syncUI(); });
+$('autoLatBtn').addEventListener('click', () => { S.autoLat = !S.autoLat; save(); syncUI(); });
+$('ver').textContent = 'v' + APP_VERSION;
+makeKnob('kLead', 'lead', 'Lead: how often the reply starts an idea of its own', '#cfc8de', v => v < 3 ? 'Only answers' : v < 35 ? 'Now and then' : v < 70 ? 'Often' : 'Mostly leads');
 makeKnob('kClick', 'clickVol', 'Beat volume: click or drums', '#cfc8de', v => v + '%');
 makeKnob('kReply', 'replyVol', 'Reply volume', '#cfc8de', v => v + '%');
 document.querySelectorAll('input[name=bars]').forEach(el => el.addEventListener('change', e => { S.bars = +e.target.value; save(); updatePending(); renderFormStrip(true); }));
@@ -1713,6 +1971,10 @@ $('tapBtn').addEventListener('click', () => {
   if (taps.length >= 2) { const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); setBpm(60000 / iv); }
 });
 $('startBtn').addEventListener('click', () => run ? stopJam() : startJam());
+$('stopBtn2').addEventListener('click', () => stopJam());
+$('ctlBtn').addEventListener('click', () => { enterPlayView(false); $('viewBtn').hidden = false; });
+$('viewBtn').addEventListener('click', () => { enterPlayView(true); $('viewBtn').hidden = true; });
+function enterPlayView(on){ document.body.classList.toggle('playing', on); if (on) window.scrollTo(0, 0); }
 $('calBtn').addEventListener('click', measure);
 document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); run ? stopJam() : startJam(); } });
 

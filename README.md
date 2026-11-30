@@ -68,6 +68,28 @@ the change waits for your next turn and gives you a bar of count-in at the new s
   - **Wah:** a wah that opens over each note.
   - **Tremolo:** volume pulsing in time, one pulse per 8th note.
 
+## Playing live: timing, leading and the play view
+
+- **Play view:** pressing Start fills the screen with the turn display, the form strip and the
+  phrase roll, with Stop at the bottom. On a landscape phone your bars and the reply sit side by
+  side; on a portrait phone your lane is on top and the reply's underneath. **Controls** goes
+  back to the full page without stopping.
+- **Answer on time** (Setup, on by default): the mic and the listening take a moment, so the
+  reply is decided just before your turn ends. The last few notes it couldn't hear yet are
+  guessed from a song riff or one of your recent phrases that started the same way (or, in a
+  phrase of 2 bars or more, the bar before). Once it has heard everything it checks the guess
+  ("2 of 2 right") and keeps what you really played. With it off, it waits until it has heard
+  everything, and the start of the reply can be late.
+- **Check mic delay from the count-in** (Setup, on by default): without headphones the mic hears
+  the count-in click, so it sets the mic delay from that. With headphones, or if you play over
+  the count-in, it leaves the delay alone.
+- **Lead** knob: how often the reply starts an idea of its own instead of answering, a short
+  motif stated, sequenced and rounded off, which it develops in later rounds ("Developed my
+  idea from round 2: turned upside down"). If you're quiet, it always leads.
+- **Who starts:** You, or the app, which then opens with an idea of its own for you to answer.
+- **Beat** is now three buttons (Click, Count-in only, Drums), and the K S H lights by the beat
+  lights flash with the drum kit. The version number is in the top corner.
+
 Later idea: a foot pedal (for example a Bluetooth page-turner) to say "my turn" and
 "your turn" instead of fixed bar counts.
 
