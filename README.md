@@ -13,12 +13,21 @@ Everything is in one file, `index.html`. No build step, no server code, no data 
    note starts (loudness and pick-attack jumps), reads each note's pitch (YIN pitch detection) and
    snaps it to the 16th-note grid.
 2. **Key sense.** It guesses a key (minor or major flavour) from the notes you played.
-3. **The reply.** It picks one to three transformations, more when "How far it wanders" is high,
-   applies them, keeps the result in key (unless it chose to go outside), and plays it with a
-   plucked-string, electric-piano, vibes or synth sound. Now and then it mixes your opening with
-   the ending of its own last reply, so ideas carry between rounds.
+3. **The reply.** Your phrase is split into its rhythm (where the notes land and how long they
+   last) and its notes (the pitches in order). Each is changed separately, then the notes are put
+   back on the rhythm. Two knobs set how far each one strays:
+   - **Rhythm**, from Mirror to Free. At Mirror it copies your rhythm exactly. Turning it up adds
+     small edits (a long note split in two, a hit left out), then displacements (a 16th, an 8th,
+     a beat late, starting from a different hit, played backwards), then bigger changes (double
+     or half time, regrouped in threes, a new rhythm just as busy).
+   - **Notes**, from Mirror to Free. At Mirror it keeps your notes. Turning it up moves them up
+     an octave or a scale step, then reverses, inverts, rotates or sequences them, then writes a
+     new melody in your key or goes outside it.
+   Near Mirror, most replies stay exact and only some get a small edit. Your own notes, blue
+   notes included, are never "corrected" to the key; only notes the reply invents are kept in key.
+   It plays with a plucked-string, electric-piano, vibes or synth sound.
 
-The "What the reply did" panel names the moves it made each round.
+The "What the reply did" panel names the rhythm moves and the note moves it made each round.
 
 ## Running it
 
