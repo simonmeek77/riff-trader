@@ -39,7 +39,37 @@ the change waits for your next turn and gives you a bar of count-in at the new s
   It counts quarter notes, or dotted quarters in 6/8, 9/8 and 12/8.
 - **Time:** 2/4, 3/4, 4/4, 5/4, 5/8 (counted 3+2), 6/8, 7/8 (counted 2+2+3), 9/8, 12/8.
   The click is on the beats; 8th-note meters add a quiet 8th pulse.
-- **Bars each:** 1, 2, 4 or 8 bars per phrase.
+- **Form:** a round is a pair, your bars then the reply's bars, and a form is a list of pairs
+  that repeats. The strip on the stage shows the form and lights the round you're in.
+  - *Even trades* (you and the reply take the same number of bars), *Call, short answer*
+    (the reply takes half), *Short call, long answer* (the reply takes double): set the
+    length with **Bars** (1, 2, 4 or 8).
+  - *Trading 4s, 2s, 1s* (as in jazz), *Build up: 1, 2, 4 bars*, *From the song's riffs*
+    (one round per riff, as long as the riff), *Random* (a new pattern each time you start),
+    and *Your own* (add, change and remove the pairs).
+  - A shorter answer plays the busiest bars of its reply; a longer one plays more takes on
+    your phrase.
+- **Beat:** *Click all the time*, *Count-in, then silence* (the click only counts you in, and
+  again after a change), or *Drum kit (808)*: synthesised kick, snare, clap, hats and ride,
+  with a pattern for the time signature and style and a short snare fill into your turn.
+  The Beat knob sets its volume.
+
+## Your instrument and the reply's sound
+
+- **You're playing** (Setup): Guitar, Bass, Keys (single notes), Voice or horn, Anything.
+  It sets the pitch range it listens for and keeps the reply in your instrument's range.
+  Bass listening is a first version: some short low notes can be missed.
+- **Reply plays** (rack): *Single notes* or *Chords*. Chords go on the longer and
+  on-the-beat notes, voiced by style: stacked 4ths for Jazz, thirds for Blues, triads
+  otherwise; under the melody, or over it when it's low.
+- **Expression** knobs (rack), on the reply only:
+  - **Bend:** slides up into some notes, bends some long notes up to the next scale note,
+    and adds vibrato on long notes. More Bend, more of them.
+  - **Wah:** a wah that opens over each note.
+  - **Tremolo:** volume pulsing in time, one pulse per 8th note.
+
+Later idea: a foot pedal (for example a Bluetooth page-turner) to say "my turn" and
+"your turn" instead of fixed bar counts.
 
 ## How it works
 

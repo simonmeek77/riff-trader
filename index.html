@@ -89,6 +89,7 @@ button.armed{border-color:var(--warn);color:var(--warn)}
 .rack::before,.rack::after{content:"";position:absolute;top:10px;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#6d6680,#2a2635);box-shadow:inset 0 0 0 1px #0007}
 .rack::before{left:10px} .rack::after{right:10px}
 .rack-title{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 14px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--fg)}
+.rack-sub{margin-top:16px;padding-top:12px;border-top:1px solid #3c3550}
 .rack-hint{color:var(--muted);letter-spacing:.06em;text-transform:none}
 .knobs{display:flex;justify-content:space-around;align-items:flex-end;gap:14px 10px;flex-wrap:wrap;margin-top:14px}
 .kslot{display:grid;justify-items:center;gap:2px;--ks:68px;padding:0 6px}
@@ -268,6 +269,14 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
         </div>
       </div>
       <div class="customform" id="customForm" hidden></div>
+      <div class="tgroup">
+        <label class="tlab" for="clickMode">Beat</label>
+        <select id="clickMode" class="lcdsel formsel">
+          <option value="always">Click all the time</option>
+          <option value="countin">Count-in, then silence</option>
+          <option value="drums">Drum kit (808)</option>
+        </select>
+      </div>
       <p class="pending" id="pendingNote" hidden></p>
     </section>
 
@@ -309,8 +318,14 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
       </div>
       <div class="knobs">
         <div class="kslot"><div class="knob" id="kMemory"></div><div class="klab">Memory</div><div class="kval" id="kMemoryVal"></div></div>
-        <div class="kslot"><div class="knob" id="kClick"></div><div class="klab">Click</div><div class="kval" id="kClickVal"></div></div>
+        <div class="kslot"><div class="knob" id="kClick"></div><div class="klab">Beat</div><div class="kval" id="kClickVal"></div></div>
         <div class="kslot"><div class="knob" id="kReply"></div><div class="klab">Reply</div><div class="kval" id="kReplyVal"></div></div>
+      </div>
+      <div class="rack-title rack-sub"><span>Expression</span><span class="rack-hint">On the reply</span></div>
+      <div class="knobs">
+        <div class="kslot"><div class="knob" id="kBend"></div><div class="klab">Bend</div><div class="kval" id="kBendVal"></div></div>
+        <div class="kslot"><div class="knob" id="kWah"></div><div class="klab">Wah</div><div class="kval" id="kWahVal"></div></div>
+        <div class="kslot"><div class="knob" id="kTrem"></div><div class="klab">Tremolo</div><div class="kval" id="kTremVal"></div></div>
       </div>
     </section>
 
@@ -377,7 +392,7 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const DEFAULTS = {instrument:'guitar', replyPoly:'mono', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {instrument:'guitar', replyPoly:'mono', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
@@ -424,11 +439,16 @@ async function ensureAudio(){
   const master = ctx.createGain(); master.connect(ctx.destination);
   const click = ctx.createGain(); click.connect(master);
   const reply = ctx.createGain(); reply.connect(master);
+  // expression on the reply: voices go into replyIn, through the wah and the tremolo, then the reply volume
+  const replyIn = ctx.createGain(), wahDry = ctx.createGain(), wahWet = ctx.createGain(), trem = ctx.createGain();
+  const wahF = ctx.createBiquadFilter(); wahF.type = 'bandpass'; wahF.Q.value = 5; wahF.frequency.value = 900;
+  replyIn.connect(wahDry).connect(trem); replyIn.connect(wahF).connect(wahWet).connect(trem); trem.connect(reply);
+  const tremLfo = ctx.createOscillator(), tremDepth = ctx.createGain(); tremLfo.frequency.value = 6; tremLfo.connect(tremDepth).connect(trem.gain); tremLfo.start();
   const verb = ctx.createConvolver(); verb.buffer = impulse(ctx, 1.8);
   const wet = ctx.createGain(); wet.gain.value = 0.22; reply.connect(verb).connect(wet).connect(master);
   const inputBus = ctx.createGain();
   const demo = ctx.createGain(); demo.gain.value = 0.9; demo.connect(master); demo.connect(inputBus);
-  A = {ctx, master, click, reply, demo, inputBus};
+  A = {ctx, master, click, reply, demo, inputBus, replyIn, wahDry, wahWet, wahF, trem, tremLfo, tremDepth};
   applyVolumes();
   try {
     const url = URL.createObjectURL(new Blob([WORKLET], {type:'application/javascript'}));
@@ -460,6 +480,11 @@ function applyVolumes(){
   if (!A) return;
   A.click.gain.value = Math.pow(S.clickVol / 100, 1.5) * 0.9;
   A.reply.gain.value = Math.pow(S.replyVol / 100, 1.5) * 1.1;
+  const w = S.wah / 100, d = S.trem / 100 * 0.45;
+  A.wahDry.gain.value = 1 - w * 0.85; A.wahWet.gain.value = w * 2.6;
+  A.trem.gain.value = 1 - d; A.tremDepth.gain.value = d;
+  // tremolo in time: one pulse per 8th note
+  A.tremLfo.frequency.value = run ? 1 / (2 * run.six) : 6;
 }
 
 function onChunk(start, data){
@@ -543,6 +568,55 @@ function playClick(t, accent, kind){
   o.connect(g).connect(A.click); o.start(t); o.stop(t + 0.06); track(o);
 }
 
+/* ---------- drum kit: 808-style, made from oscillators and noise ---------- */
+let NOISE = null;
+function noiseBuf(){ if (NOISE) return NOISE; const ctx = A.ctx, b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; return (NOISE = b); }
+function noiseHit(t, dur, vel, type, freq, q){
+  const ctx = A.ctx, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  n.buffer = noiseBuf(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+  g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  n.connect(f).connect(g).connect(A.click); n.start(t, rnd() * 0.5); n.stop(t + dur + 0.02); track(n);
+}
+function drum(kind, t, vel = 1){
+  const ctx = A.ctx;
+  if (kind === 'kick') {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1.1 * vel, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+    o.connect(g).connect(A.click); o.start(t); o.stop(t + 0.6); track(o);
+  } else if (kind === 'snare') {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(150, t + 0.08);
+    g.gain.setValueAtTime(0.5 * vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g).connect(A.click); o.start(t); o.stop(t + 0.15); track(o);
+    noiseHit(t, 0.17, 0.55 * vel, 'highpass', 1500);
+  } else if (kind === 'clap') {
+    [0, 0.011, 0.023].forEach((d, i) => noiseHit(t + d, i === 2 ? 0.16 : 0.03, 0.5 * vel, 'bandpass', 1150, 1.4));
+  } else if (kind === 'hat') noiseHit(t, 0.045, 0.32 * vel, 'highpass', 7500);
+  else if (kind === 'ohat') noiseHit(t, 0.3, 0.28 * vel, 'highpass', 7000);
+  else if (kind === 'ride') { noiseHit(t, 0.4, 0.16 * vel, 'highpass', 5200); noiseHit(t, 0.12, 0.12 * vel, 'bandpass', 3200, 3); }
+}
+// one bar of drums: by time signature and style; a short snare fill leads into your turn
+function drumHits(r, fill){
+  const L = r.barLen, cl = r.m.clicks, st = S.style, H = [], eighths = [];
+  for (let p = 0; p < L; p += 2) eighths.push(p);
+  if (L === 16 && !r.m.eighths) {
+    if (st === 'jazz') { [0, 4, 6, 8, 12, 14].forEach(p => H.push(['ride', p, p % 4 === 2 ? 0.55 : 0.85])); [4, 12].forEach(p => H.push(['hat', p, 0.45])); H.push(['kick', 0, 0.35]); }
+    else if (st === 'funk') { [[0, 1], [3, 0.55], [10, 0.9]].forEach(([p, v]) => H.push(['kick', p, v])); H.push(['snare', 4, 1], ['snare', 12, 1], ['snare', 7, 0.22], ['snare', 9, 0.18]);
+      for (let p = 0; p < 16; p++) if (p !== 14) H.push(['hat', p, p % 2 ? 0.3 : 0.6]); H.push(['ohat', 14, 0.6]); }
+    else if (st === 'blues') { H.push(['kick', 0, 1], ['kick', 8, 0.9], ['snare', 4, 1], ['snare', 12, 1]); eighths.forEach(p => H.push(['hat', p, p % 4 ? 0.45 : 0.7])); }
+    else { H.push(['kick', 0, 1], ['kick', 8, 0.9], ['kick', 10, 0.55], ['clap', 4, 0.9], ['clap', 12, 0.9]); eighths.forEach(p => H.push(['hat', p, p % 4 ? 0.4 : 0.65])); }
+  } else {
+    cl.forEach((p, i) => { if (i === 0 || (cl.length === 4 && i === 2)) H.push(['kick', p, i ? 0.8 : 1]); else H.push([st === 'jazz' ? 'ride' : 'snare', p, cl.length === 3 ? 0.6 : 0.9]); });
+    eighths.forEach(p => { if (!cl.includes(p) || st === 'jazz') H.push([st === 'jazz' ? 'ride' : 'hat', p, 0.4]); });
+  }
+  if (fill) {
+    const from = cl[cl.length - 1];
+    const keep = H.filter(([k, p]) => p < from || k === 'hat');
+    for (let p = from, i = 0; p < L; p++, i++) keep.push(['snare', p, 0.45 + 0.55 * i / Math.max(1, L - from - 1)]);
+    return keep;
+  }
+  return H;
+}
+
 function ksBuf(midi){
   if (KS.has(midi)) return KS.get(midi);
   const ctx = A.ctx, sr = ctx.sampleRate, f = mtof(midi);
@@ -563,17 +637,36 @@ function ksBuf(midi){
   KS.set(midi, out); return out;
 }
 
-function pluck(t, dur, midi, v, dest){
+// Bends and vibrato, applied to a voice's detune controls (in cents).
+// scoop: slide up into the note; up: bend up towards the next scale note late in the note; vib: vibrato depth.
+function expr(params, t, end, ex){
+  if (!ex || !params.length) return;
+  const ctx = A.ctx;
+  if (ex.bend && ctx.createConstantSource) {
+    const cs = ctx.createConstantSource(), o = cs.offset;
+    if (ex.bend === 'scoop') { o.setValueAtTime(ex.cents, t); o.linearRampToValueAtTime(0, t + 0.09); }
+    else { o.setValueAtTime(0, t); o.setValueAtTime(0, t + (end - t) * 0.35); o.linearRampToValueAtTime(ex.cents, t + (end - t) * 0.75); }
+    params.forEach(p => cs.connect(p)); cs.start(t); cs.stop(end + 0.6); track(cs);
+  }
+  if (ex.vib) {
+    const lfo = ctx.createOscillator(), g = ctx.createGain(); lfo.frequency.value = 5.6;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(ex.vib, t + 0.3);
+    lfo.connect(g); params.forEach(p => g.connect(p)); lfo.start(t); lfo.stop(end + 0.6); track(lfo);
+  }
+}
+
+function pluck(t, dur, midi, v, dest, ex){
   const ctx = A.ctx, {buf, rate} = ksBuf(midi);
   const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
   const lp = ctx.createBiquadFilter(); lp.frequency.value = 1400 + 5200 * v;
   const g = ctx.createGain(), end = t + Math.max(dur, 0.12);
   g.gain.setValueAtTime(0.95 * v, t); g.gain.setValueAtTime(0.95 * v, end);
   g.gain.exponentialRampToValueAtTime(0.001, end + (dest === A.demo ? 0.07 : 0.22));   // the demo player mutes between notes
+  if (s.detune) expr([s.detune], t, end, ex);
   s.connect(lp).connect(g).connect(dest); s.start(t); s.stop(end + 0.3); track(s);
 }
 
-function keys(t, dur, midi, v, dest){
+function keys(t, dur, midi, v, dest, ex){
   const ctx = A.ctx, f = mtof(midi), end = t + Math.max(dur, 0.15);
   const car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
   car.frequency.value = f; mod.frequency.value = f;
@@ -581,22 +674,22 @@ function keys(t, dur, midi, v, dest){
   mod.connect(mg).connect(car.frequency);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.42 * v, t + 0.004);
   g.gain.setTargetAtTime(0.14 * v, t + 0.004, 0.45); g.gain.setTargetAtTime(0, end, 0.09);
-  car.connect(g).connect(dest);
+  car.connect(g).connect(dest); expr([car.detune, mod.detune], t, end, ex);
   [car, mod].forEach(o => { o.start(t); o.stop(end + 0.6); track(o); });
 }
 
-function vibes(t, dur, midi, v, dest){
+function vibes(t, dur, midi, v, dest, ex){
   const ctx = A.ctx, f = mtof(midi), end = t + Math.max(dur, 0.4);
   const a = ctx.createOscillator(), b = ctx.createOscillator(), g = ctx.createGain(), gb = ctx.createGain(), trem = ctx.createOscillator(), tg = ctx.createGain(), out = ctx.createGain();
   a.frequency.value = f; b.frequency.value = f * 4; gb.gain.value = 0.18;
   trem.frequency.value = 5.2; tg.gain.value = 0.25; trem.connect(tg).connect(out.gain); out.gain.value = 0.75;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.003);
   g.gain.setTargetAtTime(0, t + 0.003, 0.7); g.gain.setTargetAtTime(0, end, 0.12);
-  a.connect(g); b.connect(gb).connect(g); g.connect(out).connect(dest);
+  a.connect(g); b.connect(gb).connect(g); g.connect(out).connect(dest); expr([a.detune, b.detune], t, end, ex);
   [a, b, trem].forEach(o => { o.start(t); o.stop(end + 0.8); track(o); });
 }
 
-function synth(t, dur, midi, v, dest){
+function synth(t, dur, midi, v, dest, ex){
   const ctx = A.ctx, f = mtof(midi), end = t + Math.max(dur, 0.1);
   const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
   o1.type = o2.type = 'sawtooth'; o1.frequency.value = f; o2.frequency.value = f; o1.detune.value = -7; o2.detune.value = 7;
@@ -604,13 +697,15 @@ function synth(t, dur, midi, v, dest){
   lp.frequency.setValueAtTime(400 + 3200 * v, t); lp.frequency.setTargetAtTime(700, t, 0.18);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * v, t + 0.008);
   g.gain.setTargetAtTime(0.11 * v, t + 0.01, 0.2); g.gain.setTargetAtTime(0, end, 0.06);
-  o1.connect(lp); o2.connect(lp); lp.connect(g).connect(dest);
+  o1.connect(lp); o2.connect(lp); lp.connect(g).connect(dest); expr([o1.detune, o2.detune], t, end, ex);
   [o1, o2].forEach(o => { o.start(t); o.stop(end + 0.4); track(o); });
 }
 
-function playVoice(t, dur, midi, vel){
+function playVoice(t, dur, midi, vel, ex){
   const v = 0.35 + 0.65 * vel;
-  ({pluck, keys, synth, vibes}[S.voice] || pluck)(t, dur, midi, v, A.reply);
+  // wah: rock the filter open over each note
+  if (S.wah > 0) { const f = A.wahF.frequency; f.cancelScheduledValues(t); f.setValueAtTime(380, t); f.setTargetAtTime(1500 + 1400 * S.wah / 100, t + 0.01, Math.max(0.05, dur * 0.3)); }
+  ({pluck, keys, synth, vibes}[S.voice] || pluck)(t, dur, midi, v, A.replyIn, ex);
 }
 
 /* ---------- demo riffs (your side, when there's no guitar) ---------- */
@@ -1049,12 +1144,30 @@ function fitReply(res, src, key, P, Pme, round){
   if (!res.notes.length) res.notes = seedPhrase(key, Pme);
 }
 
+// Bends and vibrato on some notes, from the Bend knob; wah and tremolo are named when they're on.
+function applyExpression(ns, key){
+  const b = S.bend / 100, out = []; let scoops = 0, ups = 0, vibs = 0;
+  if (b > 0) ns.forEach(n => {
+    if (n.ghost) return;
+    if (n.len >= 3 && rnd() < b * 0.5) { n.ex = {bend: 'up', cents: (steps(n.midi, 1, key) - n.midi) * 100}; ups++; }
+    else if (rnd() < b * 0.4) { n.ex = {bend: 'scoop', cents: rnd() < 0.5 ? -100 : -200}; scoops++; }
+    if (n.len >= 4) { n.ex = {...(n.ex || {}), vib: 10 + 30 * b}; vibs++; }
+  });
+  const pl = (k, w) => `${k} ${w}${k > 1 ? 's' : ''}`;
+  if (scoops) out.push(`Slid up into ${pl(scoops, 'note')}`);
+  if (ups) out.push(`Bent ${pl(ups, 'note')} up`);
+  if (vibs) out.push('Vibrato on the long notes');
+  if (S.wah > 0) out.push('Wah');
+  if (S.trem > 0) out.push('Tremolo');
+  return out;
+}
+
 // The whole reply for one round: style form, compose (avoiding a repeat of a recent reply), memory, style finish.
 function makeReply(src, key, P, round, Pme = P){
   const st = STYLE(), step = st.form === 'aab' ? round % 3 : -1, mem = [];
   let res;
   if (step === 1 && lastReply && lastReply.length) {
-    res = {notes: tidy(lastReply.filter(n => n.pos < Pme).map(n => ({...n, midi: n.midi + 5, mem: false, chord: undefined})), Pme), rhythm: ['Kept my last line'], notesMoves: ['Same line again, up a fourth (the IV chord)'], ids: []};
+    res = {notes: tidy(lastReply.filter(n => n.pos < Pme).map(n => ({...n, midi: n.midi + 5, mem: false, chord: undefined, ex: undefined})), Pme), rhythm: ['Kept my last line'], notesMoves: ['Same line again, up a fourth (the IV chord)'], ids: []};
   } else {
     const mirrorOnly = S.rhythmFree < 5 && S.noteFree < 5;
     for (let tries = 0; tries < 5; tries++) {
@@ -1072,6 +1185,7 @@ function makeReply(src, key, P, round, Pme = P){
   }
   if (S.replyPoly === 'poly') { const lab = addChords(res.notes, key); if (lab) res.notesMoves.push(lab); }
   if (st.staccato) res.notes.forEach(n => { n.len = Math.min(n.len, 2); });
+  res.notesMoves.push(...applyExpression(res.notes, key));
   res.notes.forEach(n => { if (n.ghost) n.vel = 0.2; });
   res.memory = mem;
   memory.moveHist[round] = res.ids || [];
@@ -1160,12 +1274,18 @@ function schedule(){
     // tempo, time or phrase length changed: switch as your next turn would start, with a fresh count-in bar
     if (r.pendingSwitch && ph.kind === 'you' && ph.barIn === 0) { switchTiming(r.t0 + b * r.barDur, ph.turn); continue; }
     const t = r.t0 + b * r.barDur, u = swingUnit(r);
-    r.m.clicks.forEach((p, i) => playClick(t + posTime(p, r), i === 0, ph.kind));
-    // quiet ticks: the 8th pulse in 8th-note meters; the swung offbeats when swing is on
-    for (let p = 1; p < r.barLen; p++) {
-      if (r.m.clicks.includes(p)) continue;
-      const pulse = r.m.eighths && p % 2 === 0, swung = S.swing >= 4 && p % (u / 2) === 0;
-      if (pulse || swung) playClick(t + posTime(p, r), false, 'sub');
+    // the beat: a click (all the time, or only the count-in), or the drum kit
+    if (ph.kind === 'count' || S.clickMode === 'always') {
+      r.m.clicks.forEach((p, i) => playClick(t + posTime(p, r), i === 0, ph.kind));
+      // quiet ticks: the 8th pulse in 8th-note meters; the swung offbeats when swing is on
+      for (let p = 1; p < r.barLen; p++) {
+        if (r.m.clicks.includes(p)) continue;
+        const pulse = r.m.eighths && p % 2 === 0, swung = S.swing >= 4 && p % (u / 2) === 0;
+        if (pulse || swung) playClick(t + posTime(p, r), false, 'sub');
+      }
+    } else if (S.clickMode === 'drums') {
+      const nx = phaseOf(b + 1);
+      drumHits(r, nx.kind === 'you' && nx.barIn === 0).forEach(([k, p, v]) => drum(k, t + posTime(p, r), v));
     }
     if (ph.barIn === 0) {
       if (ph.kind === 'you') { const c = getCycle(ph.turn); Object.assign(c, {mode: S.input, youBars: ph.you, meBars: ph.me}); if (S.input === 'demo') playDemo(t, ph.you * r.barLen); }
@@ -1180,7 +1300,7 @@ function switchTiming(T, turn){
   TIMING_KEYS.forEach(k => { old[k] = r[k]; });
   r.old = old; r.switchAt = T;
   Object.assign(r, makeTiming(), {t0: T, turnBase: turn, nextBar: 0, pendingSwitch: false});
-  updatePending();
+  updatePending(); applyVolumes();
 }
 
 // a change made while playing waits for the next round
@@ -1236,8 +1356,8 @@ function analyse(n, T, lat){
   for (const nt of res.notes) {
     let st = T + posTime(nt.pos, r), dur = (posTime(nt.pos + nt.len, r) - posTime(nt.pos, r)) * 0.95;
     if (st < now + 0.02) { const late = now + 0.02 - st; if (late > r.six * 1.5) continue; st = now + 0.02; dur = Math.max(0.08, dur - late); }
-    playVoice(st, dur, nt.midi, nt.vel);
-    if (nt.chord) nt.chord.forEach(m => playVoice(st, dur, m, nt.vel * 0.7));
+    playVoice(st, dur, nt.midi, nt.vel, nt.ex);
+    if (nt.chord) nt.chord.forEach(m => playVoice(st, dur, m, nt.vel * 0.7, nt.ex && nt.ex.vib ? {vib: nt.ex.vib} : null));
   }
   showReadout(c);
 }
@@ -1249,6 +1369,7 @@ async function startJam(){
   run = {...makeTiming(), t0: A.ctx.currentTime + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
   cycles.length = 0; lastReply = null; lastKey = null; resetMemory();
   { const song = curSong(); if (song) { seedSongMemory(song, run); if (song.key) lastKey = {...song.key}; } }
+  applyVolumes();
   run.timer = setInterval(schedule, 25); schedule();
   updatePending();
   $('startBtn').textContent = 'Stop'; $('startBtn').classList.add('stop');
@@ -1430,7 +1551,7 @@ function frame(){
 function syncUI(){
   if (document.activeElement !== $('bpmNum')) $('bpmNum').value = S.bpm;
   $('bpmUnit').textContent = meterOf(S.meter).compound ? 'BPM ♩.' : 'BPM ♩';
-  $('bars' + S.bars).checked = true; $('meter').value = S.meter;
+  $('bars' + S.bars).checked = true; $('meter').value = S.meter; $('clickMode').value = S.clickMode;
   if (!FORMS[S.form]) S.form = 'even';
   $('formSel').value = S.form; $('barsGroup').hidden = !FORMS[S.form].usesBars; renderCustomForm();
   $('meterNote').textContent = meterOf(S.meter).note || '';
@@ -1514,7 +1635,12 @@ document.querySelectorAll('input[name=style]').forEach(el => el.addEventListener
   if (st.voice) S.voice = st.voice;
   save(); syncUI();
 }));
-makeKnob('kClick', 'clickVol', 'Click volume', '#cfc8de', v => v + '%');
+const offPct = v => v < 2 ? 'Off' : v + '%';
+makeKnob('kBend', 'bend', 'Bend: slides, bends and vibrato on the reply', '#e98a5a', offPct);
+makeKnob('kWah', 'wah', 'Wah on the reply', '#e98a5a', offPct);
+makeKnob('kTrem', 'trem', 'Tremolo on the reply, in time', '#e98a5a', offPct);
+$('clickMode').addEventListener('change', e => { S.clickMode = e.target.value; save(); });
+makeKnob('kClick', 'clickVol', 'Beat volume: click or drums', '#cfc8de', v => v + '%');
 makeKnob('kReply', 'replyVol', 'Reply volume', '#cfc8de', v => v + '%');
 document.querySelectorAll('input[name=bars]').forEach(el => el.addEventListener('change', e => { S.bars = +e.target.value; save(); updatePending(); renderFormStrip(true); }));
 // form controls
