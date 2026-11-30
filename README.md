@@ -27,6 +27,13 @@ Everything is in one file, `index.html`. No build step, no server code, no data 
    notes included, are never "corrected" to the key; only notes the reply invents are kept in key.
    It plays with a plucked-string, electric-piano, vibes or synth sound.
 
+4. **Swing.** The Swing knob runs from Straight to Hard, shown as the share of each pair the first
+   note takes (50% straight, about 66% triplet swing, 75% dotted). Choose whether it swings
+   8ths or 16ths. With swing on, the click adds quiet ticks on the swung offbeats. Your playing is
+   read on the swung grid, so swung notes land on the right 16th, and the reply plays swung.
+   "Your feel" shows how swung your own offbeats were. **Follow me** sets the knob from that
+   each phrase, so the reply settles into your groove.
+
 The "What the reply did" panel names the rhythm moves and the note moves it made each round.
 
 ## Running it
