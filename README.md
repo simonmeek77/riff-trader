@@ -167,6 +167,12 @@ npx tauri android build --apk         # Android: src-tauri\gen\android\app\build
 
 Android needs the Android SDK and NDK (`ANDROID_HOME`, `NDK_HOME`) and Rust's Android targets
 (`rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`).
+**Android signing:** release builds are signed with a key kept outside the project, in
+`%USERPROFILE%\.android\riff-trader\` (`riff-trader-release.jks` plus `keystore.properties`,
+which holds its location, alias and password). `app/build.gradle.kts` reads it from there; if
+it's missing, the release APK comes out unsigned. Every update must be signed with this same
+key, so keep both files backed up somewhere safe; never put them in Git.
+
 The app icon is drawn in `app/icon.svg`; `npx tauri icon icon.svg` makes every size from it.
 
 The Windows installer isn't code-signed yet, so Windows shows "Windows protected your PC" the
