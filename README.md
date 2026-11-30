@@ -34,6 +34,26 @@ Everything is in one file, `index.html`. No build step, no server code, no data 
    "Your feel" shows how swung your own offbeats were. **Follow me** sets the knob from that
    each phrase, so the reply settles into your groove.
 
+5. **Style.** Preset buttons at the top of the rack: Open, Jazz, Blues, Funk. A style sets the
+   swing and the reply sound (you can still change them), the note palette, and which moves the
+   reply leans on:
+   - **Jazz:** swung 8ths, vibes; enclosures (circle a target note from above and below, then
+     land on it), anticipations, sequences, chromatic notes.
+   - **Blues:** shuffle, blues scale (with the flat 5); a three-line form across rounds: an
+     answer, the same line again up a fourth (the IV chord), then an answer that comes home to
+     the root.
+   - **Funk:** light 16th swing, electric piano, short notes; ghost notes before your hits,
+     hitting the one every bar, small changes.
+   - Any style can also lock the reply to a **son clave** (3-2 or 2-3; 3+3+2 in other meters) or
+     play a **tihai** (a fragment three times, landing on the one) when Rhythm is turned up.
+6. **Memory.** The reply remembers the jam: your phrases, its own replies, the best short
+   fragments of each, and which moves it used. Now and then it brings an earlier riff back:
+   opening or ending with it (as it was, or moved to fit), or building a reply on its rhythm.
+   The Memory knob sets how often. It also steers away from repeating itself: moves used last
+   round are much less likely, a fragment comes back at most twice and not within three rounds,
+   and a reply identical to one of the last four is thrown out and redone. Recalled notes have a
+   white outline in the phrase roll.
+
 The "What the reply did" panel names the rhythm moves and the note moves it made each round.
 
 ## Running it

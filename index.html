@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:100%}
 .card.moves{grid-column:1/-1;display:grid;gap:10px}
 .moverow{display:flex;gap:12px;align-items:flex-start}
 .mk{flex:none;width:64px;padding-top:6px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.1em}
-.mk.you{color:var(--you)} .mk.me{color:var(--me)}
+.mk.you{color:var(--you)} .mk.me{color:var(--me)} .mk.mem{color:var(--fg)}
 .moverow .tags li:first-child{border-color:var(--line);color:var(--fg)}
 
 /* analogue rack: brushed panel, knurled caps, LED arc */
@@ -71,6 +71,15 @@ canvas{display:block;width:100%;height:100%}
 .kslot{display:grid;justify-items:center;gap:2px;--ks:68px;padding:0 6px}
 .kslot.big{--ks:108px}
 .kslot.mid{--ks:86px}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 14px 0}
+.presets label{position:relative;cursor:pointer}
+.presets input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.presets span{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 4px;border-radius:8px;background:linear-gradient(180deg,#332d40,#211d2b);border:1px solid #0d0b12;box-shadow:inset 0 1px 0 #ffffff14,0 2px 4px #0006;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.presets i{width:7px;height:7px;border-radius:50%;background:#3a2a1a;box-shadow:inset 0 0 0 1px #0008;flex:none}
+.presets input:checked+span{color:var(--fg);background:linear-gradient(180deg,#2a2535,#1b1824);box-shadow:inset 0 2px 4px #0008}
+.presets input:checked+span i{background:var(--you);box-shadow:0 0 8px var(--you)}
+.presets input:focus-visible+span{outline:2px solid var(--me);outline-offset:2px}
+.style-note{margin:8px 14px 0;font-size:12.5px;color:var(--muted);min-height:1.4em}
 .kopts{display:grid;gap:6px;justify-items:center;margin-top:4px}
 .mini{display:flex;background:#16131d;border:1px solid #3c3550;border-radius:7px;padding:2px;gap:2px}
 .mini label{position:relative;cursor:pointer}
@@ -161,6 +170,13 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
 
     <section class="rack" aria-label="Reply character">
       <div class="rack-title"><span>Reply character</span><span class="rack-hint">Drag up or down. Double-tap to reset.</span></div>
+      <div class="presets" role="radiogroup" aria-label="Style">
+        <label><input type="radio" name="style" value="open" id="stOpen"><span><i></i>Open</span></label>
+        <label><input type="radio" name="style" value="jazz" id="stJazz"><span><i></i>Jazz</span></label>
+        <label><input type="radio" name="style" value="blues" id="stBlues"><span><i></i>Blues</span></label>
+        <label><input type="radio" name="style" value="funk" id="stFunk"><span><i></i>Funk</span></label>
+      </div>
+      <p class="style-note" id="styleNote"></p>
       <div class="knobs">
         <div class="kslot big"><div class="knob" id="kRhythm"></div><div class="klab">Rhythm</div><div class="kval" id="kRhythmVal"></div></div>
         <div class="kslot big"><div class="knob" id="kNotes"></div><div class="klab">Notes</div><div class="kval" id="kNotesVal"></div></div>
@@ -173,6 +189,9 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
             <button type="button" class="led" id="followBtn" aria-pressed="false" title="Set the swing from how you play each phrase"><i></i>Follow me</button>
           </div>
         </div>
+      </div>
+      <div class="knobs">
+        <div class="kslot"><div class="knob" id="kMemory"></div><div class="klab">Memory</div><div class="kval" id="kMemoryVal"></div></div>
         <div class="kslot"><div class="knob" id="kClick"></div><div class="klab">Click</div><div class="kval" id="kClickVal"></div></div>
         <div class="kslot"><div class="knob" id="kReply"></div><div class="klab">Reply</div><div class="kval" id="kReplyVal"></div></div>
       </div>
@@ -185,6 +204,7 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
       <div class="card moves"><h2>What the reply did</h2>
         <div class="moverow"><span class="mk you">Rhythm</span><ul class="tags" id="rhythmMoves"><li>Mirrors your rhythm, or bends it as you turn the knob</li></ul></div>
         <div class="moverow"><span class="mk me">Notes</span><ul class="tags" id="noteMoves"><li>Mirrors your notes, or wanders off</li></ul></div>
+        <div class="moverow"><span class="mk mem">Memory</span><ul class="tags" id="memMoves"><li>Brings back earlier riffs, yours and its own, now and then</li></ul></div>
       </div>
     </section>
   </div>
@@ -249,7 +269,7 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const DEFAULTS = {bpm:96, bars:2, beats:4, rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {bpm:96, bars:2, beats:4, rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('riffTrader', JSON.stringify(S)); } catch (e) {} };
@@ -540,6 +560,23 @@ function detect(x, sr, sens, wantPitch = true){
   return out;
 }
 
+/* ---------- styles ----------
+   A style sets the feel (swing), the note palette, which moves the reply leans on, the reply sound,
+   and for Blues a three-line form. Open is neutral. */
+const STYLES = {
+  open:  {name: 'Open'},
+  jazz:  {name: 'Jazz', swing: 48, grid: 8, voice: 'vibes',
+          scales: {minor: [0,2,3,5,7,9,10], major: [0,2,4,5,7,9,10]},
+          bias: {enclose: 5, anticipate: 2.5, displace: 1.5, sequence: 2, chromatic: 2, outside: 1.5, tihai: 1.2, newrhythm: 0.5}},
+  blues: {name: 'Blues', swing: 64, grid: 8, voice: 'pluck', form: 'aab',
+          scales: {minor: [0,3,5,6,7,10], major: [0,2,3,4,7,9]},
+          bias: {bluenote: 5, resolve: 2, split: 1.5, drop: 1.5, repeathalf: 2, displace: 1.2, newmelody: 0.5, outside: 0.3, threes: 0.5}},
+  funk:  {name: 'Funk', swing: 16, grid: 16, voice: 'keys', staccato: true,
+          scales: {minor: [0,2,3,5,7,9,10], major: [0,2,4,5,7,9,10]},
+          bias: {ghost: 5, onekeep: 3, neighbour: 2, octave: 1.5, drop: 1.5, displace: 1.2, clave: 1.3, backwards: 0.5, halftime: 0.3, threes: 0.5}},
+};
+const STYLE = () => STYLES[S.style] || STYLES.open;
+
 /* ---------- key sense ---------- */
 let lastKey = null;
 function estimateKey(notes){
@@ -561,95 +598,209 @@ function estimateKey(notes){
   lastKey = {root: best.root, mode: best.mode};
   return lastKey;
 }
-const inKey = (m, k) => SCALES[k.mode].includes(pcOf(m - k.root));
-function snap(m, k){ if (inKey(m, k)) return m; const d = rnd() < 0.5 ? 1 : -1; return inKey(m + d, k) ? m + d : m - d; }
+const keyScale = k => (STYLE().scales || SCALES)[k.mode] || SCALES[k.mode];
+const inKey = (m, k) => keyScale(k).includes(pcOf(m - k.root));
+function snap(m, k){ if (inKey(m, k)) return m; const d = rnd() < 0.5 ? 1 : -1; return inKey(m + d, k) ? m + d : inKey(m - d, k) ? m - d : inKey(m + 2 * d, k) ? m + 2 * d : m - 2 * d; }
 function steps(m, n, k){ m = snap(m, k); const dir = Math.sign(n); for (let i = 0; i < Math.abs(n); i++) { do m += dir; while (!inKey(m, k)); } return m; }
+function nearestRoot(m, k){ const r = m - pcOf(m - k.root); return (m - r > 6) ? r + 12 : r; }
 
 /* ---------- the reply ----------
    A phrase is split into two parts that are changed separately:
-   rhythm = time slots {pos, len, vel}, notes = the pitch sequence {m, chrom}.
-   Each knob (0 = mirror, 1 = free) picks moves whose distance `d` from the original sits near the knob. */
+   rhythm = time slots {pos, len, vel, uid}, notes = the pitch sequence {m, chrom}.
+   Slots can also carry: rep (repeat the last pitch), pi (use pitch number pi), rel (work the pitch out
+   from another slot: enclosures, ghost notes, hitting the root on the one).
+   Each knob (0 = mirror, 1 = free) picks moves whose distance `d` from the original sits near the knob;
+   the style scales how likely each move is. */
 const STEPNAME = {1:'a step', 2:'a third', 3:'a fourth', 4:'a fifth', 5:'a sixth'};
+let uidN = 1000;
+const newUid = () => ++uidN;
 
 const RHYTHM_MOVES = [
-  {d:0.18, f:(sl, c) => { const cand = sl.filter(s => s.len >= 2); if (!cand.length) return null; const s = cand.reduce((a, b) => b.len > a.len ? b : a);
+  {id: 'split', d: 0.18, f: (sl, c) => { const cand = sl.filter(s => s.len >= 2 && !s.rel); if (!cand.length) return null; const s = cand.reduce((a, b) => b.len > a.len ? b : a);
     const a = Math.max(1, Math.floor(s.len / 2)), out = [];
-    sl.forEach(x => { if (x === s) { out.push({...x, len: a}); out.push({...x, pos: x.pos + a, len: x.len - a, rep: true, vel: x.vel * 0.8}); } else out.push(x); });
+    sl.forEach(x => { if (x === s) { out.push({...x, len: a}); out.push({...x, pos: x.pos + a, len: x.len - a, rep: true, uid: newUid(), vel: x.vel * 0.8}); } else out.push(x); });
     return {sl: out, label: 'Split a long note in two'}; }},
-  {d:0.25, f:(sl, c) => { if (sl.length < 4) return null; const drop = new Set([1 + Math.floor(rnd() * (sl.length - 1))]); if (sl.length > 6) drop.add(1 + Math.floor(rnd() * (sl.length - 1)));
+  {id: 'drop', d: 0.25, f: (sl, c) => { if (sl.length < 4) return null; const drop = new Set([1 + Math.floor(rnd() * (sl.length - 1))]); if (sl.length > 6) drop.add(1 + Math.floor(rnd() * (sl.length - 1)));
     return {sl: sl.filter((s, i) => !drop.has(i)), label: drop.size > 1 ? 'Left out a couple of hits' : 'Left out one hit'}; }},
-  {d:0.38, f:(sl, c) => { const d = pick([1, 2, 3, 4, 6].filter(x => x < c.P));
+  {id: 'ghost', d: 0.3, only: ['funk'], f: (sl, c) => { const out = []; let n = 0;
+    sl.forEach((s, i) => { const nx = sl[i + 1]; out.push(s); if (nx && nx.pos - s.pos >= 3 && !nx.rel && rnd() < 0.6) { out.push({pos: nx.pos - 1, len: 1, vel: 0.22, ghost: true, uid: newUid(), rel: {ref: nx.uid, semis: 0}}); n++; } });
+    return n ? {sl: out, label: 'Added ghost notes before your hits'} : null; }},
+  {id: 'onekeep', d: 0.35, only: ['funk'], f: (sl, c) => { const out = sl.slice(); let n = 0;
+    for (let b = 0; b < c.P; b += c.barLen) { if (sl.some(s => s.pos === b)) continue; const nx = sl.find(s => s.pos > b && !s.rel); if (!nx) continue;
+      out.push({pos: b, len: 2, vel: 1, uid: newUid(), rel: {ref: nx.uid, root: true}}); n++; }
+    return n ? {sl: out, label: 'Hit the one, every bar'} : null; }},
+  {id: 'displace', d: 0.38, f: (sl, c) => { const d = pick([1, 2, 3, 4, 6].filter(x => x < c.P));
     const lab = {1:'Pushed it a 16th late', 2:'Shifted it an 8th off the beat', 3:'Displaced it by a dotted 8th', 4:'Started it a beat late', 6:'Displaced it by a dotted quarter'}[d];
     return {sl: sl.map(s => ({...s, pos: s.pos + d})), label: lab}; }},
-  {d:0.42, f:(sl, c) => { if (!sl.some(s => s.pos % 4 === 0 && s.pos > 0)) return null; return {sl: sl.map(s => (s.pos % 4 === 0 && s.pos > 0) ? {...s, pos: s.pos - 2} : s), label: 'Anticipated the beats by an 8th'}; }},
-  {d:0.5, f:(sl, c) => { if (sl.length < 3) return null; const k = 1 + Math.floor(rnd() * (sl.length - 1)), sh = sl[k].pos - sl[0].pos;
+  {id: 'anticipate', d: 0.42, f: (sl, c) => { if (!sl.some(s => s.pos % 4 === 0 && s.pos > 0)) return null; return {sl: sl.map(s => (s.pos % 4 === 0 && s.pos > 0) ? {...s, pos: s.pos - 2} : s), label: 'Anticipated the beats by an 8th'}; }},
+  {id: 'enclose', d: 0.42, w: 0.4, f: (sl, c) => { const out = sl.slice(); let n = 0;
+    const targets = sl.filter((s, i) => !s.rel && s.pos >= 3 && (i === 0 || sl[i - 1].pos <= s.pos - 3)).sort((a, b) => (a.pos % 4) - (b.pos % 4)).slice(0, 2);
+    targets.forEach(t => { out.push({pos: t.pos - 2, len: 1, vel: t.vel * 0.75, uid: newUid(), rel: {ref: t.uid, above: true}}); out.push({pos: t.pos - 1, len: 1, vel: t.vel * 0.8, uid: newUid(), rel: {ref: t.uid, semis: -1}}); n++; });
+    return n ? {sl: out, label: n > 1 ? 'Enclosed two target notes (above, below, land)' : 'Enclosed a target note (above, below, land)'} : null; }},
+  {id: 'rotate', d: 0.5, f: (sl, c) => { if (sl.length < 3) return null; const k = 1 + Math.floor(rnd() * (sl.length - 1)), sh = sl[k].pos - sl[0].pos;
     return {sl: sl.map(s => ({...s, pos: s.pos - sh})), label: `Started your rhythm from hit ${k + 1}`}; }},
-  {d:0.55, f:(sl, c) => ({sl: sl.map(s => ({...s, pos: c.P - s.pos - s.len})), label: 'Played your rhythm backwards'})},
-  {d:0.6, f:(sl, c) => { const h = c.P / 2, first = sl.filter(s => s.pos < h); if (first.length < 2) return null;
+  {id: 'backwards', d: 0.55, f: (sl, c) => ({sl: sl.map(s => ({...s, pos: c.P - s.pos - s.len})), label: 'Played your rhythm backwards'})},
+  {id: 'clave', d: 0.55, w: 0.6, f: (sl, c) => { if (sl.length < 2) return null; const strokes = []; let lab;
+    if (c.barLen === 16) { const three = rnd() < 0.5, pat = three ? [0, 6, 12, 20, 24] : [4, 8, 16, 22, 28];
+      for (let o = 0; o < c.P; o += 32) pat.forEach(p => { if (o + p < c.P) strokes.push(o + p); }); lab = `Locked it to a ${three ? '3-2' : '2-3'} son clave`; }
+    else { for (let o = 0; o < c.P; o += 8) [0, 3, 6].forEach(p => { if (o + p < c.P) strokes.push(o + p); }); lab = 'Regrouped it as 3+3+2 (tresillo)'; }
+    const used = new Set(), out = [];
+    sl.forEach(s => { let best = null, bd = 1e9; strokes.forEach(p => { if (used.has(p)) return; const d = Math.abs(p - s.pos); if (d < bd) { bd = d; best = p; } });
+      if (best != null && bd <= 4) { used.add(best); out.push({...s, pos: best}); } });
+    if (out.length < 2) return null;
+    out.sort((a, b) => a.pos - b.pos).forEach((s, i) => { const nx = out[i + 1] ? out[i + 1].pos : c.P; s.len = Math.max(1, Math.min(Math.max(s.len, 2), nx - s.pos)); });
+    return {sl: out, label: lab}; }},
+  {id: 'repeathalf', d: 0.6, f: (sl, c) => { const h = c.P / 2, first = sl.filter(s => s.pos < h); if (first.length < 2) return null;
     return {sl: first.concat(first.map(s => ({...s, pos: s.pos + h}))), label: 'Repeated the first half of your rhythm'}; }},
-  {d:0.74, f:(sl, c) => { const h = c.P / 2, half = sl.map(s => ({...s, pos: Math.floor(s.pos / 2), len: Math.max(1, Math.round(s.len / 2))}));
+  {id: 'tihai', d: 0.66, w: 0.7, f: (sl, c) => { const main = sl.filter(s => !s.rel); if (main.length < 2) return null;
+    const k = Math.min(main.length, pick([2, 3])), frag = main.slice(0, k), f0 = frag[0].pos, lastOff = frag[k - 1].pos - f0;
+    const span = lastOff + Math.max(1, Math.min(frag[k - 1].len, 2));
+    const onOne = c.P >= 2 * c.barLen, target = onOne ? c.P - c.barLen : Math.round(c.P / 8) * 4;
+    const fits = []; for (let g = 0; g <= 4; g++) { const st = target - 2 * (span + g) - lastOff; if (st >= 0) fits.push({g, st}); }
+    if (!fits.length) return null;
+    const {g, st} = pick(fits), out = sl.filter(s => s.pos < st && !s.rel);
+    for (let rep = 0; rep < 3; rep++) frag.forEach((s, i) => out.push({pos: st + rep * (span + g) + (s.pos - f0), len: rep === 2 && i === k - 1 ? 4 : s.len, vel: rep === 2 && i === k - 1 ? 1 : s.vel, pi: i, uid: newUid()}));
+    return {sl: out, label: onOne ? 'Tihai: three times, landing on the one' : `Tihai: three times, landing on beat ${target / 4 + 1}`}; }},
+  {id: 'doubletime', d: 0.74, f: (sl, c) => { const h = c.P / 2, half = sl.map(s => ({...s, pos: Math.floor(s.pos / 2), len: Math.max(1, Math.round(s.len / 2))}));
     return {sl: half.concat(half.map(s => ({...s, pos: s.pos + h}))), label: 'Your rhythm in double time, twice'}; }},
-  {d:0.76, f:(sl, c) => ({sl: sl.map(s => ({...s, pos: s.pos * 2, len: s.len * 2})).filter(s => s.pos < c.P), label: 'Your rhythm in half time'})},
-  {d:0.82, f:(sl, c) => { const st = pick([0, 1, 2]), out = []; for (let i = 0; st + i * 3 < c.P && i < sl.length * 2; i++) out.push({...sl[i % sl.length], pos: st + i * 3, len: 2});
+  {id: 'halftime', d: 0.76, f: (sl, c) => ({sl: sl.map(s => ({...s, pos: s.pos * 2, len: s.len * 2})).filter(s => s.pos < c.P), label: 'Your rhythm in half time'})},
+  {id: 'threes', d: 0.82, f: (sl, c) => { const main = sl.filter(s => !s.rel), st = pick([0, 1, 2]), out = []; for (let i = 0; st + i * 3 < c.P && i < main.length * 2; i++) out.push({...main[i % main.length], pos: st + i * 3, len: 2, rep: false});
     return {sl: out, label: 'Regrouped in threes across the beat'}; }},
-  {d:0.94, f:(sl, c) => { const n = Math.max(2, sl.length + Math.round((rnd() - 0.5) * 3)), grid = [];
+  {id: 'newrhythm', d: 0.94, f: (sl, c) => { const n = Math.max(2, sl.length + Math.round((rnd() - 0.5) * 3)), grid = [];
     for (let p = 0; p < c.P; p++) grid.push({p, w: p % 4 === 0 ? 3 : p % 2 === 0 ? 2 : 1});
     const chosen = new Set(); while (chosen.size < Math.min(n, c.P)) { const tot = grid.reduce((a, g) => a + (chosen.has(g.p) ? 0 : g.w), 0); let r = rnd() * tot;
       for (const g of grid) { if (chosen.has(g.p)) continue; r -= g.w; if (r <= 0) { chosen.add(g.p); break; } } }
-    return {sl: [...chosen].map(p => ({pos: p, len: 4, vel: 0.5 + rnd() * 0.5})), label: 'A new rhythm, just as busy'}; }},
+    return {sl: [...chosen].map(p => ({pos: p, len: 4, vel: 0.5 + rnd() * 0.5, uid: newUid()})), label: 'A new rhythm, just as busy'}; }},
 ];
 
 const NOTE_MOVES = [
-  {d:0.15, f:(ps, c) => { const up = ps.reduce((a, p) => a + p.m, 0) / ps.length < 60; return {ps: ps.map(p => ({...p, m: p.m + (up ? 12 : -12)})), label: `Same notes, an octave ${up ? 'up' : 'down'}`}; }},
-  {d:0.25, f:(ps, c) => { if (ps.length < 2) return null; const out = clone(ps), k = Math.min(out.length - 1, 1 + Math.floor(rnd() * 2));
+  {id: 'octave', d: 0.15, f: (ps, c) => { const up = ps.reduce((a, p) => a + p.m, 0) / ps.length < 60; return {ps: ps.map(p => ({...p, m: p.m + (up ? 12 : -12)})), label: `Same notes, an octave ${up ? 'up' : 'down'}`}; }},
+  {id: 'resolve', d: 0.2, f: (ps, c) => { const last = ps[ps.length - 1], r = nearestRoot(last.m, c.key); if (pcOf(last.m - c.key.root) === 0) return null;
+    return {ps: ps.slice(0, -1).concat([{m: r}]), label: 'Came home to the root'}; }},
+  {id: 'neighbour', d: 0.25, f: (ps, c) => { if (ps.length < 2) return null; const out = clone(ps), k = Math.min(out.length - 1, 1 + Math.floor(rnd() * 2));
     for (let j = 0; j < k; j++) { const i = 1 + Math.floor(rnd() * (out.length - 1)); out[i].m = steps(out[i].m, pick([1, -1]), c.key); }
     return {ps: out, label: k > 1 ? 'Changed a couple of notes' : 'Changed one note'}; }},
-  {d:0.35, f:(ps, c) => { const s = pick([2, 3, 4, -2, -3]); return {ps: ps.map(p => ({...p, m: steps(p.m, s, c.key)})), label: `Moved the notes ${s > 0 ? 'up' : 'down'} ${STEPNAME[Math.abs(s)]}`}; }},
-  {d:0.45, f:(ps, c) => { if (ps.length < 3) return null; return {ps: ps.slice().reverse(), label: 'Your notes in reverse order'}; }},
-  {d:0.47, f:(ps, c) => { if (ps.length < 3) return null; const r = 1 + Math.floor(rnd() * (ps.length - 1)); return {ps: ps.map((p, i) => ps[(i + r) % ps.length]), label: 'Slid the melody against the rhythm'}; }},
-  {d:0.55, f:(ps, c) => { const piv = ps[0].m; return {ps: ps.map(p => ({...p, m: 2 * piv - p.m})), label: 'Turned the melody upside down'}; }},
-  {d:0.6, f:(ps, c) => { if (ps.length < 3) return null; const k = Math.min(ps.length - 1, pick([2, 3])), st = pick([1, 1, 2, -1]), out = [];
+  {id: 'bluenote', d: 0.3, only: ['blues'], f: (ps, c) => { const out = clone(ps); let n = 0;
+    out.forEach(p => { const deg = pcOf(p.m - c.key.root); if ((deg === 5 || deg === 7) && rnd() < 0.6) { p.m += deg === 5 ? 1 : -1; p.chrom = true; n++; } });
+    return n ? {ps: out, label: 'Leaned on the blue note (♭5)'} : null; }},
+  {id: 'transpose', d: 0.35, f: (ps, c) => { const s = pick([2, 3, 4, -2, -3]); return {ps: ps.map(p => ({...p, m: steps(p.m, s, c.key)})), label: `Moved the notes ${s > 0 ? 'up' : 'down'} ${STEPNAME[Math.abs(s)]}`}; }},
+  {id: 'reverse', d: 0.45, f: (ps, c) => { if (ps.length < 3) return null; return {ps: ps.slice().reverse(), label: 'Your notes in reverse order'}; }},
+  {id: 'slide', d: 0.47, f: (ps, c) => { if (ps.length < 3) return null; const r = 1 + Math.floor(rnd() * (ps.length - 1)); return {ps: ps.map((p, i) => ps[(i + r) % ps.length]), label: 'Slid the melody against the rhythm'}; }},
+  {id: 'invert', d: 0.55, f: (ps, c) => { const piv = ps[0].m; return {ps: ps.map(p => ({...p, m: 2 * piv - p.m})), label: 'Turned the melody upside down'}; }},
+  {id: 'sequence', d: 0.6, f: (ps, c) => { if (ps.length < 3) return null; const k = Math.min(ps.length - 1, pick([2, 3])), st = pick([1, 1, 2, -1]), out = [];
     for (let i = 0; i < c.L; i++) out.push({m: steps(ps[i % k].m, Math.floor(i / k) * st, c.key)});
     return {ps: out, label: `Sequenced your first ${k} notes ${st > 0 ? 'up' : 'down'} the scale`}; }},
-  {d:0.66, f:(ps, c) => { if (ps.length < 2) return null; const out = clone(ps); let any = false;
+  {id: 'chromatic', d: 0.66, f: (ps, c) => { if (ps.length < 2) return null; const out = clone(ps); let any = false;
     for (let i = 0; i < out.length - 1; i++) if (rnd() < 0.4) { out[i] = {m: out[i + 1].m + (rnd() < 0.7 ? -1 : 1), chrom: true}; any = true; }
     return any ? {ps: out, label: 'Slid chromatically into some notes'} : null; }},
-  {d:0.72, f:(ps, c) => ({ps: ps.slice().sort(() => rnd() - 0.5), label: 'Reshuffled your notes'})},
-  {d:0.86, f:(ps, c) => { let m = snap(ps[0].m, c.key); const out = [];
+  {id: 'shuffle', d: 0.72, f: (ps, c) => ({ps: ps.slice().sort(() => rnd() - 0.5), label: 'Reshuffled your notes'})},
+  {id: 'newmelody', d: 0.86, f: (ps, c) => { let m = snap(ps[0].m, c.key); const out = [];
     for (let i = 0; i < c.L; i++) { out.push({m}); m = steps(m, pick([1, -1, 1, -1, 2, -2, 3, -4]), c.key); }
     return {ps: out, label: 'A new melody in your key'}; }},
-  {d:0.95, f:(ps, c) => { const h = Math.floor(ps.length / 2);
+  {id: 'outside', d: 0.95, f: (ps, c) => { const h = Math.floor(ps.length / 2);
     if (rnd() < 0.5) return {ps: ps.map((p, i) => i >= h ? {m: p.m + 6, chrom: true} : p), label: 'Went outside: second half up a tritone'};
     return {ps: ps.map((p, i) => (i >= ps.length / 4 && i < ps.length * 3 / 4) ? {m: p.m + 1, chrom: true} : p), label: 'Side-slipped a semitone up in the middle'}; }},
 ];
 
+/* ---------- memory ----------
+   Every round it keeps your phrase, its reply, the best short fragments of each (motifs), which moves
+   it used, and a fingerprint of each reply. It uses that to bring old ideas back now and then, and to
+   avoid repeating itself. */
+const memory = {motifs: [], moveHist: [], fps: [], lastRecall: -9};
+function resetMemory(){ memory.motifs = []; memory.moveHist = []; memory.fps = []; memory.lastRecall = -9; }
+const fingerprint = ns => ns.length ? ns.map(n => n.pos + ':' + (n.midi - ns[0].midi)).join(' ') : '';
+
+// how much a move has been used lately: last round counts most
+function recentPenalty(id, round){
+  let p = 1;
+  for (let back = 1; back <= 3; back++) { const h = memory.moveHist[round - back]; if (h && h.includes(id)) p *= [0, 0.2, 0.5, 0.8][back]; }
+  return p;
+}
+
+function extractMotifs(notes, who, round){
+  const cands = [];
+  for (let i = 0; i < notes.length; i++) for (const k of [2, 3, 4]) {
+    if (i + k > notes.length) break;
+    const fr = notes.slice(i, i + k), span = fr[k - 1].pos + fr[k - 1].len - fr[0].pos;
+    if (span > 12) continue;
+    const ivs = fr.slice(1).map((n, j) => n.midi - fr[j].midi);
+    const score = new Set(ivs).size + (ivs.some(v => Math.abs(v) >= 4) ? 1 : 0) + fr.filter(n => n.pos % 4 !== 0).length / k + 0.3 * k - (ivs.every(v => v === 0) ? 1.5 : 0);
+    cands.push({who, round, start: fr[0].pos, span, root: fr[0].midi, score, used: 0, lastUsed: -99,
+                rel: fr.map(n => ({d: n.pos - fr[0].pos, len: n.len, iv: n.midi - fr[0].midi, vel: n.vel}))});
+  }
+  cands.sort((a, b) => b.score - a.score);
+  const keep = [];
+  for (const c of cands) { if (keep.length >= 2) break; if (keep.some(x => !(c.start + c.span <= x.start || x.start + x.span <= c.start))) continue; keep.push(c); }
+  memory.motifs.push(...keep);
+  if (memory.motifs.length > 48) memory.motifs.splice(0, memory.motifs.length - 48);
+}
+
+function recall(ns, round, P, key){
+  const amt = S.memory / 100;
+  if (amt <= 0 || round < 1 || !ns.length) return null;
+  if (round - memory.lastRecall < 2 && rnd() < 0.7) return null;     // not every round
+  const chance = Math.min(0.85, amt * (0.3 + 0.12 * Math.min(round, 4)));   // grows as the jam goes on
+  if (rnd() > chance) return null;
+  const cands = memory.motifs.filter(m => m.round < round && round - m.lastUsed >= 3 && m.used < 2 && m.span < P);
+  if (!cands.length) return null;
+  const ws = cands.map(m => Math.max(0.1, m.score) * (m.who === 'you' ? 1.5 : 1) * (round - m.round >= 2 ? 1.6 : 1) * (m.used ? 0.5 : 1));
+  let r = rnd() * ws.reduce((a, b) => a + b, 0), m = cands[0];
+  for (let i = 0; i < cands.length; i++) { r -= ws[i]; if (r <= 0) { m = cands[i]; break; } }
+  m.used++; m.lastUsed = round; memory.lastRecall = round;
+  const whose = m.who === 'you' ? 'your' : 'my', from = `from round ${m.round + 1}`;
+  const mode = pick(P >= 16 ? ['end', 'end', 'start', 'cell'] : ['end', 'cell']);
+  if (mode === 'cell') {
+    const pitches = ns.map(n => n.midi), out = []; let i = 0;
+    const step = Math.max(4, Math.ceil(m.span / 2) * 2);
+    for (let o = 0; o < P; o += step) m.rel.forEach(x => { if (o + x.d < P) out.push({pos: o + x.d, len: x.len, vel: x.vel, midi: pitches[i++ % pitches.length], mem: true}); });
+    return {ns: tidy(out, P), label: `Built this on ${whose} rhythm ${from}`};
+  }
+  const start = mode === 'end' ? Math.max(0, Math.floor((P - m.span) / 2) * 2) : 0;
+  const keep = mode === 'end' ? ns.filter(n => n.pos < start) : ns.filter(n => n.pos >= m.span);
+  const anchor = keep.length ? (mode === 'end' ? keep[keep.length - 1].midi : keep[0].midi) : m.root;
+  const moved = rnd() < 0.5;
+  let q;
+  if (moved) {   // the same shape, moved to carry on from where this reply is
+    const first = steps(anchor, pick([-1, 1, 2]), key), shift = first - m.root;
+    q = m.rel.map(x => ({pos: start + x.d, len: x.len, vel: x.vel, midi: snap(m.root + x.iv + shift, key), mem: true}));
+  } else {       // the very notes, in the octave nearest this reply
+    const shift = Math.round((anchor - m.root) / 12) * 12;
+    q = m.rel.map(x => ({pos: start + x.d, len: x.len, vel: x.vel, midi: m.root + x.iv + shift, mem: true, chrom: true}));
+  }
+  const verb = mode === 'end' ? 'Ended with' : 'Opened with';
+  return {ns: tidy(keep.concat(q), P), label: `${verb} ${whose} riff ${from}${moved ? ', moved to fit' : ''}`};
+}
+
+/* ---------- composing ---------- */
 // How many moves, and which: the knob's position picks moves at about that distance from the original.
-function chooseMoves(list, amt){
+function chooseMoves(list, amt, round){
   if (amt < 0.05) return [];
   // near the mirror end, most replies stay exact and only some get a small edit
   if (amt < 0.3 && rnd() > (amt - 0.05) / 0.25) return [];
+  const st = STYLE(), bias = st.bias || {};
   const n = 1 + (amt > 0.45 ? 1 : 0) + (amt > 0.8 && rnd() < 0.5 ? 1 : 0);
-  let pool = list.filter(m => m.d <= amt + 0.15);
+  let pool = list.filter(m => m.d <= amt + 0.15 && (!m.only || m.only.includes(S.style)));
   const out = [];
-  while (out.length < n + 2 && pool.length) {
-    const ws = pool.map(m => Math.exp(-((m.d - amt) ** 2) / 0.025) + 0.02), tot = ws.reduce((a, b) => a + b, 0);
+  while (out.length < n + 3 && pool.length) {
+    const ws = pool.map(m => (Math.exp(-((m.d - amt) ** 2) / 0.04) + 0.03) * (m.w || 1) * (bias[m.id] || 1) * (recentPenalty(m.id, round) + 0.02));
+    const tot = ws.reduce((a, b) => a + b, 0);
     let r = rnd() * tot, i = 0; for (; i < pool.length - 1; i++) { r -= ws[i]; if (r <= 0) break; }
     out.push(pool[i]); pool = pool.filter((_, j) => j !== i);
   }
-  return {want: n, list: out};   // a couple of spares in case a move doesn't fit the phrase
+  return {want: n, list: out};   // spares in case a move doesn't fit the phrase
 }
 
-function applyMoves(sel, start, key, ctxFn){
-  let cur = start; const labels = [];
-  if (!sel.list) return {cur, labels};
+function applyMoves(sel, start, ctxFn){
+  let cur = start; const labels = [], ids = [];
+  if (!sel.list) return {cur, labels, ids};
   for (const mv of sel.list) {
     if (labels.length >= sel.want) break;
     const res = mv.f(cur, ctxFn(cur));
     if (!res) continue;
     const next = res.sl || res.ps; if (!next.length) continue;
-    cur = next; labels.push(res.label);
+    cur = next; labels.push(res.label); ids.push(mv.id);
   }
-  return {cur, labels};
+  return {cur, labels, ids};
 }
 
 function seedPhrase(k, P){
@@ -667,9 +818,9 @@ function tidy(ns, P){
   return out;
 }
 
-function compose(src, key, P){
-  const rAmt = S.rhythmFree / 100, nAmt = S.noteFree / 100;
-  const rhythm = [], notes = [];
+function compose(src, key, P, round){
+  const rAmt = S.rhythmFree / 100, nAmt = S.noteFree / 100, barLen = run ? run.beats * 4 : 16;
+  const rhythm = [], notes = [], ids = [];
   let base;
   if (!src.length) { base = seedPhrase(key, P); rhythm.push("Didn't hear you, so I started something"); }
   else if (lastReply && lastReply.length && rAmt > 0.5 && nAmt > 0.5 && rnd() < 0.25) {
@@ -679,26 +830,71 @@ function compose(src, key, P){
   } else base = clone(src);
 
   // rhythm
-  const slots0 = base.map(n => ({pos: n.pos, len: n.len, vel: n.vel}));
-  const r = applyMoves(chooseMoves(RHYTHM_MOVES, rAmt), slots0, key, () => ({P}));
-  rhythm.push(...r.labels);
+  const slots0 = base.map((n, i) => ({pos: n.pos, len: n.len, vel: n.vel, uid: i}));
+  const r = applyMoves(chooseMoves(RHYTHM_MOVES, rAmt, round), slots0, () => ({P, barLen, key}));
+  rhythm.push(...r.labels); ids.push(...r.ids);
   // normalise slots: wrap into the phrase, sort, drop collisions
   const slots = r.cur.map(s => ({...s, pos: ((Math.round(s.pos) % P) + P) % P})).sort((a, b) => a.pos - b.pos)
     .filter((s, i, a) => i === 0 || s.pos !== a[i - 1].pos);
   // notes
   const ps0 = base.map(n => ({m: n.midi}));
-  const nres = applyMoves(chooseMoves(NOTE_MOVES, nAmt), ps0, key, () => ({key, L: slots.length}));
-  notes.push(...nres.labels);
+  const nres = applyMoves(chooseMoves(NOTE_MOVES, nAmt, round), ps0, () => ({key, L: slots.filter(s => !s.rel && !s.rep && s.pi == null).length || 1}));
+  notes.push(...nres.labels); ids.push(...nres.ids);
   const ps = nres.cur;
-  // put the notes back onto the rhythm, in time order; a split note repeats its pitch
+  // put the notes back onto the rhythm, in time order
   let k = -1;
-  const out = slots.map(s => { if (!s.rep || k < 0) k++; const p = ps[k % ps.length]; return {pos: s.pos, len: s.len, vel: s.vel, midi: p.m, chrom: !!p.chrom}; });
+  const out = slots.map(s => {
+    let p;
+    if (s.rel) p = null;
+    else if (s.pi != null) p = ps[s.pi % ps.length];
+    else { if (!s.rep || k < 0) k++; p = ps[Math.max(0, k) % ps.length]; }
+    return {pos: s.pos, len: s.len, vel: s.vel, uid: s.uid, rel: s.rel, ghost: s.ghost, midi: p ? p.m : null, chrom: p ? !!p.chrom : false};
+  });
+  // notes worked out from another note: enclosures, ghost notes, the root on the one
+  out.forEach((n, i) => {
+    if (!n.rel) return;
+    let t = out.find(x => x.uid === n.rel.ref && x.midi != null && x.pos > n.pos) || out.slice(i + 1).find(x => x.midi != null) || out.slice(0, i).reverse().find(x => x.midi != null);
+    const tm = t ? t.midi : 57;
+    if (n.rel.root) { n.midi = nearestRoot(tm, key); }
+    else if (n.rel.above) { n.midi = steps(tm, 1, key); }
+    else { n.midi = tm + (n.rel.semis || 0); n.chrom = (n.rel.semis || 0) !== 0; }
+  });
   const srcPcs = new Set(base.map(n => pcOf(n.midi)));   // your own notes (blue notes too) are never "corrected"
-  let res = tidy(out.map(n => (n.chrom || srcPcs.has(pcOf(n.midi))) ? n : {...n, midi: snap(n.midi, key)}), P);
+  let res = tidy(out.filter(n => n.midi != null).map(n => (n.chrom || srcPcs.has(pcOf(n.midi))) ? n : {...n, midi: snap(n.midi, key)}), P);
   if (!res.length) res = seedPhrase(key, P);
   if (src.length && !r.labels.length) rhythm.push('Kept your rhythm exactly');
   if (src.length && !nres.labels.length) notes.push('Kept your notes');
-  return {notes: res, rhythm, notesMoves: notes};
+  return {notes: res, rhythm, notesMoves: notes, ids};
+}
+
+// The whole reply for one round: style form, compose (avoiding a repeat of a recent reply), memory, style finish.
+function makeReply(src, key, P, round){
+  const st = STYLE(), step = st.form === 'aab' ? round % 3 : -1, mem = [];
+  let res;
+  if (step === 1 && lastReply && lastReply.length) {
+    res = {notes: tidy(lastReply.map(n => ({...n, midi: n.midi + 5, mem: false})), P), rhythm: ['Kept my last line'], notesMoves: ['Same line again, up a fourth (the IV chord)'], ids: []};
+  } else {
+    const mirrorOnly = S.rhythmFree < 5 && S.noteFree < 5;
+    for (let tries = 0; tries < 5; tries++) {
+      res = compose(src, key, P, round);
+      if (mirrorOnly || !memory.fps.includes(fingerprint(res.notes))) break;
+    }
+    if (step === 2) {
+      const last = res.notes[res.notes.length - 1];
+      if (last && pcOf(last.midi - key.root) !== 0) { last.midi = nearestRoot(last.midi, key); last.chrom = false; }
+      res.notesMoves.push('Blues form: the answer, home to the root');
+    }
+    const rc = recall(res.notes, round, P, key);
+    if (rc) { res.notes = rc.ns; mem.push(rc.label); }
+  }
+  if (st.staccato) res.notes.forEach(n => { n.len = Math.min(n.len, 2); });
+  res.notes.forEach(n => { if (n.ghost) n.vel = 0.2; });
+  res.memory = mem;
+  memory.moveHist[round] = res.ids || [];
+  memory.fps.push(fingerprint(res.notes)); if (memory.fps.length > 4) memory.fps.shift();
+  if (src.length) extractMotifs(src, 'you', round);
+  extractMotifs(res.notes, 'me', round);
+  return res;
 }
 
 /* ---------- the jam loop ---------- */
@@ -711,7 +907,7 @@ function phaseOf(bar){
   return {kind: k < L ? 'you' : 'me', turn: Math.floor((bar - 1) / (2 * L)), barIn: k % L};
 }
 function cycleStart(n){ return run.t0 + (1 + n * 2 * run.L) * run.barDur; }
-function getCycle(n){ return cycles[n] || (cycles[n] = {you: null, me: null, rhythm: [], notesMoves: [], mode: S.input}); }
+function getCycle(n){ return cycles[n] || (cycles[n] = {you: null, me: null, rhythm: [], notesMoves: [], memory: [], mode: S.input}); }
 
 function schedule(){
   const r = run; if (!r) return;
@@ -761,8 +957,8 @@ function analyse(n, T, lat){
   }
   notes = tidy(notes, r.P);
   const key = estimateKey(notes);
-  const res = compose(notes, key, r.P);
-  Object.assign(c, {you: notes, me: res.notes, rhythm: res.rhythm, notesMoves: res.notesMoves, key, heard: evs.length});
+  const res = makeReply(notes, key, r.P, n);
+  Object.assign(c, {you: notes, me: res.notes, rhythm: res.rhythm, notesMoves: res.notesMoves, memory: res.memory, key, heard: evs.length});
   lastReply = res.notes;
   const now = ctx.currentTime;
   for (const nt of res.notes) {
@@ -779,7 +975,7 @@ async function startJam(){
   if (S.input === 'mic') { if (!(await enableMic())) return; } else disconnectMic();
   const beatDur = 60 / S.bpm;
   run = {t0: A.ctx.currentTime + 0.35, beatDur, six: beatDur / 4, beats: S.beats, barDur: S.beats * beatDur, L: S.bars, P: S.bars * S.beats * 4, beatIdx: 0, timeouts: [], sources: new Set()};
-  cycles.length = 0; lastReply = null; lastKey = null;
+  cycles.length = 0; lastReply = null; lastKey = null; resetMemory();
   run.timer = setInterval(schedule, 25); schedule();
   lockSettings(true);
   $('startBtn').textContent = 'Stop'; $('startBtn').classList.add('stop');
@@ -846,7 +1042,8 @@ function showReadout(c){
   if (c.feel == null) { fo.textContent = 'Not enough offbeats to tell'; fo.classList.add('empty'); }
   else { fo.textContent = c.feel < 2 ? 'Straight' : `Swung ${swingText(c.feel)} on the ${S.swingGrid === 16 ? '16ths' : '8ths'}`; fo.classList.remove('empty'); }
   const ko = $('keyOut'); ko.textContent = `${NOTE[c.key.root]} ${c.key.mode}`; ko.classList.remove('empty');
-  [['rhythmMoves', c.rhythm], ['noteMoves', c.notesMoves]].forEach(([id, list]) => {
+  const memList = c.memory && c.memory.length ? c.memory : [S.memory > 0 ? 'Nothing from earlier this round' : 'Memory is off'];
+  [['rhythmMoves', c.rhythm], ['noteMoves', c.notesMoves], ['memMoves', memList]].forEach(([id, list]) => {
     const ul = $(id); ul.textContent = '';
     list.forEach(m => { const li = document.createElement('li'); li.textContent = m; ul.appendChild(li); });
   });
@@ -897,6 +1094,7 @@ function drawRoll(now){
       const t0 = posTime(nt.pos, r), t1 = posTime(nt.pos + nt.len, r);
       const x = X(cs + off + t0), w = Math.max(3, (t1 - t0) / total * cw - 2), y = Y(nt.midi) - rowH / 2;
       g2.fillStyle = col; g2.globalAlpha = 0.55 + 0.45 * nt.vel; rr(x, y, w, rowH, 3); g2.globalAlpha = 1;
+      if (nt.mem) { g2.strokeStyle = COL['--fg']; g2.lineWidth = 1.5; g2.stroke(); }
       if (w > 26) { g2.fillStyle = COL['--muted']; g2.font = '500 10px "IBM Plex Mono", monospace'; g2.fillText(NOTE[pcOf(nt.midi)], x + 1, y - 12 < top ? y + rowH + 2 : y - 12); }
     });
     drawSet(c.you, 0, COL['--you']);
@@ -951,6 +1149,7 @@ function syncUI(){
   $('sens').value = S.sens; $('sensOut').textContent = S.sens + ' / 10';
   KNOBS.forEach(k => k.render());
   $(S.swingGrid === 16 ? 'sg16' : 'sg8').checked = true;
+  $('st' + STYLE().name).checked = true; $('styleNote').textContent = STYLE_NOTES[S.style] || STYLE_NOTES.open;
   $('followBtn').setAttribute('aria-pressed', S.swingFollow ? 'true' : 'false');
   $('latency').value = Math.max(0, S.latency); $('latOut').textContent = S.latency < 0 ? 'auto' : S.latency + ' ms';
   $('meterLab').textContent = S.input === 'mic' ? 'Mic level' : 'Demo level';
@@ -1015,6 +1214,19 @@ makeKnob('kNotes', 'noteFree', 'Notes: mirror to free', '#5ccbc2', charWord, ['M
 makeKnob('kSwing', 'swing', 'Swing', '#e98a5a', swingText, ['STRAIGHT', 'HARD']);
 document.querySelectorAll('input[name=swingGrid]').forEach(el => el.addEventListener('change', e => { S.swingGrid = +e.target.value; save(); }));
 $('followBtn').addEventListener('click', () => { S.swingFollow = !S.swingFollow; save(); syncUI(); });
+makeKnob('kMemory', 'memory', 'Memory: how often earlier riffs come back', '#cfc8de', v => v < 3 ? 'Off' : v < 35 ? 'Now and then' : v < 70 ? 'Often' : 'A lot');
+const STYLE_NOTES = {
+  open: 'No style: the knobs alone decide.',
+  jazz: 'Swung 8ths, vibes. Leans on enclosures, anticipations, sequences and chromatic notes.',
+  blues: 'Shuffle, blues scale. Three-line form: answer, same line up a fourth, then home to the root.',
+  funk: 'Light 16th swing, electric piano, short notes. Leans on ghost notes, hitting the one, small changes.',
+};
+document.querySelectorAll('input[name=style]').forEach(el => el.addEventListener('change', e => {
+  S.style = e.target.value; const st = STYLE();
+  if (st.swing != null) { S.swing = st.swing; S.swingGrid = st.grid; }
+  if (st.voice) S.voice = st.voice;
+  save(); syncUI();
+}));
 makeKnob('kClick', 'clickVol', 'Click volume', '#cfc8de', v => v + '%');
 makeKnob('kReply', 'replyVol', 'Reply volume', '#cfc8de', v => v + '%');
 document.querySelectorAll('input[name=bars]').forEach(el => el.addEventListener('change', e => { S.bars = +e.target.value; save(); }));
