@@ -101,6 +101,8 @@ button.armed{border-color:var(--warn);color:var(--warn)}
 .presets input:checked+span{color:var(--fg);background:linear-gradient(180deg,#2a2535,#1b1824);box-shadow:inset 0 2px 4px #0008}
 .presets input:checked+span i{background:var(--you);box-shadow:0 0 8px var(--you)}
 .presets input:focus-visible+span{outline:2px solid var(--me);outline-offset:2px}
+.replymode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 14px 0}
+.replymode .tlab{width:auto}
 .style-note{margin:8px 14px 0;font-size:12.5px;color:var(--muted);min-height:1.4em}
 .kopts{display:grid;gap:6px;justify-items:center;margin-top:4px}
 .mini{display:flex;background:#16131d;border:1px solid #3c3550;border-radius:7px;padding:2px;gap:2px}
@@ -263,6 +265,14 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
         <label><input type="radio" name="style" value="funk" id="stFunk"><span><i></i>Funk</span></label>
       </div>
       <p class="style-note" id="styleNote"></p>
+      <div class="replymode">
+        <span class="tlab">Reply plays</span>
+        <div class="mini" role="radiogroup" aria-label="Reply plays">
+          <label><input type="radio" name="replyPoly" value="mono" id="rp-mono"><span>Single notes</span></label>
+          <label><input type="radio" name="replyPoly" value="poly" id="rp-poly"><span>Chords</span></label>
+        </div>
+        <span class="tnote" id="instNote"></span>
+      </div>
       <div class="knobs">
         <div class="kslot big"><div class="knob" id="kRhythm"></div><div class="klab">Rhythm</div><div class="kval" id="kRhythmVal"></div></div>
         <div class="kslot big"><div class="knob" id="kNotes"></div><div class="klab">Notes</div><div class="kval" id="kNotesVal"></div></div>
@@ -303,6 +313,11 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
   <section class="controls" aria-label="Settings">
     <h2>Setup</h2>
     <div class="ctl">
+      <label for="instrument">You're playing</label>
+      <select id="instrument"><option value="guitar">Guitar</option><option value="bass">Bass</option><option value="keys">Keys (single notes)</option><option value="voice">Voice or horn</option><option value="any">Anything</option></select>
+      <p class="hint">Sets the pitch range it listens for, and keeps the reply in your instrument's range.</p>
+    </div>
+    <div class="ctl">
       <label for="voice">Reply sound</label>
       <select id="voice"><option value="pluck">Plucked string</option><option value="keys">Electric piano</option><option value="synth">Synth lead</option><option value="vibes">Vibes</option></select>
     </div>
@@ -341,7 +356,7 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const DEFAULTS = {bpm:96, bars:2, meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {instrument:'guitar', replyPoly:'mono', bpm:96, bars:2, meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
@@ -533,7 +548,7 @@ function pluck(t, dur, midi, v, dest){
   const lp = ctx.createBiquadFilter(); lp.frequency.value = 1400 + 5200 * v;
   const g = ctx.createGain(), end = t + Math.max(dur, 0.12);
   g.gain.setValueAtTime(0.95 * v, t); g.gain.setValueAtTime(0.95 * v, end);
-  g.gain.exponentialRampToValueAtTime(0.001, end + 0.22);
+  g.gain.exponentialRampToValueAtTime(0.001, end + (dest === A.demo ? 0.07 : 0.22));   // the demo player mutes between notes
   s.connect(lp).connect(g).connect(dest); s.start(t); s.stop(end + 0.3); track(s);
 }
 
@@ -590,13 +605,24 @@ function playDemo(t){
   const span = Math.ceil(Math.max(...riff.map(n => n[0] + n[1])) / 16) * 16;
   for (let k = 0; k * span < r.P; k++) for (const [p, l, m] of riff) {
     const pos = k * span + p; if (pos >= r.P) continue;
-    pluck(t + posTime(pos, r), posTime(pos + l, r) - posTime(pos, r), m, 0.65 + rnd() * 0.3, A.demo);
+    pluck(t + posTime(pos, r), posTime(pos + l, r) - posTime(pos, r), m + INST().demo, 0.65 + rnd() * 0.3, A.demo);
   }
 }
 
 /* ---------- listening: onsets + pitch ---------- */
+/* ---------- your instrument ----------
+   Sets the pitch range it listens for (fLo–fHi, Hz) and the range the reply stays in (lo–hi, MIDI). */
+const INSTRUMENTS = {
+  guitar: {name: 'Guitar', fLo: 70, fHi: 1400, lo: 40, hi: 86, demo: 0},
+  bass:   {name: 'Bass', fLo: 36, fHi: 440, lo: 28, hi: 64, demo: -12},
+  keys:   {name: 'Keys', fLo: 50, fHi: 2100, lo: 36, hi: 96, demo: 0},
+  voice:  {name: 'Voice or horn', fLo: 80, fHi: 1200, lo: 45, hi: 84, demo: 0},
+  any:    {name: 'Anything', fLo: 40, fHi: 1600, lo: 30, hi: 92, demo: 0},
+};
+const INST = () => INSTRUMENTS[S.instrument] || INSTRUMENTS.guitar;
+
 function yin(x, off, sr){
-  const W = 1024, maxTau = Math.min(Math.floor(sr / 62), 1000), minTau = Math.floor(sr / 1250);
+  const inst = INST(), maxTau = Math.floor(sr / inst.fLo), minTau = Math.floor(sr / inst.fHi), W = inst.fLo < 60 ? 2048 : 1024;   // low notes need a longer look
   if (off < 0 || off + W + maxTau > x.length) return null;
   let e = 0; for (let j = 0; j < W; j++) e += x[off + j] * x[off + j];
   if (e / W < 1e-7) return null;
@@ -616,7 +642,8 @@ function yin(x, off, sr){
 }
 
 function detect(x, sr, sens, wantPitch = true){
-  const hop = 256, win = 512, n = Math.floor((x.length - win) / hop);
+  // the loudness window must be longer than a wave of the lowest note, or low notes look like many note starts
+  const hop = 256, win = Math.min(2048, Math.max(512, Math.ceil(1.2 * sr / INST().fLo / 256) * 256)), n = Math.floor((x.length - win) / hop);
   if (n < 6) return [];
   // db: loudness per frame. hdb: loudness of the sample-to-sample difference, which jumps on a pick attack
   // even while the previous note is still ringing.
@@ -645,8 +672,13 @@ function detect(x, sr, sens, wantPitch = true){
     let endI = pkI; while (endI < nextI - 1 && db[endI] > peak - 22) endI++;
     const o = {t: Math.max(0, start - 0.02 * sr) / sr, dur: Math.max(hop, (endI - i) * hop) / sr, vel: Math.max(0.1, Math.min(1, (peak + 50) / 44)), midi: null};
     if (wantPitch) {
-      let p = yin(x, start + Math.round(0.03 * sr), sr) || yin(x, start + Math.round(0.07 * sr), sr);
-      if (p && p.f > 60 && p.f < 1300) o.midi = Math.round(69 + 12 * Math.log2(p.f / 440));
+      // low notes: read the pitch a little later, once the last note has died away
+      // read the pitch a few times early in the note and take the most common answer
+      const offs = INST().fLo < 60 ? [0.03, 0.06, 0.1] : [0.03, 0.05, 0.07], votes = {};
+      offs.forEach((off, i) => { const p = yin(x, start + Math.round(off * sr), sr);
+        if (p && p.f > INST().fLo * 0.9 && p.f < INST().fHi * 1.1) { const m = Math.round(69 + 12 * Math.log2(p.f / 440)); votes[m] = (votes[m] || 0) + 1 + (offs.length - i) * 0.01; } });
+      const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+      if (best) o.midi = +best[0];
     }
     out.push(o);
   }
@@ -904,7 +936,8 @@ function seedPhrase(k, P){
 }
 
 function tidy(ns, P){
-  ns = ns.map(n => { let m = n.midi; while (m < 40) m += 12; while (m > 86) m -= 12; return {...n, midi: m, pos: (((Math.round(n.pos)) % P) + P) % P, len: Math.max(1, Math.round(n.len))}; })
+  const {lo, hi} = INST();
+  ns = ns.map(n => { let m = n.midi; while (m < lo) m += 12; while (m > hi) m -= 12; return {...n, midi: m, pos: (((Math.round(n.pos)) % P) + P) % P, len: Math.max(1, Math.round(n.len))}; })
     .sort((a, b) => a.pos - b.pos);
   const out = [];
   for (const n of ns) { if (out.length && out[out.length - 1].pos === n.pos) continue; out.push(n); }
@@ -961,12 +994,28 @@ function compose(src, key, P, round){
   return {notes: res, rhythm, notesMoves: notes, ids};
 }
 
+// Chords for the reply: harmony on the longer and on-the-beat notes, under the melody
+// (or over it, low down, so it doesn't get muddy). The voicing follows the style.
+function addChords(ns, key){
+  const st = S.style; let n = 0;
+  ns.forEach(nt => {
+    if (nt.ghost || !(nt.len >= 2 || nt.pos % 4 === 0)) return;
+    const dir = nt.midi >= 55 ? -1 : 1;
+    const ivs = st === 'jazz' ? [3, 6] : st === 'blues' ? [2] : [2, 4];   // stacked 4ths / a third / a triad, in scale steps
+    // harmony is built on the plain scale (not the blues scale), so thirds are thirds
+    const inBase = m => SCALES[key.mode].includes(pcOf(m - key.root));
+    nt.chord = ivs.map(v => { let m = nt.midi; for (let i = 0; i < v; i++) { do m += dir; while (!inBase(m)); } return m; }); n++;
+  });
+  if (!n) return null;
+  return {jazz: 'Chords: quartal voicings (stacked 4ths)', blues: 'Chords: double stops in thirds', funk: 'Chords: short stabs'}[st] || 'Chords on the longer notes';
+}
+
 // The whole reply for one round: style form, compose (avoiding a repeat of a recent reply), memory, style finish.
 function makeReply(src, key, P, round){
   const st = STYLE(), step = st.form === 'aab' ? round % 3 : -1, mem = [];
   let res;
   if (step === 1 && lastReply && lastReply.length) {
-    res = {notes: tidy(lastReply.map(n => ({...n, midi: n.midi + 5, mem: false})), P), rhythm: ['Kept my last line'], notesMoves: ['Same line again, up a fourth (the IV chord)'], ids: []};
+    res = {notes: tidy(lastReply.map(n => ({...n, midi: n.midi + 5, mem: false, chord: undefined})), P), rhythm: ['Kept my last line'], notesMoves: ['Same line again, up a fourth (the IV chord)'], ids: []};
   } else {
     const mirrorOnly = S.rhythmFree < 5 && S.noteFree < 5;
     for (let tries = 0; tries < 5; tries++) {
@@ -981,6 +1030,7 @@ function makeReply(src, key, P, round){
     const rc = recall(res.notes, round, P, key);
     if (rc) { res.notes = rc.ns; mem.push(rc.label); }
   }
+  if (S.replyPoly === 'poly') { const lab = addChords(res.notes, key); if (lab) res.notesMoves.push(lab); }
   if (st.staccato) res.notes.forEach(n => { n.len = Math.min(n.len, 2); });
   res.notes.forEach(n => { if (n.ghost) n.vel = 0.2; });
   res.memory = mem;
@@ -1108,6 +1158,7 @@ function analyse(n, T, lat){
     let st = T + posTime(nt.pos, r), dur = (posTime(nt.pos + nt.len, r) - posTime(nt.pos, r)) * 0.95;
     if (st < now + 0.02) { const late = now + 0.02 - st; if (late > r.six * 1.5) continue; st = now + 0.02; dur = Math.max(0.08, dur - late); }
     playVoice(st, dur, nt.midi, nt.vel);
+    if (nt.chord) nt.chord.forEach(m => playVoice(st, dur, m, nt.vel * 0.7));
   }
   showReadout(c);
 }
@@ -1233,7 +1284,8 @@ function drawRoll(now){
   // notes
   const all = c && c.you ? c.you.concat(c.me) : [];
   if (all.length) {
-    let lo = Math.min(...all.map(x => x.midi)) - 1, hi = Math.max(...all.map(x => x.midi)) + 1;
+    const pitches = all.flatMap(x => [x.midi, ...(x.chord || [])]);
+    let lo = Math.min(...pitches) - 1, hi = Math.max(...pitches) + 1;
     if (hi - lo < 14) { const mid = (hi + lo) / 2; lo = mid - 7; hi = mid + 7; }
     const Y = m => bot - (m - lo) / (hi - lo) * (bot - top), rowH = Math.max(5, Math.min(12, (bot - top) / (hi - lo)));
     const drawSet = (ns, off, col) => ns.forEach(nt => {
@@ -1241,6 +1293,7 @@ function drawRoll(now){
       const x = X(cs + off + t0), w = Math.max(3, (t1 - t0) / total * cw - 2), y = Y(nt.midi) - rowH / 2;
       g2.fillStyle = col; g2.globalAlpha = 0.55 + 0.45 * nt.vel; rr(x, y, w, rowH, 3); g2.globalAlpha = 1;
       if (nt.mem) { g2.strokeStyle = COL['--fg']; g2.lineWidth = 1.5; g2.stroke(); }
+      if (nt.chord) { g2.fillStyle = col; g2.globalAlpha = 0.35; nt.chord.forEach(m => rr(x, Y(m) - rowH / 2, w, rowH, 3)); g2.globalAlpha = 1; }
       if (w > 26) { g2.fillStyle = COL['--muted']; g2.font = '500 10px "IBM Plex Mono", monospace'; g2.fillText(NOTE[pcOf(nt.midi)], x + 1, y - 12 < top ? y + rowH + 2 : y - 12); }
     });
     drawSet(c.you, 0, COL['--you']);
@@ -1296,6 +1349,8 @@ function syncUI(){
   $('bpmUnit').textContent = meterOf(S.meter).compound ? 'BPM ♩.' : 'BPM ♩';
   $('bars' + S.bars).checked = true; $('meter').value = S.meter;
   $('meterNote').textContent = meterOf(S.meter).note || '';
+  $('instrument').value = S.instrument; $('rp-' + (S.replyPoly === 'poly' ? 'poly' : 'mono')).checked = true;
+  $('instNote').textContent = 'You: ' + INST().name;
   $('voice').value = S.voice; $(S.input === 'mic' ? 'inMic' : 'inDemo').checked = true;
   $('sens').value = S.sens; $('sensOut').textContent = S.sens + ' / 10';
   KNOBS.forEach(k => k.render());
@@ -1391,6 +1446,8 @@ $('bpmNum').addEventListener('blur', () => syncUI());
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBpm(S.bpm + d); } });
 });
 $('voice').addEventListener('change', e => { S.voice = e.target.value; save(); });
+$('instrument').addEventListener('change', e => { S.instrument = e.target.value; save(); syncUI(); });
+document.querySelectorAll('input[name=replyPoly]').forEach(el => el.addEventListener('change', e => { S.replyPoly = e.target.value; save(); }));
 document.querySelectorAll('input[name=input]').forEach(el => el.addEventListener('change', async e => {
   S.input = e.target.value; save(); syncUI();
   if (!A) return;
