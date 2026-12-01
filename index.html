@@ -607,6 +607,7 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
       <label for="latency">Mic delay <output id="latOut"></output></label>
       <div class="row"><input type="range" id="latency" min="0" max="400" step="1"><button type="button" id="calBtn">Measure</button></div>
       <p class="hint">How late your playing reaches the app. Measure plays 8 clicks: hit muted strings exactly on each one.</p>
+      <p class="hint latinfo" id="latInfo"></p>
       <button type="button" class="led wide" id="autoLatBtn" aria-pressed="true"><i></i>Check it from the count-in clicks</button>
       <p class="hint">Without headphones the mic hears the count-in click, and it sets the delay from that. With headphones it hears nothing and leaves it alone.</p>
     </div>
@@ -632,7 +633,7 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const APP_VERSION = 13;
+const APP_VERSION = 14;
 const DEFAULTS = {skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
@@ -669,7 +670,7 @@ const WORKLET = `class Rec extends AudioWorkletProcessor{
   process(inputs){const ch=inputs[0]&&inputs[0][0];
     if(ch){ if(this.n===0) this.start=currentFrame;
       this.buf.set(ch,this.n); this.n+=ch.length;
-      if(this.n>=1024){ this.port.postMessage({start:this.start,data:this.buf.slice(0)}); this.n=0; } }
+      if(this.n>=256){ this.port.postMessage({start:this.start,data:this.buf.slice(0,this.n)}); this.n=0; } }
     else this.n=0;
     return true;}}
 registerProcessor('rec',Rec);`;
@@ -755,7 +756,7 @@ async function enableMic(){
     say("This browser won't share the microphone here. It needs https:// or localhost. Switch to Demo riffs to try it.", true); return false;
   }
   // the chosen device if it's plugged in (otherwise the default), both channels so Input 1 / Input 2 can be picked
-  const audio = {echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:{ideal:2}};
+  const audio = {echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:{ideal:2}, latency:{ideal:0}};
   if (S.inDev) audio.deviceId = {ideal: S.inDev};
   try {
     micStream = await navigator.mediaDevices.getUserMedia({audio});
@@ -1150,16 +1151,49 @@ const INSTRUMENTS = {
 };
 const INST = () => INSTRUMENTS[S.instrument] || INSTRUMENTS.guitar;
 
-function yin(x, off, sr){
+// in-place radix-2 FFT (re, im: Float64Array, length a power of two); inv = true for the inverse (unscaled)
+function fft(re, im, inv){
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const a = i + k, b = a + h, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+const pow2 = n => { let p = 1; while (p < n) p <<= 1; return p; };
+// pitch readings already made, by where in the recording they were read (the early and final passes, and the warm-up
+// pass during your turn, read the same notes: each is only worked out once)
+const PITCH_CACHE = new Map();
+function yin(x, off, sr, abs){
   const inst = INST(), maxTau = Math.floor(sr / inst.fLo), minTau = Math.floor(sr / inst.fHi), W = inst.fLo < 60 ? 2048 : 1024;   // low notes need a longer look
   if (off < 0 || off + W + maxTau > x.length) return null;
+  const ck = abs != null ? `${S.instrument}:${abs + off}` : null;
+  if (ck && PITCH_CACHE.has(ck)) return PITCH_CACHE.get(ck);
   let e = 0; for (let j = 0; j < W; j++) e += x[off + j] * x[off + j];
   if (e / W < 1e-7) return null;
+  // the difference function d(tau) = e(0) + e(tau) - 2·r(tau), with the cross term r from one FFT correlation
+  // (the same numbers as summing it directly, many times faster)
+  const N = pow2(W + maxTau + 1), ar = new Float64Array(N), ai = new Float64Array(N), br = new Float64Array(N), bi = new Float64Array(N);
+  for (let j = 0; j < W; j++) ar[j] = x[off + j];
+  for (let j = 0; j < W + maxTau; j++) br[j] = x[off + j];
+  fft(ar, ai, false); fft(br, bi, false);
+  for (let k = 0; k < N; k++) { const r = ar[k] * br[k] + ai[k] * bi[k], i = ar[k] * bi[k] - ai[k] * br[k]; ar[k] = r; ai[k] = i; }
+  fft(ar, ai, true);
+  const sq = new Float64Array(W + maxTau + 1); for (let j = 0; j < W + maxTau; j++) sq[j + 1] = sq[j] + x[off + j] * x[off + j];
   const d = new Float32Array(maxTau + 1);
-  for (let tau = 1; tau <= maxTau; tau++) {
-    let s = 0; for (let j = 0; j < W; j++) { const v = x[off + j] - x[off + j + tau]; s += v * v; }
-    d[tau] = s;
-  }
+  for (let tau = 1; tau <= maxTau; tau++) d[tau] = Math.max(0, e + (sq[tau + W] - sq[tau]) - 2 * ar[tau] / N);
+  const res = yinPick(d, maxTau, minTau, sr);
+  if (ck) { if (PITCH_CACHE.size > 3000) PITCH_CACHE.clear(); PITCH_CACHE.set(ck, res); }
+  return res;
+}
+function yinPick(d, maxTau, minTau, sr){
   const c = new Float32Array(maxTau + 1); c[0] = 1; let run = 0;
   for (let tau = 1; tau <= maxTau; tau++) { run += d[tau]; c[tau] = run ? d[tau] * tau / run : 1; }
   let tau = -1;
@@ -1170,7 +1204,56 @@ function yin(x, off, sr){
   return {f: sr / tr, clarity: 1 - c[tau]};
 }
 
-function detect(x, sr, sens, wantPitch = true){
+/* ---------- hearing chords ----------
+   When a note start has no clear single pitch, it may be a strummed chord. A chroma (how strong each of the 12
+   note names is) from an FFT a little after the strum is matched against chord shapes. A single note's own
+   overtones (octave, 5th, major 3rd) can look like a major chord, so a clear single pitch always wins. */
+const CHORD_SHAPES = [
+  {q: '', name: 'major', iv: [0, 4, 7]}, {q: 'm', name: 'minor', iv: [0, 3, 7]}, {q: '7', name: '7th', iv: [0, 4, 7, 10]},
+  {q: 'm7', name: 'minor 7th', iv: [0, 3, 7, 10]}, {q: 'maj7', name: 'major 7th', iv: [0, 4, 7, 11]}, {q: 'sus4', name: 'sus4', iv: [0, 5, 7]},
+  {q: 'sus2', name: 'sus2', iv: [0, 2, 7]}, {q: 'dim', name: 'diminished', iv: [0, 3, 6]}, {q: '5', name: 'power chord', iv: [0, 7]},
+];
+// the 12 note-name strengths over one note's stretch, and the bass (lowest strong note). Low partials count more,
+// because higher overtones add note names that aren't in the chord (the 3rd's overtones read as a major 7th).
+function chroma(x, at, sr, len = Infinity){
+  const N = 8192, re = new Float64Array(N), im = new Float64Array(N);
+  if (at < 0 || x.length - at < 2048) return null;   // near the end it reads what there is, zero-padded
+  const L = Math.min(N, len, x.length - at); if (L < 1024) return null;
+  for (let i = 0; i < L; i++) re[i] = x[at + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1)));   // only this note: the window ends where the next starts
+  fft(re, im, false);
+  const ch = new Float64Array(12), lo = Math.ceil(75 * N / sr), hi = Math.floor(1500 * N / sr), mags = new Float64Array(hi + 2);
+  let tot = 0, lowMax = 0;
+  for (let k = lo; k <= hi; k++) { mags[k] = Math.hypot(re[k], im[k]); if (k * sr / N < 400) lowMax = Math.max(lowMax, mags[k]); }
+  for (let k = lo; k <= hi; k++) {
+    const mag = mags[k]; if (!mag) continue;
+    const f = k * sr / N, midi = 69 + 12 * Math.log2(f / 440), pc = ((Math.round(midi) % 12) + 12) % 12;
+    const w = Math.sqrt(mag) * (1 - Math.abs(midi - Math.round(midi))) / (1 + f / 350);
+    ch[pc] += w; tot += w;
+  }
+  if (!tot) return null;
+  let bass = null;   // the lowest clear peak
+  for (let k = lo + 1; k < hi && k * sr / N < 400; k++) if (mags[k] > lowMax * 0.3 && mags[k] >= mags[k - 1] && mags[k] >= mags[k + 1]) { bass = ((Math.round(69 + 12 * Math.log2(k * sr / N / 440)) % 12) + 12) % 12; break; }
+  const mx = Math.max(...ch); return {ch: Array.from(ch, v => v / mx), bass};
+}
+function matchChord(cr){
+  if (!cr) return null;
+  const ch = cr.ch, strong = ch.map((v, i) => v >= 0.45 ? i : -1).filter(i => i >= 0);
+  if (strong.length < 2) return null;
+  const norm = Math.hypot(...ch); let best = null;
+  for (let r = 0; r < 12; r++) for (const sh of CHORD_SHAPES) {
+    const at = iv => ch[(r + iv) % 12];
+    if (at(0) < 0.4) continue;                                            // the root must be there
+    if (sh.iv.length === 4 && at(sh.iv[3]) < (sh.q === 'maj7' ? 0.75 : 0.5)) continue;   // a 7th only when it's clearly played (a major 7th is also the 3rd's overtone)
+    if (sh.q === '5' && (at(3) > 0.35 || at(4) > 0.35)) continue;         // a power chord has no 3rd
+    const t = new Array(12).fill(0); sh.iv.forEach((iv, i) => { t[(r + iv) % 12] = i === 0 ? 1 : 0.85; });
+    let dot = 0; for (let i = 0; i < 12; i++) dot += ch[i] * t[i];
+    const s = dot / (norm * Math.hypot(...t)) - (sh.iv.length > 3 ? 0.02 : 0) + (cr.bass === r ? 0.06 : 0);
+    if (!best || s > best.s) best = {s, root: r, sh};
+  }
+  if (!best || best.s < 0.72) return null;
+  return {root: best.root, q: best.sh.q, pcs: best.sh.iv.map(iv => (best.root + iv) % 12), name: NOTE[best.root] + best.sh.q, score: +best.s.toFixed(2)};
+}
+function detect(x, sr, sens, wantPitch = true, abs = null){
   // the loudness window must be longer than a wave of the lowest note, or low notes look like many note starts
   const hop = 256, win = Math.min(2048, Math.max(512, Math.ceil(1.2 * sr / INST().fLo / 256) * 256)), n = Math.floor((x.length - win) / hop);
   if (n < 6) return [];
@@ -1204,10 +1287,25 @@ function detect(x, sr, sens, wantPitch = true){
       // low notes: read the pitch a little later, once the last note has died away
       // read the pitch a few times early in the note and take the most common answer
       const offs = INST().fLo < 60 ? [0.03, 0.06, 0.1] : [0.03, 0.05, 0.07], votes = {};
-      offs.forEach((off, i) => { const p = yin(x, start + Math.round(off * sr), sr);
-        if (p && p.f > INST().fLo * 0.9 && p.f < INST().fHi * 1.1) { const m = Math.round(69 + 12 * Math.log2(p.f / 440)); votes[m] = (votes[m] || 0) + 1 + (offs.length - i) * 0.01; } });
+      let clear = 0;
+      offs.forEach((off, i) => { const p = yin(x, start + Math.round(off * sr), sr, abs);
+        if (p && p.f > INST().fLo * 0.9 && p.f < INST().fHi * 1.1) { const m = Math.round(69 + 12 * Math.log2(p.f / 440)); votes[m] = (votes[m] || 0) + 1 + (offs.length - i) * 0.01; if (p.clarity > 0.8) clear++; } });
       const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
       if (best) o.midi = +best[0];
+      // no clear single pitch, or a long note: is it a chord? (some open voicings are so in tune they read as one low note)
+      const durS = (endI - i) * hop / sr;
+      if ((clear < 2 && durS > 0.12) || (o.midi != null && durS > 0.2)) {
+        const at = start + Math.round(0.04 * sr), nextS = k + 1 < ev.length ? ev[k + 1].i * hop + win - hop : x.length;
+        const cr = chroma(x, at, sr, nextS - at), ch = matchChord(cr);
+        let ok = !!ch;
+        // with a clear single pitch, only call it a chord if its 3rd is strong: overtones of one note give a 5th, rarely a 3rd
+        if (ok && clear >= 1) ok = ch.pcs.length >= 3 && cr.ch[ch.pcs[1]] >= 0.6 && cr.ch.filter(v => v >= 0.45).length >= 3;
+        if (ok) {
+          const inst = INST(), ref = o.midi != null ? o.midi : Math.round((inst.lo + inst.hi) / 2) - 7;
+          let m = ref - ((((ref - ch.root) % 12) + 12) % 12); if (m < inst.lo) m += 12;
+          o.midi = m; o.chord = ch;
+        }
+      }
     }
     out.push(o);
   }
@@ -1236,7 +1334,7 @@ let lastKey = null;
 function estimateKey(notes){
   if (!notes.length) return lastKey || {root: 9, mode: 'minor'};
   const w = new Array(12).fill(0); let tot = 0;
-  notes.forEach(n => { w[pcOf(n.midi)] += n.len; tot += n.len; });
+  notes.forEach(n => { if (n.hc) n.hc.pcs.forEach((pc, i) => { const v = n.len * (i ? 0.6 : 1); w[pc] += v; tot += v; }); else { w[pcOf(n.midi)] += n.len; tot += n.len; } });
   const low = notes.reduce((a, b) => (b.midi < a.midi ? b : a)).midi;
   let best = null;
   for (let r = 0; r < 12; r++) for (const mode of ['minor', 'major']) {
@@ -1621,11 +1719,21 @@ const SKILLS = [
 ];
 const skillOn = id => Array.isArray(S.skills) && S.skills.includes(id);
 const strongPos = pos => { const bl = run ? run.barLen : 16, cl = run ? run.m.clicks : [0, 4, 8, 12]; return cl.includes(((pos % bl) + bl) % bl); };
+// the chords you strummed in your phrase (heard by the chord detector), assumed to carry on under the reply; with none,
+// the key's home chord
+let HARM = {P: 16, list: []};
+function harmonyOf(src, P){ return {P, list: src.filter(n => n.hc).map(n => ({pos: n.pos, pcs: n.hc.pcs, name: n.hc.name}))}; }
+function chordAt(pos){
+  const L = HARM.list; if (!L.length || pos == null) return null;
+  const p = ((pos % HARM.P) + HARM.P) % HARM.P; let c = L[L.length - 1];
+  for (const h of L) if (h.pos <= p) c = h;
+  return c;
+}
 const chordTones = key => [0, key.mode === 'minor' ? 3 : 4, 7];
-const isChordTone = (m, key) => chordTones(key).includes(pcOf(m - key.root));
-function nearestChordTone(m, key){
+const isChordTone = (m, key, pos) => { const h = chordAt(pos); return h ? h.pcs.includes(pcOf(m)) : chordTones(key).includes(pcOf(m - key.root)); };
+function nearestChordTone(m, key, pos){
   let best = m, bd = 99;
-  for (let d = -4; d <= 4; d++) if (isChordTone(m + d, key) && Math.abs(d) < bd) { bd = Math.abs(d); best = m + d; }
+  for (let d = -4; d <= 4; d++) if (isChordTone(m + d, key, pos) && Math.abs(d) < bd) { bd = Math.abs(d); best = m + d; }
   return best;
 }
 const realNotes = ns => ns.filter(n => !n.ghost);
@@ -1697,8 +1805,8 @@ const SKILL_PASSES = {
   // notes on the beats land on the root, 3rd or 5th
   target(ns, c){
     let k = 0;
-    const out = ns.map(n => { if (n.ghost || n.chrom || !strongPos(n.pos) || isChordTone(n.midi, c.key)) return n; k++; return {...n, midi: nearestChordTone(n.midi, c.key)}; });
-    return k ? {ns: out, label: `Landed ${k} beat note${k > 1 ? 's' : ''} on chord tones`} : null;
+    const out = ns.map(n => { if (n.ghost || n.chrom || !strongPos(n.pos) || isChordTone(n.midi, c.key, n.pos)) return n; k++; return {...n, midi: nearestChordTone(n.midi, c.key, n.pos)}; });
+    return k ? {ns: out, label: `Landed ${k} beat note${k > 1 ? 's' : ''} on chord tones${HARM.list.length ? ' of your chords' : ''}`} : null;
   },
   // a half step below, or an enclosure, into up to two strong notes with room before them
   approach(ns, c){
@@ -1776,7 +1884,7 @@ const THEORY = {
     const r = realNotes(ns);
     for (let i = 0; i < r.length - 1; i++) {
       const a = r[i], b = r[i + 1];
-      if (a.len >= 4 && strongPos(a.pos) && !a.chrom && isChordTone(b.midi, c.key) && b.midi !== a.midi) {
+      if (a.len >= 4 && strongPos(a.pos) && !a.chrom && isChordTone(b.midi, c.key, b.pos) && b.midi !== a.midi) {
         const m = steps(b.midi, 1, c.key); if (m === a.midi) return null;
         return {ns: ns.map(n => n === a ? {...n, midi: m} : n), label: 'Theory: a suspension, held on the beat, then down a step to resolve'};
       }
@@ -2269,13 +2377,30 @@ function updatePending(){
 }
 
 const latSec = () => S.latency / 1000;
+// where the delay goes, in Setup: the device's own output delay, the mic delay, and how close to the end of your
+// turn the reply is decided (set from how long listening takes on this device)
+function showLatency(){
+  const el = $('latInfo'); if (!el || !A) return;
+  const out = Math.round(((A.ctx.outputLatency || 0) + (A.ctx.baseLatency || 0)) * 1000), bits = [];
+  if (out) bits.push(`Sound out: ${out} ms on this device`);
+  if (S.latency >= 0) bits.push(`mic delay: ${S.latency} ms`);
+  if (A.anaMs != null && run && run.lead) bits.push(`it decides the reply ${Math.round(run.lead * 1000)} ms before your turn ends (listening takes ${Math.round(A.anaMs)} ms here)`);
+  let t = bits.join(' · ');
+  if (out > 80) t += '. That output delay is high: Bluetooth headphones or speakers add a lot; wired ones, or an audio interface, are much quicker.';
+  el.textContent = t;
+}
 
 function queueAnalysis(n, T){
   const c = getCycle(n), lat = c.mode === 'demo' ? 0 : latSec(), now = A.ctx.currentTime;
   const later = ms => Math.max(0, ms * 1000);
   if (S.predict) {
     // decide the reply just before your turn ends, so it starts on time; listen again once it's all in, for the record
-    run.timeouts.push(setTimeout(() => analyse(n, T, lat, 'early'), later(T - 0.07 - now)));
+    // the decision is made as late as this device allows: how long listening takes here, plus how late timers fire
+    const lead = Math.min(0.15, Math.max(0.035, ((A.anaMs || 40) * 1.4 + (A.lateMs || 10) * 1.5 + 12) / 1000));
+    run.lead = lead;
+    if (T - 0.6 - now > 0.05) run.timeouts.push(setTimeout(() => analyse(n, T, lat, 'warm'), later(T - 0.6 - now)));
+    const due = performance.now() + later(T - lead - now);
+    run.timeouts.push(setTimeout(() => { const lateBy = Math.max(0, performance.now() - due); A.lateMs = A.lateMs == null ? lateBy : A.lateMs * 0.7 + lateBy * 0.3; analyse(n, T, lat, 'early'); }, later(T - lead - now)));
     run.timeouts.push(setTimeout(() => analyse(n, T, lat, 'final'), later(T + lat + 0.06 - now)));
   } else run.timeouts.push(setTimeout(() => analyse(n, T, lat, 'full'), later(T + lat + 0.05 - now)));
 }
@@ -2310,11 +2435,14 @@ function analyse(n, T, lat, mode = 'full'){
   const r = run; if (!r) return;
   const ctx = A.ctx, c = getCycle(n), yb = c.youBars || r.form[0][0], mb = c.meBars || r.form[0][1];
   const P = yb * r.barLen, Pme = mb * r.barLen, yStart = T - yb * r.barDur, pre = r.six * 0.5;
-  const heardEnd = mode === 'early' ? Math.min(T + lat, ctx.currentTime - 0.025) : T + lat;
+  // only audio that has actually arrived (a missing chunk would read as silence, and a wrong pitch would be remembered)
+  const lastCh = rec.chunks[rec.chunks.length - 1], recEnd = lastCh ? (lastCh.start + lastCh.data.length) / ctx.sampleRate : 0;
+  const heardEnd = Math.min(mode === 'early' || mode === 'warm' ? Math.min(T + lat, ctx.currentTime - 0.025) : T + lat, lastCh ? recEnd : Infinity);
   // in the early pass, only notes that started long enough ago for their pitch to be read
   const reliable = mode === 'early' ? heardEnd - lat - yStart - 0.11 : Infinity;
-  const x = getSamples(yStart + lat - pre, heardEnd);
-  let evs = detect(x, ctx.sampleRate, S.sens);
+  const t0x = performance.now(), x = getSamples(yStart + lat - pre, heardEnd);
+  let evs = detect(x, ctx.sampleRate, S.sens, true, Math.round((yStart + lat - pre) * ctx.sampleRate));
+  if (mode === 'warm') return;   // during your turn: only reads the notes so far, so the decision at the end is quick
   // what it played over you (Talk over): the mic hears that too, so leave it out
   if (c.talkOut) { const x0 = yStart - pre; evs = evs.filter(e => e.midi == null || !c.talkOut.some(o => Math.abs(x0 + e.t - o.t) < 0.09 && pcOf(e.midi) === pcOf(o.m))); }
   if (mode !== 'early') {
@@ -2332,7 +2460,7 @@ function analyse(n, T, lat, mode = 'full'){
     const prev = notes[notes.length - 1];
     // a quieter re-trigger of the same note right after it is usually the string ringing, not a new note
     if (prev && prev.midi === e.midi && pos - prev.pos <= 1 && e.vel < prev.vel * 0.6) continue;
-    notes.push({pos, len: Math.max(1, Math.round(timePos(e.t - pre + e.dur, r) - p0)), midi: e.midi, vel: e.vel});
+    notes.push({pos, len: Math.max(1, Math.round(timePos(e.t - pre + e.dur, r) - p0)), midi: e.midi, vel: e.vel, ...(e.chord ? {hc: e.chord} : {})});
   }
   notes = tidy(notes, P);
   const song = curSong();
@@ -2357,8 +2485,11 @@ function analyse(n, T, lat, mode = 'full'){
     if (fromPos < P) { const pr = predictTail(notes, fromPos, P, r, n); src = tidy(notes.concat(pr.notes), P); c.guess = pr.notes; c.guessSrc = pr.from; }
   }
   const key = song && song.key ? (lastKey = {...song.key}) : estimateKey(src);
+  HARM = harmonyOf(src, P);
   const res = makeReply(src, key, P, n, Pme);
+  if (mode === 'early') { const ms = performance.now() - t0x; A.anaMs = A.anaMs == null ? ms : A.anaMs * 0.7 + ms * 0.3; c.anaMs = Math.round(ms); }
   if (c.talkLabel) res.memory.unshift(c.talkLabel);
+  showLatency();
   Object.assign(c, {you: src, me: res.notes, rhythm: res.rhythm, notesMoves: res.notesMoves, memory: res.memory, skills: res.skills, key, heard: evs.length});
   lastReply = res.notes;
   const now = ctx.currentTime;
@@ -2444,7 +2575,7 @@ function say(t, bad){ const m = $('msg'); m.textContent = t; m.classList.toggle(
 
 function showReadout(c){
   const yp = $('youPlayed');
-  if (c.you.length) { yp.textContent = c.you.map(n => noteName(n.midi)).join('  '); yp.classList.remove('empty'); }
+  if (c.you.length) { yp.textContent = c.you.map(n => n.hc ? `[${n.hc.name}]` : noteName(n.midi)).join('  '); yp.classList.remove('empty'); }
   else { yp.textContent = c.heard ? "Heard sound but couldn't pick out notes" : 'Heard nothing. Check the input level or turn sensitivity up.'; yp.classList.add('empty'); }
   $('playNote').textContent = [...(c.memory || []), ...(c.skills || []), ...(c.rhythm || []), ...(c.notesMoves || [])].slice(0, 3).join(' · ');
   const yg = $('youGuess');
@@ -2458,7 +2589,7 @@ function showReadout(c){
   const fo = $('feelOut');
   if (c.feel == null) { fo.textContent = 'Not enough offbeats to tell'; fo.classList.add('empty'); }
   else { fo.textContent = c.feel < 2 ? 'Straight' : `Swung ${swingText(c.feel)} on the ${S.swingGrid === 16 ? '16ths' : '8ths'}`; fo.classList.remove('empty'); }
-  const ko = $('keyOut'); ko.textContent = `${NOTE[c.key.root]} ${c.key.mode}${curSong() && curSong().key ? ' (the song’s key)' : ''}`; ko.classList.remove('empty');
+  const chs = [...new Set(c.you.filter(n => n.hc).map(n => n.hc.name))]; const ko = $('keyOut'); ko.textContent = (chs.length ? `Chords ${chs.join(' ')} · ` : '') + `${NOTE[c.key.root]} ${c.key.mode}${curSong() && curSong().key ? ' (the song’s key)' : ''}`; ko.classList.remove('empty');
   if (curSong()) { const ul = $('songMoves'); ul.textContent = ''; const li = document.createElement('li'); li.textContent = c.songInfo || 'Too few notes to match against the song'; ul.appendChild(li); }
   const memList = (c.memory && c.memory.length ? c.memory : [S.memory > 0 ? 'Nothing from earlier this round' : 'Memory is off']).concat(c.sampled && curBank() ? [`Sampled ${c.sampled} note${c.sampled > 1 ? 's' : ''} into ${curBank().name}`] : []);
   $('skillRow').hidden = !(c.skills && c.skills.length);
@@ -2651,6 +2782,7 @@ function syncUI(){
   ($('ch-' + S.inCh) || $('ch-both')).checked = true;
   $('latency').value = Math.max(0, S.latency); $('latOut').textContent = S.latency < 0 ? 'auto' : S.latency + ' ms';
   $('meterLab').textContent = S.input === 'mic' ? 'Mic level' : 'Demo level';
+  if (typeof showLatency === 'function') showLatency();
 }
 const bindRange = (id, key) => $(id).addEventListener('input', e => { S[key] = +e.target.value; syncUI(); save(); applyVolumes(); });
 bindRange('sens', 'sens'); bindRange('latency', 'latency');

@@ -248,6 +248,42 @@ choose **My sound bank** as the Reply sound (or *Use as the reply sound* in the 
 Later idea: a foot pedal (for example a Bluetooth page-turner) to say "my turn" and
 "your turn" instead of fixed bar counts.
 
+## Hearing chords, and latency
+
+**Chords.** Strum a chord and it's heard as one: major, minor, 7th, minor 7th, major 7th, sus4, sus2,
+diminished, and power chords (no 3rd). "You played" shows it in brackets, like `[Am]`, and "Sounds
+like" lists the chords. A strum counts as one note in your rhythm, on its root. The chords then:
+
+- count toward the key (all their notes, the root most);
+- decide which notes are chord tones for the reply: *Land on chord tones* and the Pro and Master
+  suspensions use the chord you were playing at that point in your phrase (your chords are assumed
+  to carry on under the reply), not just the key's home chord.
+
+How: when a note start has no clear single pitch, or a note rings on, it measures how strong each of
+the 12 note names is a little after the strike (an FFT over that note only), and matches the shapes.
+Low partials count more and the bass note helps pick the root, so overtones don't add notes that
+aren't there (a 3rd's overtone reads as a major 7th). A note with a clear single pitch is only called a
+chord if its 3rd is strong, because one note's overtones give a 5th but rarely a 3rd. Tested on 17
+synthesised guitar voicings (all right) and 39 single notes (none mistaken for chords); not yet tried
+on a real guitar. It needs a strum that rings at least about a tenth of a second.
+
+**Latency.** Three things cut how much of your phrase it has to guess:
+
+- Pitch reading uses an FFT version of the same YIN maths (the same answers, about 4–5 times faster),
+  and each reading is remembered, so a warm-up pass about 0.6 s before your turn ends reads the notes
+  so far and the decision at the end only reads the newest.
+- It decides the reply as late as this device allows: from how long listening takes here and how late
+  the timers fire, between 35 and 150 ms before your turn ends (it was a fixed 70 ms).
+- The mic audio arrives in smaller pieces (256 samples, about 5 ms), and the mic is asked for its lowest
+  latency. Only audio that has actually arrived is read, so a late piece can't be heard as silence.
+
+Setup (under Mic delay) shows where the delay goes: the device's own output delay, the mic delay, and how
+close to the end of your turn it decides. It warns when the output delay is high (over 80 ms), which is
+usually Bluetooth.
+
+Still to come: a native audio engine for the installed apps (RFT-15: ASIO on Windows, AAudio on Android),
+and machine-learning pitch detection (RFT-12), which would add a model of several megabytes.
+
 ## How it works
 
 1. **Listening.** The mic signal is recorded on the audio clock. When your turn ends, the app finds
