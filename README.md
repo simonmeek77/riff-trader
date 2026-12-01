@@ -376,6 +376,24 @@ which holds its location, alias and password). `app/build.gradle.kts` reads it f
 it's missing, the release APK comes out unsigned. Every update must be signed with this same
 key, so keep both files backed up somewhere safe; never put them in Git.
 
+**Updates:** the Windows app checks GitHub for a newer release a few seconds after it opens,
+downloads it quietly, and shows **Update ready · Restart** at the top. Pressing it installs and
+reopens on the new version; during a jam it asks first. Settings, songs and sound banks stay. The
+Android app can't replace itself, so it only says when a newer version is out. The web version
+needs none of this.
+
+To release a version, bump it (`APP_VERSION` in `index.html`; `0.N.0` in `app/package.json`,
+`app/src-tauri/tauri.conf.json` and `app/src-tauri/Cargo.toml`), push, then from `app/`:
+
+```powershell
+powershell -File scripts\release.ps1
+```
+
+That builds the installer, signs the update, and publishes it with `latest.json` as a GitHub
+release (`gh`). Updates are signed with `%USERPROFILE%\.tauri\riff-trader-updater.key` (its public
+half is in `tauri.conf.json`). Keep it backed up with the Android key and never put it in Git:
+without it, installed copies can't be updated and everyone has to reinstall by hand.
+
 The app icon is drawn in `app/icon.svg`; `npx tauri icon icon.svg` makes every size from it.
 
 The Windows installer isn't code-signed yet, so Windows shows "Windows protected your PC" the

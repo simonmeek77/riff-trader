@@ -1,7 +1,7 @@
 {
   "name": "riff-trader-app",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Riff Trader as an installed app for Windows and Android (Tauri 2), built from the web app one folder up.",
   "scripts": {
     "build:web": "node scripts/build-web.mjs",

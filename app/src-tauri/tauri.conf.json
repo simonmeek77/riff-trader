@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Riff Trader",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "identifier": "app.rifftrader.jam",
   "build": {
     "frontendDist": "../dist",
@@ -22,11 +22,14 @@
     ],
     "security": {
       "csp": null
-    }
+    },
+    "withGlobalTauri": true
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "shortDescription": "A call-and-response jamming partner",
     "longDescription": "Play a phrase; Riff Trader plays something back. Keep trading.",
     "icon": [
@@ -37,10 +40,24 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "nsis": { "installMode": "currentUser" }
+      "nsis": {
+        "installMode": "currentUser"
+      }
     },
     "android": {
       "debugApplicationIdSuffix": ".debug"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc0RDhCMEYyMTdBMjNBM0EKUldRNk9xSVg4ckRZZENoY3dQN0dvNXZDVi9SYlZmT0ovTmRXZEhjdGdLR0xkRDV6VTN2SmlzR2wK",
+      "endpoints": [
+        "https://github.com/simonmeek77/riff-trader/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

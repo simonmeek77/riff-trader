@@ -32,6 +32,10 @@ body{font:15px/1.45 var(--body);padding-top:env(safe-area-inset-top,0px);padding
 h1{font:800 clamp(28px,6vw,40px)/1 var(--display);letter-spacing:-.02em;margin:0}
 h1 span{color:var(--you)} h1 em{font-style:normal;color:var(--me)}
 .sub{color:var(--muted);font-size:14px}
+.upd{margin-left:auto;font:600 12px var(--body);color:#1a1408;background:var(--you);border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
+.upd.note{background:none;color:var(--muted);border:1px solid var(--line);cursor:default}
+.upd.armed{background:var(--warn);color:#fff}
+.upd:not([hidden])+.ver{margin-left:0}
 .ver{margin-left:auto;font:500 11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .main{display:grid;gap:16px;min-width:0}
 
@@ -303,6 +307,7 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
   <header class="top">
     <h1><span>Riff</span> <em>Trader</em></h1>
     <span class="sub">Play a phrase. It plays something back. Keep trading.</span>
+    <button type="button" class="upd" id="updBtn" hidden></button>
     <span class="ver" id="ver"></span>
   </header>
 
@@ -2981,6 +2986,37 @@ document.querySelectorAll('input[name=starts]').forEach(el => el.addEventListene
 $('predictBtn').addEventListener('click', () => { S.predict = !S.predict; save(); syncUI(); });
 $('autoLatBtn').addEventListener('click', () => { S.autoLat = !S.autoLat; save(); syncUI(); });
 $('ver').textContent = 'v' + APP_VERSION;
+
+/* ---------- updates (the installed app) ----------
+   Windows: when it opens it asks GitHub for a newer signed release, downloads it quietly, then offers
+   "Update ready · Restart". Android can't replace itself, so it only says when a newer version is out.
+   The web version is always the latest, so it does nothing there. */
+async function checkUpdates(){
+  if (!document.querySelector('meta[name=riff-trader-shell]') || !navigator.onLine) return;
+  const T = window.__TAURI__, btn = $('updBtn');
+  try {
+    if (T && T.updater && T.process) {
+      const up = await T.updater.check();
+      if (!up) return;
+      await up.download();
+      const v = String(up.version).split('.')[1] || up.version;
+      btn.textContent = `Update ready (v${v}) · Restart`; btn.title = 'Restart Riff Trader on the new version'; btn.hidden = false;
+      let armed = null;
+      btn.onclick = async () => {
+        // mid-jam, the first press only asks
+        if (run && !armed) { btn.textContent = 'Stop the jam and restart?'; btn.classList.add('armed'); armed = setTimeout(() => { armed = null; btn.classList.remove('armed'); btn.textContent = `Update ready (v${v}) · Restart`; }, 4000); return; }
+        btn.disabled = true; btn.textContent = 'Restarting…';
+        try { await up.install(); await T.process.relaunch(); }
+        catch (e) { btn.disabled = false; btn.textContent = 'Update failed: try again'; say(`The update didn't install (${e}).`, true); }
+      };
+    } else if (/Android/i.test(navigator.userAgent)) {
+      const r = await fetch('https://simonmeek77.github.io/riff-trader/index.html', {cache: 'no-store'});
+      const m = (await r.text()).match(/const APP_VERSION = (\d+);/);
+      if (m && +m[1] > APP_VERSION) { btn.textContent = `v${m[1]} is out: install the new app`; btn.classList.add('note'); btn.hidden = false; }
+    }
+  } catch (e) { /* offline or GitHub unreachable: try again next time */ }
+}
+setTimeout(checkUpdates, 3000);
 makeKnob('kLead', 'lead', 'Lead: how often the reply starts an idea of its own', '#cfc8de', v => v < 3 ? 'Only answers' : v < 35 ? 'Now and then' : v < 70 ? 'Often' : 'Mostly leads');
 makeKnob('kClick', 'clickVol', 'Beat volume: click or drums', '#cfc8de', v => v + '%');
 makeKnob('kReply', 'replyVol', 'Reply volume', '#cfc8de', v => v + '%');
