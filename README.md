@@ -284,6 +284,25 @@ usually Bluetooth.
 Still to come: a native audio engine for the installed apps (RFT-15: ASIO on Windows, AAudio on Android),
 and machine-learning pitch detection (RFT-12), which would add a model of several megabytes.
 
+## Click in your headphones, reply to the PA
+
+Setup → **Click and drums go to** sends the beat somewhere the audience doesn't hear it:
+
+- **Together**: everything from one output, as before.
+- **Left only**: the click and drums on output 1 (left), and the reply and demo riffs on output 2 (right),
+  both in mono. Use it with a stereo interface or mixer where output 1 feeds your headphones or in-ears and
+  output 2 feeds the PA.
+- **Outputs 3–4**: on an interface with four or more outputs, the click and drums go to 3–4 (often the
+  headphone feed) and the reply to 1–2. On a two-channel output it says so and plays everything together.
+- **Headphones**: the click and drums go to a second output device (pick it below), and the reply stays on the
+  output device above. Each device has its own clock and delay, so it lines them up so they sound together,
+  and **Click timing** nudges the click if it still feels early or late. Very slow headphones (Bluetooth) get
+  a warning: they can't keep up. This needs output choice (Chrome, Edge and the Windows app), so the option
+  only shows there.
+
+The count-in latency check listens for the click, so with the click off the PA it does nothing (as with
+headphones before). Use Measure instead.
+
 ## How it works
 
 1. **Listening.** The mic signal is recorded on the audio clock. When your turn ends, the app finds

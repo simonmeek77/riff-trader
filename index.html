@@ -593,11 +593,25 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
         <label><input type="radio" name="inCh" value="1" id="ch-1"><span>Input 1</span></label>
         <label><input type="radio" name="inCh" value="2" id="ch-2"><span>Input 2</span></label>
       </div>
+      <p class="hint" id="devHint">On an audio interface, pick the input your guitar is plugged into. Choosing an input opens it, so the level meter shows it working.</p>
       <div id="outRow" class="ctl">
         <label for="outDev">Output device</label>
         <select id="outDev"><option value="">Default output</option></select>
       </div>
-      <p class="hint" id="devHint">On an audio interface, pick the input your guitar is plugged into. Choosing an input opens it, so the level meter shows it working.</p>
+      <span class="lab">Click and drums go to</span>
+      <div class="seg" role="radiogroup" aria-label="Click and drums go to">
+        <label><input type="radio" name="clickRoute" value="mix" id="cr-mix"><span>Together</span></label>
+        <label><input type="radio" name="clickRoute" value="split" id="cr-split"><span>Left only</span></label>
+        <label><input type="radio" name="clickRoute" value="out34" id="cr-out34"><span>Outputs 3–4</span></label>
+        <label id="crDevLab"><input type="radio" name="clickRoute" value="device" id="cr-device"><span>Headphones</span></label>
+      </div>
+      <div id="clickDevRow" class="ctl" hidden>
+        <label for="clickDev">Headphones (click device)</label>
+        <select id="clickDev"><option value="">Default output</option></select>
+        <label for="clickNudge">Click timing <output id="nudgeOut"></output></label>
+        <input type="range" id="clickNudge" min="-150" max="150" step="1">
+      </div>
+      <p class="hint" id="routeHint"></p>
     </div>
     <div class="ctl">
       <label for="sens">Note pickup sensitivity <output id="sensOut"></output></label>
@@ -633,14 +647,14 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const APP_VERSION = 14;
-const DEFAULTS = {skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const APP_VERSION = 15;
+const DEFAULTS = {clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
 if (S.beats) { const m = S.beats + '/4'; if (['2/4','3/4','4/4','5/4'].includes(m)) S.meter = m; delete S.beats; }   // older saved settings
 // settings that belong to this device, not to a session or song
-const DEVICE_KEYS = ['sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
+const DEVICE_KEYS = ['clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
 const JAM_KEYS = Object.keys(DEFAULTS).filter(k => !DEVICE_KEYS.includes(k));
 const pickSettings = () => Object.fromEntries(JAM_KEYS.map(k => [k, S[k]]));
 const LIB = {mode: 'free', sessionId: null, songId: null, sessions: [], songs: []};
@@ -693,6 +707,7 @@ async function ensureAudio(){
   A = {ctx, master, click, reply, demo, inputBus, replyIn, wahDry, wahWet, wahF, trem, tremLfo, tremDepth};
   applyVolumes();
   if (S.outDev) await applyOutput();
+  await applyRouting();
   try {
     const url = URL.createObjectURL(new Blob([WORKLET], {type:'application/javascript'}));
     await ctx.audioWorklet.addModule(url);
@@ -722,6 +737,7 @@ function impulse(ctx, secs){
 function applyVolumes(){
   if (!A) return;
   A.click.gain.value = Math.pow(S.clickVol / 100, 1.5) * 0.9;
+  if (CK) CK.out.gain.value = A.click.gain.value;
   A.reply.gain.value = Math.pow(S.replyVol / 100, 1.5) * 1.1;
   const w = S.wah / 100, d = S.trem / 100 * 0.45;
   A.wahDry.gain.value = 1 - w * 0.85; A.wahWet.gain.value = w * 2.6;
@@ -797,6 +813,85 @@ async function applyOutput(){
   try { await A.ctx.setSinkId(S.outDev && [...$('outDev').options].some(o => o.value === S.outDev && !o.dataset.missing) ? S.outDev : ''); }
   catch (e) { say(`Couldn't switch the output (${e.name}). Using the default.`, true); }
 }
+/* ---------- where the click goes ----------
+   mix: with the reply. split: click and drums on the left output (1), the reply and demo on the right (2), both mono:
+   for a mixer or interface where output 1 feeds your headphones or in-ears and output 2 the PA.
+   out34: click on outputs 3–4 of an interface with 4+ outputs, the rest on 1–2.
+   device: the click on another device (headphones), made in its own audio context and timed to sound with the main output. */
+let CK = null;   // {ctx, out, id, off}
+const canSink = () => typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
+async function applyRouting(){
+  if (!A) return;
+  const ctx = A.ctx, dest = ctx.destination, mode = S.clickRoute || 'mix';
+  const four = dest.maxChannelCount >= 4, use34 = mode === 'out34' && four;
+  try { A.master.disconnect(); } catch (e) {}
+  try { A.click.disconnect(); } catch (e) {}
+  if (A.merge) { try { A.merge.disconnect(); } catch (e) {} A.merge = null; }
+  try { dest.channelCount = use34 ? 4 : Math.min(2, dest.maxChannelCount || 2); dest.channelInterpretation = use34 ? 'discrete' : 'speakers'; } catch (e) {}
+  if (mode === 'split' || use34) {
+    const m = ctx.createChannelMerger(use34 ? 4 : 2);
+    const mono = src => { const g = ctx.createGain(); g.channelCount = 1; g.channelCountMode = 'explicit'; g.channelInterpretation = 'speakers'; src.connect(g); return g; };
+    if (use34) {
+      // through a stereo gain first, so a mono sound reaches both sides of its pair
+      const st = src => { const g = ctx.createGain(); g.channelCount = 2; g.channelCountMode = 'explicit'; g.channelInterpretation = 'speakers'; src.connect(g); return g; };
+      const s1 = ctx.createChannelSplitter(2), s2 = ctx.createChannelSplitter(2);
+      st(A.master).connect(s1); st(A.click).connect(s2);
+      s1.connect(m, 0, 0); s1.connect(m, 1, 1); s2.connect(m, 0, 2); s2.connect(m, 1, 3);
+    } else { mono(A.click).connect(m, 0, 0); mono(A.master).connect(m, 0, 1); }
+    m.connect(dest); A.merge = m;
+  } else { A.click.connect(A.master); A.master.connect(dest); }
+  if (mode === 'device') await openClickDev(); else closeClickDev();
+  showRoute();
+}
+async function openClickDev(){
+  const ok = S.clickDev && [...$('clickDev').options].some(o => o.value === S.clickDev && !o.dataset.missing);
+  const id = ok ? S.clickDev : '';
+  if (CK && CK.id === id) { if (CK.ctx.state !== 'running') { try { await CK.ctx.resume(); } catch (e) {} } return; }
+  closeClickDev();
+  if (!canSink()) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'});
+  if (id) { try { await ctx.setSinkId(id); } catch (e) { say(`Couldn't open the headphones (${e.name}). The click is on the default output.`, true); } }
+  const out = ctx.createGain(); out.connect(ctx.destination);
+  CK = {ctx, out, id, off: null};
+  applyVolumes();
+  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+}
+function closeClickDev(){ if (CK) { try { CK.ctx.close(); } catch (e) {} CK = null; } }
+// when, on the click's clock, a sound sounds at the same moment as main-clock time t (each device's own output delay included)
+function clickTime(t){
+  const a = A.ctx, b = CK.ctx;
+  const ta = a.getOutputTimestamp && a.getOutputTimestamp(), tb = b.getOutputTimestamp && b.getOutputTimestamp();
+  let off;
+  if (ta && tb && ta.performanceTime > 0 && tb.performanceTime > 0)
+    off = (tb.contextTime - tb.performanceTime / 1000) - (ta.contextTime - ta.performanceTime / 1000);
+  else off = (b.currentTime + (b.outputLatency || b.baseLatency || 0)) - (a.currentTime + (a.outputLatency || a.baseLatency || 0));
+  // the first moments after it opens read wrong; after that, smoothed (the clocks barely drift), but a real jump is taken at once
+  if (b.currentTime >= 0.3) CK.off = CK.off == null || Math.abs(off - CK.off) > 0.02 ? off : CK.off * 0.9 + off * 0.1;
+  return t + (b.currentTime >= 0.3 && CK.off != null ? CK.off : off) - (S.clickNudge || 0) / 1000;
+}
+// the click and the drums: the context they're made in, where they go, and when
+function clickBus(){
+  if (S.clickRoute === 'device' && CK) {
+    if (CK.ctx.state !== 'running') CK.ctx.resume();
+    return {ctx: CK.ctx, out: CK.out, at: t => Math.max(clickTime(t), CK.ctx.currentTime)};
+  }
+  return {ctx: A.ctx, out: A.click, at: t => t};
+}
+function showRoute(){
+  const mode = S.clickRoute || 'mix', four = A ? A.ctx.destination.maxChannelCount >= 4 : null;
+  $('crDevLab').hidden = !canSink();
+  $('clickDevRow').hidden = mode !== 'device';
+  $('nudgeOut').textContent = (S.clickNudge > 0 ? '+' : '') + (S.clickNudge || 0) + ' ms';
+  const lat = CK && A ? Math.round(((CK.ctx.outputLatency || CK.ctx.baseLatency || 0) - (A.ctx.outputLatency || A.ctx.baseLatency || 0)) * 1000) : 0;
+  $('routeHint').textContent = {
+    mix: 'The click, the drums and the reply all come out of the same output.',
+    split: 'Click and drums on the left (output 1) for your headphones or in-ears; the reply and demo riffs on the right (output 2) for the PA. Both in mono.',
+    out34: four === false ? `This output has ${A.ctx.destination.maxChannelCount} channels, so there are no outputs 3–4: everything plays together until you choose an interface with four or more outputs.`
+      : 'Click and drums on outputs 3–4 (your headphone feed); the reply and demo riffs on outputs 1–2 for the PA.',
+    device: 'Click and drums in the headphones, the reply on the output device above. It times the two to sound together' +
+      (lat > 150 ? `; these headphones are about ${lat} ms slower, which is too slow to keep up (Bluetooth?): use wired ones.` : '. If the click feels early or late against the reply, nudge it.')
+  }[mode];
+}
 // fill the device lists; a saved device that isn't plugged in stays listed (it's used again when it's back)
 async function listDevices(){
   const canOut = typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
@@ -819,7 +914,7 @@ async function listDevices(){
     sel.value = v || '';
   };
   fill($('inDev'), 'audioinput', 'inDev', 'inDevLabel', 'Default input', 'Input');
-  if (canOut) fill($('outDev'), 'audiooutput', 'outDev', 'outDevLabel', 'Default output', 'Output');
+  if (canOut) { fill($('outDev'), 'audiooutput', 'outDev', 'outDevLabel', 'Default output', 'Output'); fill($('clickDev'), 'audiooutput', 'clickDev', 'clickDevLabel', 'Default output', 'Output'); }
 }
 
 /* ---------- sounds ---------- */
@@ -860,42 +955,42 @@ function track(node){
 }
 
 function playClick(t, accent, kind){
-  const ctx = A.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+  const K = clickBus(), ctx = K.ctx, o = ctx.createOscillator(), g = ctx.createGain(); t = K.at(t);
   o.type = 'triangle';
   o.frequency.value = kind === 'count' ? (accent ? 2093 : 1568) : kind === 'sub' ? 880 : (accent ? 1760 : 1175);
   const v = kind === 'sub' ? 0.12 : accent ? 0.55 : 0.32;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.001);
   g.gain.exponentialRampToValueAtTime(0.0005, t + 0.045);
-  o.connect(g).connect(A.click); o.start(t); o.stop(t + 0.06); track(o);
+  o.connect(g).connect(K.out); o.start(t); o.stop(t + 0.06); track(o);
 }
 
 /* ---------- drum kit: 808-style, made from oscillators and noise ---------- */
-let NOISE = null;
-function noiseBuf(){ if (NOISE) return NOISE; const ctx = A.ctx, b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; return (NOISE = b); }
-function noiseHit(t, dur, vel, type, freq, q){
-  const ctx = A.ctx, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  n.buffer = noiseBuf(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+const NOISE = new WeakMap();   // one per audio context
+function noiseBuf(ctx){ if (NOISE.has(ctx)) return NOISE.get(ctx); const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; NOISE.set(ctx, b); return b; }
+function noiseHit(K, t, dur, vel, type, freq, q){
+  const ctx = K.ctx, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  n.buffer = noiseBuf(ctx); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
   g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  n.connect(f).connect(g).connect(A.click); n.start(t, rnd() * 0.5); n.stop(t + dur + 0.02); track(n);
+  n.connect(f).connect(g).connect(K.out); n.start(t, rnd() * 0.5); n.stop(t + dur + 0.02); track(n);
 }
 const DRUMVIS = [];
 function drum(kind, t, vel = 1){
-  const ctx = A.ctx;
   DRUMVIS.push({t, k: kind === 'kick' ? 'kick' : (kind === 'snare' || kind === 'clap') ? 'snare' : 'hat'});
+  const K = clickBus(), ctx = K.ctx; t = K.at(t);
   if (kind === 'kick') {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1.1 * vel, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-    o.connect(g).connect(A.click); o.start(t); o.stop(t + 0.6); track(o);
+    o.connect(g).connect(K.out); o.start(t); o.stop(t + 0.6); track(o);
   } else if (kind === 'snare') {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(150, t + 0.08);
-    g.gain.setValueAtTime(0.5 * vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g).connect(A.click); o.start(t); o.stop(t + 0.15); track(o);
-    noiseHit(t, 0.17, 0.55 * vel, 'highpass', 1500);
+    g.gain.setValueAtTime(0.5 * vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g).connect(K.out); o.start(t); o.stop(t + 0.15); track(o);
+    noiseHit(K, t, 0.17, 0.55 * vel, 'highpass', 1500);
   } else if (kind === 'clap') {
-    [0, 0.011, 0.023].forEach((d, i) => noiseHit(t + d, i === 2 ? 0.16 : 0.03, 0.5 * vel, 'bandpass', 1150, 1.4));
-  } else if (kind === 'hat') noiseHit(t, 0.045, 0.32 * vel, 'highpass', 7500);
-  else if (kind === 'ohat') noiseHit(t, 0.3, 0.28 * vel, 'highpass', 7000);
-  else if (kind === 'ride') { noiseHit(t, 0.4, 0.16 * vel, 'highpass', 5200); noiseHit(t, 0.12, 0.12 * vel, 'bandpass', 3200, 3); }
+    [0, 0.011, 0.023].forEach((d, i) => noiseHit(K, t + d, i === 2 ? 0.16 : 0.03, 0.5 * vel, 'bandpass', 1150, 1.4));
+  } else if (kind === 'hat') noiseHit(K, t, 0.045, 0.32 * vel, 'highpass', 7500);
+  else if (kind === 'ohat') noiseHit(K, t, 0.3, 0.28 * vel, 'highpass', 7000);
+  else if (kind === 'ride') { noiseHit(K, t, 0.4, 0.16 * vel, 'highpass', 5200); noiseHit(K, t, 0.12, 0.12 * vel, 'bandpass', 3200, 3); }
 }
 // one bar of drums: by time signature and style; a short snare fill leads into your turn
 function drumHits(r, fill){
@@ -2780,6 +2875,7 @@ function syncUI(){
   if (typeof syncBankEd === 'function' && $('bkPatch').children.length) syncBankEd();
   if (typeof musNote === 'function' && $('kMusVal').textContent) musNote();
   ($('ch-' + S.inCh) || $('ch-both')).checked = true;
+  ($('cr-' + S.clickRoute) || $('cr-mix')).checked = true; $('clickNudge').value = S.clickNudge || 0; showRoute();
   $('latency').value = Math.max(0, S.latency); $('latOut').textContent = S.latency < 0 ? 'auto' : S.latency + ' ms';
   $('meterLab').textContent = S.input === 'mic' ? 'Mic level' : 'Demo level';
   if (typeof showLatency === 'function') showLatency();
@@ -2963,13 +3059,23 @@ document.querySelectorAll('input[name=inCh]').forEach(el => el.addEventListener(
 $('outDev').addEventListener('change', async e => {
   const o = e.target.selectedOptions[0];
   S.outDev = e.target.value; S.outDevLabel = S.outDev && o ? o.textContent : ''; save();
-  if (A) await applyOutput();
+  if (A) { await applyOutput(); await applyRouting(); }
 });
+document.querySelectorAll('input[name=clickRoute]').forEach(el => el.addEventListener('change', async e => {
+  S.clickRoute = e.target.value; save();
+  if (A) await applyRouting(); else showRoute();
+}));
+$('clickDev').addEventListener('change', async e => {
+  const o = e.target.selectedOptions[0];
+  S.clickDev = e.target.value; S.clickDevLabel = S.clickDev && o ? o.textContent : ''; save();
+  if (A) await applyRouting();
+});
+$('clickNudge').addEventListener('input', e => { S.clickNudge = +e.target.value; save(); showRoute(); });
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', async () => {
   await listDevices();
   // the chosen input just came back: open it again
   if (micSrc && S.inDev && micStream.getAudioTracks()[0].getSettings().deviceId !== S.inDev && [...$('inDev').options].some(o => o.value === S.inDev && !o.dataset.missing)) { closeMic(); await enableMic(); }
-  if (A) applyOutput();
+  if (A) { await applyOutput(); await applyRouting(); }
 });
 listDevices();
 document.querySelectorAll('input[name=input]').forEach(el => el.addEventListener('change', async e => {
