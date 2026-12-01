@@ -66,14 +66,162 @@ the change waits for your next turn and gives you a bar of count-in at the new s
 - **You're playing** (Setup): Guitar, Bass, Keys (single notes), Voice or horn, Anything.
   It sets the pitch range it listens for and keeps the reply in your instrument's range.
   Bass listening is a first version: some short low notes can be missed.
-- **Reply plays** (rack): *Single notes* or *Chords*. Chords go on the longer and
-  on-the-beat notes, voiced by style: stacked 4ths for Jazz, thirds for Blues, triads
-  otherwise; under the melody, or over it when it's low.
+- **Input device, Input channel, Output device** (Setup): pick the mic or audio interface
+  (a USB mic, a Focusrite Scarlett…), and on an interface *Input 1* or *Input 2* on its own,
+  at full level (*Both* mixes them, at half level each). Choosing an input opens it, so
+  the level meter by Start shows it working. Output sends the reply and the click to the
+  chosen speakers or headphones; it's hidden where the system can't choose (some Android
+  versions). The choices belong to this device, not to a session or song. A saved device
+  that isn't plugged in stays listed and the default is used until it's back; it's found
+  again by name if its id changes.
+- **Reply plays** (rack): *Mono*, *Poly*, *Chords* or *Mix*. Mono is single notes.
+  Poly plays two notes at once on most notes (double stops: 3rds and 6ths, 4ths for
+  Jazz, thirds for Blues, 4ths and 5ths for Funk). Chords go on the longer and
+  on-the-beat notes, voiced by style: stacked 4ths for Jazz, triads otherwise. Mix
+  changes texture a beat at a time: single-note runs, double stops, and chords on the
+  strong notes. Harmony sits under the melody, or over it when it's low.
+- **Talk over** (rack, off by default): the app also listens during its own reply. However
+  much of it you play over, it plays over your next turn about as much: a quieter run from
+  its last phrase, coming in on a beat. The "Ideas" row says how much each way. Its own
+  talk-over notes are left out of what it hears from you, and notes that line up with its
+  reply are left out of what you played over it, but it works best with headphones. Mic
+  only (not Demo riffs).
 - **Expression** knobs (rack), on the reply only:
   - **Bend:** slides up into some notes, bends some long notes up to the next scale note,
     and adds vibrato on long notes. More Bend, more of them.
   - **Wah:** a wah that opens over each note.
   - **Tremolo:** volume pulsing in time, one pulse per 8th note.
+
+## Skills
+
+**Add skills** (rack, by Talk over) opens a panel of habits from improvisation teaching.
+Each makes the reply more considered, and you can switch on as many as you like. They run
+after the reply is composed, so they work with every style and knob setting. The *Skills*
+row under the stage says what each one did. They're saved with a session.
+
+- **Question and answer:** if your phrase ends away from the root (a question), the reply
+  comes home to the root on a beat. If you ended on the root, it ends open (the 2nd, 5th or
+  6th): a question back to you.
+- **Pick up your last idea:** opens with the rhythm and shape of your last two or three
+  notes, moved a step or a third, then carries on, as players do when trading fours.
+- **Land on chord tones:** notes on the beats move to the nearest root, 3rd or 5th of the
+  key; the notes between stay free. Deliberate colour notes (blue notes, outside notes)
+  are left alone.
+- **Approach notes:** up to two strong notes with room before them get a half step from
+  below, or an enclosure (scale step above, half step below, land).
+- **Leave space:** if you played more than about one and a half notes a beat, it keeps
+  about two thirds of its notes (the ones on the beats, the long ones, and the last one)
+  and starts after an 8th rest. If you played very little, it fills a gap or two.
+- **Shape the line:** folds leaps bigger than a 6th back by an octave, follows a big leap
+  with a step the other way, and if the high point is at the very start or end, puts one
+  about two thirds through.
+- **Build and release:** a four-round arc: low and quiet, a little more, higher, then the
+  peak (busier, an octave up if it was low, louder), then back to the start.
+
+The Blues IV line (the second line of the AAB form) is a deliberate repeat, so skills
+leave it alone.
+
+Where the ideas come from: motivic development and antecedent/consequent phrasing;
+targeting chord tones on the strong beats, approach notes and enclosures (bebop teaching);
+using rests as part of the phrase; melodic contour and "gap-fill" after a leap; and how
+improvising systems trade fours, such as GenJam, which works from the player's last four
+bars rather than parroting them back.
+
+## The reply chain: Musicianship → Zappa → Kraftwerk
+
+The Musicianship section of the rack is drawn as three pedals wired in a row, from *In* to
+*Out*, because that's the order the reply goes through them: **1 Musicianship** (the Theory
+knob and Add skills) decides how much it knows, **2 Zappa** (a stomp switch) breaks the rules
+it knows, and **3 Kraftwerk** (the Machine knob) puts the result on the sequencer. A pedal's
+light is on when it's changing the reply; Zappa and Kraftwerk dim when bypassed (Zappa off,
+Kraftwerk at 0). The line under the pedals says what the chain is doing. Turn all three and the
+stages build on each other: a Zappa quintuplet, snapped back onto the grid by Kraftwerk and
+looped as an 8-step pattern, is something none of them makes alone.
+
+## Musicianship and Zappa mode
+
+The **Theory** knob (rack, Musicianship) sets how trained the reply is and how much theory
+informs it. It works like the path from playing by ear to mastery: a self-taught player works
+from shapes they know, a schooled one from the scale and chord tones, and a master has more
+to draw on and uses it more freely.
+
+- **By ear** (0–19): it keeps to the notes it heard you play. Each skill you've switched on
+  fires only a quarter to a half of the time.
+- **Self-taught** (20–44): it stays mostly in the pentatonic box. Skills fire more often than not.
+- **Schooled** (45–69, the default 50): the full scale, and the skills you've switched on every time.
+  This is how it behaved before the knob existed.
+- **Pro** (70–89) and **Master** (90–100): on top of your skills, theory of its own, more often
+  the higher it goes (at most two a reply): *voice leading* (the reply starts a step from your
+  last note, in the octave nearest you), a *suspension* (a long note on the beat held a step
+  above and resolved down), and *ending on the 3rd* (only when Question and answer is off,
+  because that skill wants the root).
+
+**Zappa mode** (the second pedal's stomp switch) turns the skills on their head: learn the rules, then break them
+on purpose. Each reply it takes one or two of your skills (all of them if none are on) and
+does the opposite:
+
+- Question and answer → answers a question with a tritone, or stops mid-sentence when you came home.
+- Pick up your last idea → your last notes upside down, squeezed into one beat.
+- Land on chord tones → tensions on the beats instead (#4, 7th, 9th).
+- Approach notes → comes at the beat notes from a tritone away.
+- Leave space → three long notes when you're busy; a beat of six notes when you leave space.
+- Shape the line → every other note an octave away: wide and angular.
+- Build and release → no arc, just sudden changes of subject (an octave up, or low and quiet).
+
+Most replies also get one of: a **quintuplet** (five in the space of a beat) or **septuplet**
+(seven across two beats); **xenochrony**, after Zappa's studio technique of laying a solo from
+one recording over another, here one of your phrases from a few rounds back laid in at 3
+against 2 or 2 against 3; or the **Lydian #4** (in minor keys, the Dorian raised 6th).
+
+The Theory knob decides how masterful it is. From Schooled up it sometimes breaks every rule
+and then lands exactly home on the beat, more often the higher it's set. Below Self-taught
+it's just wrong notes, which shows why the theory matters. Tuplet notes keep their exact
+off-grid timing.
+
+## Kraftwerk
+
+The **Kraftwerk** pedal's Machine knob (rack, the third pedal, off by default) brings the sequenced computer back
+into the mix. It's the very last stage, after the style, skills, Zappa mode, chords and
+expression, and it reshapes the phrasing toward the step sequencers and early electronic
+instruments of the 1970s: Kraftwerk worked with custom sequencers that quantised pitch, with
+synths like the Minimoog, and later with a Texas Instruments talking language translator, and
+built their music on repetition and machine regularity. The higher it's set, the more of
+this it does:
+
+- **Tight** (from 1): velocities evened out toward one machine level.
+- From about 25: **tuplets** (from Zappa mode) **quantised back onto the 16th grid**, and bends
+  and vibrato dropped, more often the higher it goes.
+- From about 35: every note **gated** to an 8th (to a 16th from 70), like a sequencer's gate.
+- From about 40: more and more often, a **short pattern looped** as an 8-step sequence (sometimes
+  16 steps from 75), taken from the busiest stretch of the reply; with four or more passes it
+  often moves **up a fourth on one pass**, as a sequencer's transpose would.
+- From 50: played **dead straight on the clock**, even when the beat and the Swing knob swing.
+- From 70: only **four pitches**, like a sequencer with a handful of knobs.
+- From 85: often an **octave bounce** filling the empty 8ths.
+
+The Skills row lists what it did, each starting "Kraftwerk:".
+
+## Sound banks (a sampler from your own playing)
+
+The reply can play with notes of your own instrument. **Setup → Sound banks** opens the panel;
+choose **My sound bank** as the Reply sound (or *Use as the reply sound* in the panel).
+
+- **Record notes:** play single notes, one at a time, letting each ring (up to 40 seconds).
+  It finds each note and its pitch, cuts it out, and keeps the cleanest take of each pitch,
+  replacing a weaker one. Clipped or very quiet notes are skipped.
+- **Collect from my turns:** while you jam with the mic, it does the same with what you play on
+  your turns. The Ideas row says how many notes it sampled.
+- The notes show as chips: tap one to hear it, × to remove it. A bank holds up to 40; past that it
+  thins out where notes are packed closest. A reply note with no sample of its own uses the
+  nearest one, repitched.
+- **Patch** (per bank), like a small modular synth: Attack, Release, Sample start, Filter (low-pass)
+  and Resonance, Filter envelope, an LFO (rate, depth, routed to pitch, filter or volume), Drive,
+  Sub octave, Detune (two copies spread apart), Octave, Reverse, and Sustain (loops the middle of
+  the sample for long notes). Bend and vibrato from the Expression knobs work on it too.
+- Banks are kept on this device (in the browser's or app's own storage, not in a session file).
+  **Export** saves one as a `.json` file (16-bit audio inside), **Import** loads one back, on this
+  or another device. New, rename (type in the name box), and Delete (tap twice).
+- With no bank, or an empty one, the reply plays the plucked string.
 
 ## Playing live: timing, leading and the play view
 
