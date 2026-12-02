@@ -284,6 +284,21 @@ usually Bluetooth.
 Still to come: a native audio engine for the installed apps (RFT-15: ASIO on Windows, AAudio on Android),
 and machine-learning pitch detection (RFT-12), which would add a model of several megabytes.
 
+## When the mic shows nothing
+
+Setup shows a small level for Input 1 and Input 2 under the channel buttons, whatever is chosen, and
+the app sorts out the usual reasons the meter stays still:
+
+- **The channel is remembered per input device**, so Input 2 on the Focusrite doesn't follow you to a
+  laptop's own mic (a device it hasn't seen starts on Both).
+- **Input 2 on a one-channel mic** has nothing on it: it switches to Both and says so.
+- **Laptop mic arrays** sometimes send two channels that cancel each other out when mixed: it hears
+  that and listens to Input 1 only.
+- **Sound on the other input only**: it says which input to choose.
+- **Pure silence** usually means Windows is blocking the mic (Settings → Privacy & security →
+  Microphone, including access for desktop apps) or it's muted; **very quiet** means the level in
+  Windows Sound settings is down.
+
 ## Click in your headphones, reply to the PA
 
 Setup → **Click and drums go to** sends the beat somewhere the audience doesn't hear it:
