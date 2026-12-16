@@ -623,6 +623,11 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
       <p class="hint" id="routeHint"></p>
     </div>
     <div class="ctl">
+      <label for="hearing">Hearing</label>
+      <select id="hearing"></select>
+      <p class="hint" id="hearHint"></p>
+    </div>
+    <div class="ctl">
       <label for="sens">Note pickup sensitivity <output id="sensOut"></output></label>
       <input type="range" id="sens" min="1" max="10" step="1">
     </div>
@@ -657,13 +662,13 @@ const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
 const APP_VERSION = 16;
-const DEFAULTS = {inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
 if (S.beats) { const m = S.beats + '/4'; if (['2/4','3/4','4/4','5/4'].includes(m)) S.meter = m; delete S.beats; }   // older saved settings
 // settings that belong to this device, not to a session or song
-const DEVICE_KEYS = ['inChBy', 'clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
+const DEVICE_KEYS = ['hearing', 'inChBy', 'clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
 const JAM_KEYS = Object.keys(DEFAULTS).filter(k => !DEVICE_KEYS.includes(k));
 const pickSettings = () => Object.fromEntries(JAM_KEYS.map(k => [k, S[k]]));
 const LIB = {mode: 'free', sessionId: null, songId: null, sessions: [], songs: []};
@@ -1210,7 +1215,7 @@ function harvest(x, evs, sr, b = curBank()){
   notes.forEach((e, k) => {
     const s = Math.round(e.t * sr), nx = k + 1 < notes.length ? Math.round(notes[k + 1].t * sr) : x.length;
     const end = Math.min(x.length, nx, s + Math.round(Math.min(2.5, e.dur + 0.4) * sr));
-    if (end - s < 0.15 * sr || e.midi < INSTr.lo - 12 || e.midi > INSTr.hi + 12) return;
+    if (e.legato || end - s < 0.15 * sr || e.midi < INSTr.lo - 12 || e.midi > INSTr.hi + 12) return;   // a hammer-on has no attack of its own
     const pcm = x.slice(s, end); let pk = 0; for (let i = 0; i < pcm.length; i++) pk = Math.max(pk, Math.abs(pcm[i]));
     if (pk < 0.01 || pk > 0.999) return;   // too quiet, or clipped
     const fi = Math.min(pcm.length, Math.round(0.002 * sr)), fo = Math.min(pcm.length, Math.round(0.03 * sr));
@@ -1371,7 +1376,22 @@ const CHORD_SHAPES = [
   {q: '', name: 'major', iv: [0, 4, 7]}, {q: 'm', name: 'minor', iv: [0, 3, 7]}, {q: '7', name: '7th', iv: [0, 4, 7, 10]},
   {q: 'm7', name: 'minor 7th', iv: [0, 3, 7, 10]}, {q: 'maj7', name: 'major 7th', iv: [0, 4, 7, 11]}, {q: 'sus4', name: 'sus4', iv: [0, 5, 7]},
   {q: 'sus2', name: 'sus2', iv: [0, 2, 7]}, {q: 'dim', name: 'diminished', iv: [0, 3, 6]}, {q: '5', name: 'power chord', iv: [0, 7]},
+  // the Sharper hearing (v17) also knows these
+  {q: '6', name: '6th', iv: [0, 4, 7, 9], more: true}, {q: 'm6', name: 'minor 6th', iv: [0, 3, 7, 9], more: true},
+  {q: 'm7♭5', name: 'half-diminished', iv: [0, 3, 6, 10], more: true}, {q: 'aug', name: 'augmented', iv: [0, 4, 8], more: true},
+  {q: 'add9', name: 'add 9', iv: [0, 4, 7, 2], more: true}, {q: '7sus4', name: '7sus4', iv: [0, 5, 7, 10], more: true},
 ];
+/* ---------- hearing models ----------
+   Chosen in Setup (it belongs to the device), so a better model can be rolled back:
+   sharp  = v17: as v16, plus notes with no new pick attack (hammer-ons, pull-offs, slides) and more chord shapes
+   chords = v14–v16: single notes and strummed chords
+   single = v13: single notes only (no chord hearing) */
+const HEARING = {
+  sharp:  {name: 'Sharper (v17)', chords: true, more: true, legato: true},
+  chords: {name: 'Chords (v14–v16)', chords: true},
+  single: {name: 'Single notes (v13)', chords: false},
+};
+const HEAR = () => HEARING[S.hearing] || HEARING.sharp;
 // the 12 note-name strengths over one note's stretch, and the bass (lowest strong note). Low partials count more,
 // because higher overtones add note names that aren't in the chord (the 3rd's overtones read as a major 7th).
 function chroma(x, at, sr, len = Infinity){
@@ -1383,8 +1403,17 @@ function chroma(x, at, sr, len = Infinity){
   const ch = new Float64Array(12), lo = Math.ceil(75 * N / sr), hi = Math.floor(1500 * N / sr), mags = new Float64Array(hi + 2);
   let tot = 0, lowMax = 0;
   for (let k = lo; k <= hi; k++) { mags[k] = Math.hypot(re[k], im[k]); if (k * sr / N < 400) lowMax = Math.max(lowMax, mags[k]); }
+  // Sharper hearing: a partial that sits on the 3rd, 5th, 6th or 7th harmonic of a strong lower one is mostly that
+  // note's overtone (a 5th, a major 3rd or a 7th that isn't being played), so it counts for much less
+  const supp = new Float64Array(hi + 2).fill(1);
+  if (HEAR().more) {
+    let top = 0; for (let k = lo; k <= hi; k++) top = Math.max(top, mags[k]);
+    const peaks = []; for (let k = lo + 1; k < hi; k++) if (mags[k] > top * 0.04 && mags[k] >= mags[k - 1] && mags[k] > mags[k + 1]) peaks.push(k);
+    peaks.forEach(j => { if (peaks.some(i => i < j && mags[i] >= mags[j] * 0.25 && [3, 5, 6, 7].some(h => Math.abs(j / i - h) < h * 0.015)))
+      for (let k = Math.max(lo, j - 2); k <= Math.min(hi, j + 2); k++) supp[k] = 0.3; });
+  }
   for (let k = lo; k <= hi; k++) {
-    const mag = mags[k]; if (!mag) continue;
+    const mag = mags[k] * supp[k]; if (!mag) continue;
     const f = k * sr / N, midi = 69 + 12 * Math.log2(f / 440), pc = ((Math.round(midi) % 12) + 12) % 12;
     const w = Math.sqrt(mag) * (1 - Math.abs(midi - Math.round(midi))) / (1 + f / 350);
     ch[pc] += w; tot += w;
@@ -1399,10 +1428,11 @@ function matchChord(cr){
   const ch = cr.ch, strong = ch.map((v, i) => v >= 0.45 ? i : -1).filter(i => i >= 0);
   if (strong.length < 2) return null;
   const norm = Math.hypot(...ch); let best = null;
-  for (let r = 0; r < 12; r++) for (const sh of CHORD_SHAPES) {
+  const shapes = CHORD_SHAPES.filter(sh => !sh.more || HEAR().more);
+  for (let r = 0; r < 12; r++) for (const sh of shapes) {
     const at = iv => ch[(r + iv) % 12];
     if (at(0) < 0.4) continue;                                            // the root must be there
-    if (sh.iv.length === 4 && at(sh.iv[3]) < (sh.q === 'maj7' ? 0.75 : 0.5)) continue;   // a 7th only when it's clearly played (a major 7th is also the 3rd's overtone)
+    if (sh.iv.length === 4 && at(sh.iv[3]) < (sh.q === 'maj7' || sh.q === 'add9' ? 0.75 : 0.5)) continue;   // a 7th only when it's clearly played (a major 7th is also the 3rd's overtone, a 9th the 5th's)
     if (sh.q === '5' && (at(3) > 0.35 || at(4) > 0.35)) continue;         // a power chord has no 3rd
     const t = new Array(12).fill(0); sh.iv.forEach((iv, i) => { t[(r + iv) % 12] = i === 0 ? 1 : 0.85; });
     let dot = 0; for (let i = 0; i < 12; i++) dot += ch[i] * t[i];
@@ -1453,7 +1483,7 @@ function detect(x, sr, sens, wantPitch = true, abs = null){
       if (best) o.midi = +best[0];
       // no clear single pitch, or a long note: is it a chord? (some open voicings are so in tune they read as one low note)
       const durS = (endI - i) * hop / sr;
-      if ((clear < 2 && durS > 0.12) || (o.midi != null && durS > 0.2)) {
+      if (HEAR().chords && ((clear < 2 && durS > 0.12) || (o.midi != null && durS > 0.2))) {
         const at = start + Math.round(0.04 * sr), nextS = k + 1 < ev.length ? ev[k + 1].i * hop + win - hop : x.length;
         const cr = chroma(x, at, sr, nextS - at), ch = matchChord(cr);
         let ok = !!ch;
@@ -1467,8 +1497,29 @@ function detect(x, sr, sens, wantPitch = true, abs = null){
       }
     }
     out.push(o);
+    if (wantPitch && o.midi != null && !o.chord && HEAR().legato) splitLegato(x, sr, abs, o, k + 1 < ev.length ? ev[k + 1].i * hop + win - hop : x.length, out);
   }
   return out;
+}
+// hammer-ons, pull-offs and slides change the note with no new pick attack: follow the pitch through the note and
+// start a new one where a different pitch holds for 60 ms (a bend on its way, vibrato, or an octave slip don't count)
+function splitLegato(x, sr, abs, o, end, out){
+  const step = Math.round(0.02 * sr), inst = INST();
+  let cur = o.midi, run = null, last = o;
+  for (let s = Math.round((o.t + 0.11) * sr); s + step < end; s += step) {
+    const p = yin(x, s, sr, abs);
+    if (!p || p.clarity < 0.8 || p.f < inst.fLo * 0.9 || p.f > inst.fHi * 1.1) { run = null; continue; }
+    const mf = 69 + 12 * Math.log2(p.f / 440), m = Math.round(mf);
+    if (Math.abs(mf - m) > 0.3 || m === cur || Math.abs(m - cur) === 12) { run = null; continue; }
+    if (!run || run.m !== m) run = {m, s, n: 1}; else run.n++;
+    if (run.n >= 3) {
+      const t = run.s / sr;
+      const tail = last.t + last.dur;
+      last.dur = Math.max(0.03, t - last.t);
+      last = {t, dur: Math.max(0.03, Math.max(tail, t + 0.06) - t), vel: Math.max(0.1, last.vel * 0.8), midi: m, legato: true};
+      out.push(last); cur = m; run = null;
+    }
+  }
 }
 
 /* ---------- styles ----------
@@ -2928,6 +2979,7 @@ function syncUI(){
   $('instrument').value = S.instrument; ($('rp-' + S.replyPoly) || $('rp-mono')).checked = true;
   $('instNote').textContent = 'You: ' + INST().name;
   $('voice').value = S.voice; $(S.input === 'mic' ? 'inMic' : 'inDemo').checked = true;
+  $('hearing').value = HEARING[S.hearing] ? S.hearing : 'sharp'; $('hearHint').textContent = HEAR_NOTES[$('hearing').value];
   $('sens').value = S.sens; $('sensOut').textContent = S.sens + ' / 10';
   KNOBS.forEach(k => k.render());
   $(S.swingGrid === 16 ? 'sg16' : 'sg8').checked = true;
@@ -2946,6 +2998,13 @@ function syncUI(){
 }
 const bindRange = (id, key) => $(id).addEventListener('input', e => { S[key] = +e.target.value; syncUI(); save(); applyVolumes(); });
 bindRange('sens', 'sens'); bindRange('latency', 'latency');
+const HEAR_NOTES = {
+  sharp: 'Single notes and strummed chords, plus notes with no new pick attack (hammer-ons, pull-offs, slides), and 6ths, add 9s, half-diminished, augmented and 7sus4 chords.',
+  chords: 'Single notes and strummed chords, as in v14 to v16.',
+  single: 'Single notes only, as before chord hearing (v13). A strum is heard as one note.',
+};
+Object.entries(HEARING).forEach(([k, h]) => { const o = document.createElement('option'); o.value = k; o.textContent = h.name; $('hearing').appendChild(o); });
+$('hearing').addEventListener('change', e => { S.hearing = e.target.value; PITCH_CACHE.clear(); save(); syncUI(); });
 
 /* ---------- knobs ---------- */
 const KNOBS = [];
