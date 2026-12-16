@@ -229,6 +229,16 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
 .stopbig{font:800 18px var(--display);padding:12px 26px;border:none;border-radius:999px;background:var(--warn);color:#230803}
 .playnote{flex:1;min-width:0;margin:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:480px) and (orientation:landscape){ body.playing .phase{font-size:30px} body.playing .where{font-size:12px;margin-top:2px} body.playing .stage{gap:6px} body.playing .formstrip{min-height:0} }
+/* MIDI and pedals */
+.pedrow{gap:10px}
+.pedname{font:600 13px var(--body);color:var(--fg)}
+.pedinfo{flex:1;min-width:0;font:500 12px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swlight{width:12px;height:12px;border-radius:50%;background:#3a2a1a;box-shadow:inset 0 0 0 1px #0008;flex:none}
+.swlight.on{background:var(--you);box-shadow:0 0 8px var(--you)}
+.expwrap{width:40px;height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;flex:none}
+.expwrap i{display:block;height:100%;width:0;background:var(--me)}
+.pedlight{font:500 10px/18px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:0 8px;border-radius:5px;border:1px solid var(--line);color:var(--muted)}
+.pedlight.on{background:var(--you);border-color:var(--you);color:#16131d}
 /* skills */
 /* the reply chain: three pedals, in the order the reply goes through them */
 .chain{display:flex;align-items:stretch;gap:0;margin-top:14px}
@@ -341,7 +351,7 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
           <div class="phase" id="phase">Ready</div>
           <div class="where" id="where">Press Start. One bar of count-in, then it's your turn.</div>
         </div>
-        <div class="beatside"><div class="drumlights" id="drumLights" hidden aria-hidden="true"><i data-k="kick">K</i><i data-k="snare">S</i><i data-k="hat">H</i></div><div class="pips" id="pips" aria-hidden="true"></div></div>
+        <div class="beatside"><span class="pedlight" id="pedalLight" hidden>Pedal</span><div class="drumlights" id="drumLights" hidden aria-hidden="true"><i data-k="kick">K</i><i data-k="snare">S</i><i data-k="hat">H</i></div><div class="pips" id="pips" aria-hidden="true"></div></div>
       </div>
       <div class="formstrip" id="formStrip" aria-label="The form: your bars and the reply's bars, round by round"></div>
       <div class="rollbox"><canvas id="roll" aria-label="Phrase roll: your phrase and the reply"></canvas></div>
@@ -643,6 +653,36 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
       <button type="button" class="led wide" id="predictBtn" aria-pressed="true"><i></i>Answer on time (guess the end of my phrase)</button>
       <p class="hint">The mic and the listening take a moment, so it decides just before your turn ends and guesses your last notes from your earlier phrases or the song's riffs. It shows what it guessed.</p>
     </div>
+    <div class="ctl" id="midiBox">
+      <span class="lab">MIDI</span>
+      <button type="button" class="small" id="midiOn">Turn on MIDI</button>
+      <label for="midiOut">MIDI out</label>
+      <select id="midiOut"><option value="">Off</option></select>
+      <div class="seg" role="radiogroup" aria-label="MIDI out sends">
+        <label><input type="radio" name="midiSend" value="both" id="ms-both"><span>Notes and clock</span></label>
+        <label><input type="radio" name="midiSend" value="notes" id="ms-notes"><span>Notes</span></label>
+        <label><input type="radio" name="midiSend" value="clock" id="ms-clock"><span>Clock</span></label>
+      </div>
+      <div class="two">
+        <label class="lab" for="midiCh">Channel <select id="midiCh"></select></label>
+        <label class="lab" for="midiNudge">Timing <output id="midiNudgeOut"></output></label>
+      </div>
+      <input type="range" id="midiNudge" min="-100" max="100" step="1" aria-label="MIDI timing">
+      <p class="hint" id="midiHint"></p>
+    </div>
+    <div class="ctl" id="pedalBox">
+      <span class="lab">Footswitch and expression pedal</span>
+      <div class="row pedrow"><i class="swlight" id="swLight"></i><span class="pedname">Footswitch</span><span class="pedinfo" id="swInfo"></span><button type="button" class="small" id="learnSw">Learn</button></div>
+      <div class="seg" role="radiogroup" aria-label="Footswitch acts">
+        <label><input type="radio" name="pedalAct" value="hold" id="pa-hold"><span>Hold: down while held</span></label>
+        <label><input type="radio" name="pedalAct" value="tap" id="pa-tap"><span>Tap on, tap off</span></label>
+      </div>
+      <div class="row pedrow"><b class="expwrap"><i id="expBar"></i></b><span class="pedname">Expression</span><span class="pedinfo" id="expInfo"></span><button type="button" class="small" id="learnExp">Learn</button></div>
+      <label for="expTo">Expression pedal moves</label>
+      <select id="expTo"></select>
+      <p class="hint">With Form: Pedal, hold the footswitch to play and let go for the reply; it plays until you press it again, each change at the next bar. In other forms the footswitch starts and stops the jam. A computer key (or a Bluetooth page-turner pedal) can be the footswitch too: press Learn, then the key.</p>
+      <p class="hint" id="midiLast"></p>
+    </div>
     <p class="hint">Headphones or a little distance from the speaker help, so the reply doesn't get heard as you.</p>
   </section>
 </main>
@@ -662,13 +702,13 @@ const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
 const APP_VERSION = 16;
-const DEFAULTS = {hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {midiOut:'', midiSend:'both', midiCh:1, midiNudge:0, pedalSw:null, pedalExp:null, pedalAct:'hold', expTo:'character', hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
 if (S.beats) { const m = S.beats + '/4'; if (['2/4','3/4','4/4','5/4'].includes(m)) S.meter = m; delete S.beats; }   // older saved settings
 // settings that belong to this device, not to a session or song
-const DEVICE_KEYS = ['hearing', 'inChBy', 'clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
+const DEVICE_KEYS = ['midiOut', 'midiSend', 'midiCh', 'midiNudge', 'pedalSw', 'pedalExp', 'pedalAct', 'expTo', 'hearing', 'inChBy', 'clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
 const JAM_KEYS = Object.keys(DEFAULTS).filter(k => !DEVICE_KEYS.includes(k));
 const pickSettings = () => Object.fromEntries(JAM_KEYS.map(k => [k, S[k]]));
 const LIB = {mode: 'free', sessionId: null, songId: null, sessions: [], songs: []};
@@ -689,6 +729,11 @@ const save = () => {
 
 /* ---------- audio graph ---------- */
 let A = null;        // {ctx, master, click, reply, demo, inputBus, rec}
+// the clock everything is timed on: the page's audio clock, or the native engine's when it's on (the installed app)
+const ENG = {on: false, sr: 48000, now: () => 0, perfAt: t => performance.now(), cut(){}, stopAll(){}, outLat: () => 0};
+const clockNow = () => ENG.on ? ENG.now() : A.ctx.currentTime;
+const clockRate = () => ENG.on ? ENG.sr : A.ctx.sampleRate;
+const outLat = () => ENG.on ? ENG.outLat() : (A.ctx.outputLatency || 0);
 let micSrc = null, micStream = null;
 const rec = {chunks: [], level: 0};
 const KS = new Map();
@@ -764,12 +809,12 @@ function onChunk(start, data){
   let pk = 0; for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i]); if (v > pk) pk = v; }
   rec.chunks.push({start, data, peak: pk});
   rec.level = Math.max(rec.level * 0.9, pk);
-  const sr = A.ctx.sampleRate, keep = (A.ctx.currentTime - 40) * sr;
+  const sr = clockRate(), keep = (clockNow() - 40) * sr;
   while (rec.chunks.length && rec.chunks[0].start + rec.chunks[0].data.length < keep) rec.chunks.shift();
 }
 
 function getSamples(t0, t1){
-  const sr = A.ctx.sampleRate, f0 = Math.round(t0 * sr), f1 = Math.round(t1 * sr);
+  const sr = clockRate(), f0 = Math.round(t0 * sr), f1 = Math.round(t1 * sr);
   const out = new Float32Array(Math.max(0, f1 - f0));
   for (const c of rec.chunks) {
     const cs = c.start, ce = cs + c.data.length;
@@ -1021,6 +1066,7 @@ const swingText = v => v < 2 ? 'Straight' : Math.round(50 + v / 4) + '%';
 function track(node){
   const bag = run ? run.sources : (BE && BE.rec ? BE.rec.sources : null);
   if (bag) { bag.add(node); node.onended = () => bag.delete(node); }
+  if (CAPTURE) CAPTURE.push(node);
 }
 
 function playClick(t, accent, kind){
@@ -1170,6 +1216,7 @@ function synth(t, dur, midi, v, dest, ex){
 
 function playVoice(t, dur, midi, vel, ex){
   const v = 0.35 + 0.65 * vel;
+  midiNote(t, dur, midi, vel);
   // wah: rock the filter open over each note
   if (S.wah > 0) { const f = A.wahF.frequency; f.cancelScheduledValues(t); f.setValueAtTime(380, t); f.setTargetAtTime(1500 + 1400 * S.wah / 100, t + 0.01, Math.max(0.05, dur * 0.3)); }
   ({pluck, keys, synth, vibes, bank: playBank}[S.voice] || pluck)(t, dur, midi, v, A.replyIn, ex);
@@ -2411,6 +2458,7 @@ const FORMS = {
   song:    {name: 'From the song’s riffs', usesBars: true, make: N => songForm(N)},
   random:  {name: 'Random', make: () => randomForm()},
   custom:  {name: 'Your own', make: () => S.customForm},
+  pedal:   {name: 'Pedal: hold to play, let go for the reply', make: () => [[2, 2]]},
 };
 function randomForm(){
   const out = [];
@@ -2433,13 +2481,14 @@ function makeTiming(){
   const m = meterOf(S.meter), six = 60 / S.bpm / (m.compound ? 6 : 4);
   const form = cleanForm((FORMS[S.form] || FORMS.even).make(S.bars)), fOff = [];
   let C = 0; form.forEach(([y, mm]) => { fOff.push(C); C += y + mm; });
-  return {meter: S.meter, m, bpm: S.bpm, six, barLen: m.bar, barDur: m.bar * six, form, fOff, C, formKey: formKey(), intro: 0};
+  return {meter: S.meter, m, bpm: S.bpm, six, barLen: m.bar, barDur: m.bar * six, form, fOff, C, formKey: formKey(), intro: 0, pedal: S.form === 'pedal'};
 }
-const TIMING_KEYS = ['meter', 'm', 'bpm', 'six', 'barLen', 'barDur', 'form', 'fOff', 'C', 'formKey', 't0', 'turnBase', 'intro'];
+const TIMING_KEYS = ['meter', 'm', 'bpm', 'six', 'barLen', 'barDur', 'form', 'fOff', 'C', 'formKey', 't0', 'turnBase', 'intro', 'pedal'];
 // the timing in force at time `now` (the old one until a change takes over)
 const tmAt = now => (run.old && now < run.switchAt) ? run.old : run;
 
 function phaseOf(bar, tm = run){
+  if (tm.pedal) return pedalPhase(bar);
   if (bar < 1) return {kind: 'count', turn: tm.turnBase, barIn: 0, ci: 0, you: tm.form[0][0], me: tm.form[0][1], bars: 1};
   if (bar < 1 + tm.intro) return {kind: 'lead', turn: tm.turnBase, barIn: bar - 1, ci: -1, you: tm.form[0][0], me: tm.form[0][1], bars: tm.intro};
   const k = bar - 1 - tm.intro, loop = Math.floor(k / tm.C), inLoop = k % tm.C, F = tm.form.length;
@@ -2457,12 +2506,14 @@ function getCycle(n){ return cycles[n] || (cycles[n] = {you: null, me: null, rhy
 
 function schedule(){
   const r = run; if (!r) return;
-  const horizon = A.ctx.currentTime + 0.2;
+  if (r.pedal) pedalDrain();
+  const horizon = clockNow() + 0.2;
   while (r.t0 + r.nextBar * r.barDur < horizon) {
     const b = r.nextBar, ph = phaseOf(b);
     // tempo, time or phrase length changed: switch as your next turn would start, with a fresh count-in bar
     if (r.pendingSwitch && ph.kind === 'you' && ph.barIn === 0) { switchTiming(r.t0 + b * r.barDur, ph.turn); continue; }
     const t = r.t0 + b * r.barDur, u = swingUnit(r);
+    midiClockBar(r, t, !r.clockOn); r.clockOn = true;
     // the beat: a click (all the time, or only the count-in), or the drum kit
     if (ph.kind === 'count' && S.input === 'mic' && S.autoLat) queueLatencyCheck(t, r);
     if (ph.kind === 'count' || S.clickMode === 'always') {
@@ -2481,7 +2532,8 @@ function schedule(){
       const nx = phaseOf(b + 1);
       drumHits(r, nx.kind === 'you' && nx.barIn === 0).forEach(([k, p, v]) => drum(k, t + posTime(p, r), v));
     }
-    if (ph.barIn === 0) {
+    if (r.pedal) { if (b >= 1) pedalBar(b, t); }
+    else if (ph.barIn === 0) {
       if (ph.kind === 'you') { const c = getCycle(ph.turn); Object.assign(c, {mode: S.input, youBars: ph.you, meBars: ph.me}); if (S.input === 'demo') playDemo(t, ph.you * r.barLen); playTalk(t, ph.you * r.barLen, ph.turn); }
       if (ph.kind === 'me') { queueAnalysis(ph.turn, t); queueTalkCheck(ph.turn, t, ph.bars); }
       if (ph.kind === 'lead') playLead(t, ph.bars * r.barLen);
@@ -2502,23 +2554,120 @@ function playLead(t, P){
     playVoice(st, dur, nt.midi, nt.vel, nt.ex); if (nt.chord) nt.chord.forEach(m => playVoice(st, dur, m, nt.vel * 0.7)); });
 }
 
+/* ---------- the pedal form ----------
+   Hold the footswitch and it's your turn; let go and the reply takes over, and keeps playing (a new take each phrase)
+   until you press it again. Each change happens at the next bar line. Your turn can be any length: it listens to the
+   last 8 bars of it, and each phrase of the reply is as long as your turn, up to 4 bars. */
+let CAPTURE = null;   // while set, the sounds playVoice makes are collected here (so a takeover can stop them)
+function pedalNew(on){
+  const P = {segs: [], queue: [], played: [], turn: 0, round: 0, phraseEnd: 1, src: null};
+  P.segs.push(on ? {kind: 'you', bar0: 1, turn: 0} : {kind: S.starts === 'me' ? 'lead' : 'wait', bar0: 1, turn: -1});
+  return P;
+}
+function pedalSeg(bar){ const ss = run.pedal.segs; for (let i = ss.length - 1; i >= 0; i--) if (ss[i].bar0 <= bar) return ss[i]; return null; }
+function pedalPhase(bar){
+  if (bar < 1) return {kind: 'count', turn: 0, barIn: 0, ci: 0, you: 2, me: 2, bars: 1};
+  const sg = run && run.pedal ? pedalSeg(bar) : null;
+  if (!sg || sg.kind === 'wait') return {kind: 'wait', turn: -1, barIn: bar - (sg ? sg.bar0 : 1), ci: -1, you: 0, me: 0, bars: 0};
+  const barIn = bar - sg.bar0, bars = sg.bars || 0;
+  return {kind: sg.kind, turn: sg.turn, barIn, bars, ci: 0, you: sg.you || 0, me: sg.me || 0, open: !sg.bars};
+}
+// the pedal went down or up: the change happens at the next bar line
+function pedalChange(){
+  const r = run; if (!r || !r.pedal || r.old && A.ctx.currentTime < r.switchAt) return;
+  const P = r.pedal, now = clockNow();
+  let b = Math.max(1, Math.ceil((now - r.t0) / r.barDur - 1e-9)); if (r.t0 + b * r.barDur - now < 0.03) b++;
+  P.segs = P.segs.filter(s => s.bar0 < b);   // a change already lined up for that bar line is replaced
+  const cur = P.segs[P.segs.length - 1];
+  cur.bars = null;
+  if (PEDAL.on) {
+    if (cur.kind === 'you') return;                     // pressed and let go and pressed again within the bar: still you
+    cur.bars = b - cur.bar0;
+    P.turn = cur.kind === 'me' ? cur.turn + 1 : P.turn;
+    P.segs.push({kind: 'you', bar0: b, turn: P.turn});
+    pedalCut(r.t0 + b * r.barDur);
+  } else {
+    if (cur.kind !== 'you') { P.phraseEnd = Math.min(P.phraseEnd, b); return; }   // a press inside the bar, let go before it: carry on
+    cur.bars = b - cur.bar0;
+    const yb = Math.min(8, cur.bars), mb = Math.min(4, cur.bars), T = r.t0 + b * r.barDur;
+    P.segs.push({kind: 'me', bar0: b, turn: cur.turn, you: yb, me: mb});
+    const c = getCycle(cur.turn); Object.assign(c, {mode: S.input, youBars: yb, meBars: mb, youT0: T - yb * r.barDur, meT0: T});
+    P.phraseEnd = b + mb;
+    queueAnalysis(cur.turn, T);
+  }
+}
+// is turn n's reply still due to start at T? (the pedal may have gone down again before the bar line)
+function pedalStillDue(n, T){
+  const r = run, b = Math.round((T - r.t0) / r.barDur), sg = pedalSeg(b);
+  return !!(sg && sg.kind === 'me' && sg.turn === n && sg.bar0 === b);
+}
+// the reply's notes wait here and are played a moment before they're due
+function pedalQueue(notes, T, r){
+  const P = r.pedal;
+  notes.forEach(nt => { const st = T + posTime(nt.pos, r), dur = (posTime(nt.pos + nt.len, r) - posTime(nt.pos, r)) * 0.95; P.queue.push({t: st, dur, nt}); });
+  P.queue.sort((a, b) => a.t - b.t);
+  pedalDrain();
+}
+function pedalDrain(){
+  const r = run; if (!r || !r.pedal) return;
+  const P = r.pedal, now = clockNow();
+  while (P.queue.length && P.queue[0].t < now + 0.09) {
+    const q = P.queue.shift(); if (q.t < now - 0.05) continue;
+    CAPTURE = [];
+    playVoice(Math.max(q.t, now + 0.005), q.dur, q.nt.midi, q.nt.vel, q.nt.ex);
+    if (q.nt.chord) q.nt.chord.forEach(m => playVoice(Math.max(q.t, now + 0.005), q.dur, m, q.nt.vel * 0.7, q.nt.ex && q.nt.ex.vib ? {vib: q.nt.ex.vib} : null));
+    P.played.push({t: q.t, nodes: CAPTURE}); CAPTURE = null;
+  }
+  P.played = P.played.filter(p => p.t > now - 0.2);
+}
+// taking over: nothing of the reply that starts at or after t plays
+function pedalCut(t){
+  const P = run.pedal;
+  P.queue = P.queue.filter(q => q.t < t);
+  P.played.forEach(p => { if (p.t >= t - 0.002) p.nodes.forEach(nd => { try { nd.stop ? nd.stop() : nd.cancel(); } catch (e) {} }); });
+  P.played = P.played.filter(p => p.t < t - 0.002);
+  if (ENG.on) ENG.cut(t);
+  midiCut(t);
+}
+// bar by bar: the reply carries on with a new take while the pedal stays up; the app leads while it waits (if it starts)
+function pedalBar(b, t){
+  const r = run, P = r.pedal, sg = pedalSeg(b);
+  if (!sg) return;
+  if (sg.kind === 'you' && S.input === 'demo') playDemo(t, r.barLen);
+  if (sg.kind === 'me' && b >= P.phraseEnd && P.src) {
+    const {src, key, P: Py, Pme} = P.src, res = makeReply(src, key, Py, P.round++, Pme), c = getCycle(sg.turn);
+    Object.assign(c, {me: res.notes, meT0: t, rhythm: res.rhythm, notesMoves: res.notesMoves, memory: ['Kept going while you let me', ...res.memory], skills: res.skills});
+    lastReply = res.notes; P.phraseEnd = b + Pme / r.barLen;
+    pedalQueue(res.notes, t, r); showReadout(c);
+  }
+  if (sg.kind === 'lead' && b >= P.phraseEnd) {
+    const key = lastKey || {root: 9, mode: 'minor'}, mo = makeMotif(key), Pl = 2 * r.barLen;
+    memory.own.push({round: -1, notes: mo});
+    const notes = tidy(leadPhrase(mo, key, Pl), Pl);
+    if (isPoly()) addChords(notes, key);
+    applyExpression(notes, key);
+    lastReply = notes; r.leadNotes = notes; r.leadT0 = t; P.phraseEnd = b + 2;
+    pedalQueue(notes, t, r);
+  }
+}
+
 /* ---------- talk over ----------
    With Talk over on, the app listens during its own reply too. However much of it you played over,
    it plays over your next turn about as much: a run from its last phrase, quieter, under you. */
 // just before the reply ends (in time for your next turn): how much of it did you play over?
 function queueTalkCheck(n, T, bars){
   if (!S.talkOver || S.input !== 'mic') return;
-  const r = run, end = T + bars * r.barDur, when = end - 0.3 - A.ctx.currentTime;
+  const r = run, end = T + bars * r.barDur, when = end - 0.3 - clockNow();
   r.timeouts.push(setTimeout(() => measureTalk(n, T, end), Math.max(0, when * 1000)));
 }
 function measureTalk(n, T, end){
   const r = run; if (!r || !S.talkOver) return;
-  const c = getCycle(n), lat = latSec(), from = T + lat, to = Math.min(end + lat, A.ctx.currentTime - 0.025);
+  const c = getCycle(n), lat = latSec(), from = T + lat, to = Math.min(end + lat, clockNow() - 0.025);
   if (to - from < 0.3) return;
   const x = getSamples(from, to);
   // without headphones the mic hears the reply as well: leave out what lines up with its own notes
   const mine = (c.me || []).flatMap(nt => { const tt = posTime(nt.pos, r); return [nt.midi, ...(nt.chord || [])].map(m => ({t: tt, m})); });
-  const you = detect(x, A.ctx.sampleRate, S.sens).filter(e => e.midi != null && !mine.some(o => Math.abs(e.t - o.t) < 0.09 && pcOf(e.midi) === pcOf(o.m)));
+  const you = detect(x, clockRate(), S.sens).filter(e => e.midi != null && !mine.some(o => Math.abs(e.t - o.t) < 0.09 && pcOf(e.midi) === pcOf(o.m)));
   const played = you.reduce((s, e) => s + Math.min(e.dur, 0.6), 0);
   r.talk = {forTurn: n + 1, amount: Math.min(1, played / (to - from)), notes: you.length};
 }
@@ -2551,12 +2700,12 @@ function playTalk(t, P, turn){
 // Without headphones the mic hears the count-in click: the steady delay between click and mic is the mic delay.
 function queueLatencyCheck(t, r){
   const ts = r.m.clicks.map(p => t + posTime(p, r)), end = t + r.barDur + 0.45;
-  r.timeouts.push(setTimeout(() => autoLatency(ts), Math.max(0, (end - A.ctx.currentTime) * 1000)));
+  r.timeouts.push(setTimeout(() => autoLatency(ts), Math.max(0, (end - clockNow()) * 1000)));
 }
 function autoLatency(ts){
   if (!run || S.input !== 'mic') return;
   const from = ts[0] - 0.05, x = getSamples(from, ts[ts.length - 1] + 0.45);
-  const hits = detect(x, A.ctx.sampleRate, Math.max(S.sens, 6), false).map(e => from + e.t), offs = [];
+  const hits = detect(x, clockRate(), Math.max(S.sens, 6), false).map(e => from + e.t), offs = [];
   ts.forEach(ct => { const h = hits.filter(t => t > ct - 0.03 && t < ct + 0.4).sort((a, b) => a - b)[0]; if (h != null) offs.push(h - ct); });
   if (offs.length < Math.min(3, ts.length)) return;                 // heard nothing: headphones, probably
   offs.sort((a, b) => a - b);
@@ -2572,6 +2721,7 @@ function switchTiming(T, turn){
   TIMING_KEYS.forEach(k => { old[k] = r[k]; });
   r.old = old; r.switchAt = T;
   Object.assign(r, makeTiming(), {t0: T, turnBase: turn, nextBar: 0, pendingSwitch: false, intro: 0});
+  if (r.pedal) { r.pedal = pedalNew(PEDAL.on); r.pedal.turn = turn; r.pedal.segs[0].turn = PEDAL.on ? turn : -1; } else delete r.pedal;
   updatePending(); applyVolumes();
 }
 
@@ -2601,7 +2751,7 @@ function showLatency(){
 }
 
 function queueAnalysis(n, T){
-  const c = getCycle(n), lat = c.mode === 'demo' ? 0 : latSec(), now = A.ctx.currentTime;
+  const c = getCycle(n), lat = c.mode === 'demo' ? 0 : latSec(), now = clockNow();
   const later = ms => Math.max(0, ms * 1000);
   if (S.predict) {
     // decide the reply just before your turn ends, so it starts on time; listen again once it's all in, for the record
@@ -2643,15 +2793,16 @@ function predictTail(notes, fromPos, P, r, n){
 // 'final' hears it all afterwards, for the record (song riffs, memory, what's shown)
 function analyse(n, T, lat, mode = 'full'){
   const r = run; if (!r) return;
-  const ctx = A.ctx, c = getCycle(n), yb = c.youBars || r.form[0][0], mb = c.meBars || r.form[0][1];
+  if (r.pedal && !pedalStillDue(n, T)) return;   // the pedal went down again before the reply was due
+  const c = getCycle(n), yb = c.youBars || r.form[0][0], mb = c.meBars || r.form[0][1], sr = clockRate();
   const P = yb * r.barLen, Pme = mb * r.barLen, yStart = T - yb * r.barDur, pre = r.six * 0.5;
   // only audio that has actually arrived (a missing chunk would read as silence, and a wrong pitch would be remembered)
-  const lastCh = rec.chunks[rec.chunks.length - 1], recEnd = lastCh ? (lastCh.start + lastCh.data.length) / ctx.sampleRate : 0;
-  const heardEnd = Math.min(mode === 'early' || mode === 'warm' ? Math.min(T + lat, ctx.currentTime - 0.025) : T + lat, lastCh ? recEnd : Infinity);
+  const lastCh = rec.chunks[rec.chunks.length - 1], recEnd = lastCh ? (lastCh.start + lastCh.data.length) / sr : 0;
+  const heardEnd = Math.min(mode === 'early' || mode === 'warm' ? Math.min(T + lat, clockNow() - 0.025) : T + lat, lastCh ? recEnd : Infinity);
   // in the early pass, only notes that started long enough ago for their pitch to be read
   const reliable = mode === 'early' ? heardEnd - lat - yStart - 0.11 : Infinity;
   const t0x = performance.now(), x = getSamples(yStart + lat - pre, heardEnd);
-  let evs = detect(x, ctx.sampleRate, S.sens, true, Math.round((yStart + lat - pre) * ctx.sampleRate));
+  let evs = detect(x, sr, S.sens, true, Math.round((yStart + lat - pre) * sr));
   if (mode === 'warm') return;   // during your turn: only reads the notes so far, so the decision at the end is quick
   // what it played over you (Talk over): the mic hears that too, so leave it out
   if (c.talkOut) { const x0 = yStart - pre; evs = evs.filter(e => e.midi == null || !c.talkOut.some(o => Math.abs(x0 + e.t - o.t) < 0.09 && pcOf(e.midi) === pcOf(o.m))); }
@@ -2680,7 +2831,7 @@ function analyse(n, T, lat, mode = 'full'){
     c.songInfo = songInfoText(songInfo);
     if (notes.length) extractMotifs(notes, 'you', n);
     // Collect: keep the cleanest take of each note you played in the sound bank
-    if (S.sampling && S.input === 'mic' && curBank()) { const k = harvest(x, evs, ctx.sampleRate); if (k) { c.sampled = k; if ($('bankEd') && !$('bankEd').hidden) syncBankEd(); } }
+    if (S.sampling && S.input === 'mic' && curBank()) { const k = harvest(x, evs, sr); if (k) { c.sampled = k; if ($('bankEd') && !$('bankEd').hidden) syncBankEd(); } }
   }
   if (mode === 'final') {
     // what you really played: check the guess, keep the record
@@ -2696,13 +2847,14 @@ function analyse(n, T, lat, mode = 'full'){
   }
   const key = song && song.key ? (lastKey = {...song.key}) : estimateKey(src);
   HARM = harmonyOf(src, P);
-  const res = makeReply(src, key, P, n, Pme);
+  const res = makeReply(src, key, P, r.pedal ? r.pedal.round++ : n, Pme);
   if (mode === 'early') { const ms = performance.now() - t0x; A.anaMs = A.anaMs == null ? ms : A.anaMs * 0.7 + ms * 0.3; c.anaMs = Math.round(ms); }
   if (c.talkLabel) res.memory.unshift(c.talkLabel);
   showLatency();
   Object.assign(c, {you: src, me: res.notes, rhythm: res.rhythm, notesMoves: res.notesMoves, memory: res.memory, skills: res.skills, key, heard: evs.length});
   lastReply = res.notes;
-  const now = ctx.currentTime;
+  if (r.pedal) { r.pedal.src = {src, key, P, Pme}; c.meT0 = T; pedalQueue(res.notes, T, r); showReadout(c); return; }
+  const now = clockNow();
   for (const nt of res.notes) {
     let st = T + posTime(nt.pos, r), dur = (posTime(nt.pos + nt.len, r) - posTime(nt.pos, r)) * 0.95;
     if (st < now + 0.02) { const late = now + 0.02 - st; if (late > r.six * 1.5) continue; st = now + 0.02; dur = Math.max(0.08, dur - late); }
@@ -2716,8 +2868,10 @@ async function startJam(){
   say('');
   await ensureAudio();
   if (S.input === 'mic') { if (!(await enableMic())) return; } else disconnectMic();
-  run = {...makeTiming(), t0: A.ctx.currentTime + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
-  if (S.starts === 'me') run.intro = run.form[0][1];
+  run = {...makeTiming(), t0: clockNow() + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
+  if (run.pedal) run.pedal = pedalNew(PEDAL.on);
+  else if (S.starts === 'me') run.intro = run.form[0][1];
+  if (!run.pedal) delete run.pedal;
   cycles.length = 0; lastReply = null; lastKey = null; resetMemory();
   { const song = curSong(); if (song) { seedSongMemory(song, run); if (song.key) lastKey = {...song.key}; } }
   applyVolumes();
@@ -2732,6 +2886,7 @@ async function startJam(){
 function stopJam(){
   if (!run) return;
   clearInterval(run.timer); run.timeouts.forEach(clearTimeout);
+  midiStop(); if (ENG.on) ENG.stopAll();
   run.sources.forEach(s => { try { s.stop(); } catch (e) {} });
   try { run.wake && run.wake.release(); } catch (e) {}
   run = null;
@@ -2749,13 +2904,13 @@ async function measure(){
   if (!(await enableMic())) return;
   if (S.input !== 'mic') { S.input = 'mic'; syncUI(); save(); }
   const btn = $('calBtn'); btn.disabled = true;
-  const gap = 0.6, n = 8, t0 = A.ctx.currentTime + 0.5;
+  const gap = 0.6, n = 8, t0 = clockNow() + 0.5;
   for (let i = 0; i < n; i++) playClick(t0 + i * gap, i % 4 === 0, 'you');
   say('Measuring: hit muted strings exactly on each of the 8 clicks…');
   await new Promise(res => setTimeout(res, (0.5 + n * gap + 0.7) * 1000));
   const from = t0 - 0.1, x = getSamples(from, t0 + n * gap + 0.45);
   const offs = [];
-  for (const e of detect(x, A.ctx.sampleRate, Math.max(S.sens, 6), false)) {
+  for (const e of detect(x, clockRate(), Math.max(S.sens, 6), false)) {
     const t = from + e.t, k = Math.round((t - t0 - 0.1) / gap);
     if (k < 0 || k >= n) continue;
     const off = t - (t0 + k * gap);
@@ -2778,7 +2933,7 @@ function setPhase(kind, title, where){
 }
 function buildPips(){
   const p = $('pips'); p.textContent = '';
-  const n = run ? tmAt(A.ctx.currentTime).m.clicks.length : meterOf(S.meter).clicks.length;
+  const n = run ? tmAt(clockNow()).m.clicks.length : meterOf(S.meter).clicks.length;
   for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'pip' + (i === 0 ? ' first' : ''); p.appendChild(d); }
 }
 function say(t, bad){ const m = $('msg'); m.textContent = t; m.classList.toggle('bad', !!bad); }
@@ -2820,6 +2975,7 @@ const COL = {};
 function drawRoll(now){
   g2.clearRect(0, 0, cw, ch);
   if (!run) { drawIdle(); return; }
+  { const r0 = tmAt(now); if (r0.pedal) { drawPedal(now, r0, Math.floor((now - r0.t0) / r0.barDur)); return; } }
   { const r0 = tmAt(now), b0 = Math.floor((now - r0.t0) / r0.barDur); if (r0.intro && b0 >= 1 && b0 < 1 + r0.intro) { drawLead(now, r0); return; } }
   const r = tmAt(now), bar = Math.floor((now - r.t0) / r.barDur);
   const n = bar < 1 ? r.turnBase : phaseOf(bar, r).turn, cs = cycleStart(n, r), [yb, mb] = pairOf(n, r), total = (yb + mb) * r.barDur;
@@ -2840,7 +2996,7 @@ function drawRoll(now){
   g2.fillStyle = COL['--muted']; g2.textAlign = 'right'; g2.fillText(bar < 1 ? 'COUNT-IN' : `ROUND ${n + 1}`, cw - 8, 6); g2.textAlign = 'left';
   const c = cycles[n];
   // live input envelope for your half
-  const lat = (c ? c.mode : S.input) === 'demo' ? 0 : latSec(), sr = A.ctx.sampleRate, ys = cs, ye = cs + yb * r.barDur;
+  const lat = (c ? c.mode : S.input) === 'demo' ? 0 : latSec(), sr = clockRate(), ys = cs, ye = cs + yb * r.barDur;
   g2.fillStyle = COL['--you'] + '55';
   for (const k of rec.chunks) {
     const t = k.start / sr - lat; if (t < ys || t > ye) continue;
@@ -2890,7 +3046,7 @@ function drawStacked(now, r, bar, n, cs, yb, mb){
   const pitches = lanes.flatMap(L => L.notes.flatMap(x => [x.midi, ...(x.chord || [])]));
   let lo = 48, hi = 72;
   if (pitches.length) { lo = Math.min(...pitches) - 1; hi = Math.max(...pitches) + 1; if (hi - lo < 14) { const mid = (hi + lo) / 2; lo = mid - 7; hi = mid + 7; } }
-  const lat = (c ? c.mode : S.input) === 'demo' ? 0 : latSec(), sr = A.ctx.sampleRate;
+  const lat = (c ? c.mode : S.input) === 'demo' ? 0 : latSec(), sr = clockRate();
   lanes.forEach((L, li) => {
     const dur = L.bars * r.barDur, X = t => (t - L.start) / dur * cw, top = L.y0 + 22, bot = L.y0 + laneH - 6, active = now >= L.start && now < L.start + dur;
     g2.fillStyle = L.col + (active ? '26' : '10'); g2.fillRect(0, L.y0, cw, laneH);
@@ -2917,6 +3073,55 @@ function drawStacked(now, r, bar, n, cs, yb, mb){
     if (active) { g2.fillStyle = COL['--fg']; g2.fillRect(X(now) - 1, L.y0, 2, laneH); }
   });
 }
+// the roll in the pedal form: your latest turn and the reply now playing, side by side (or stacked on a tall screen)
+function drawPedal(now, r, bar){
+  const sg = bar >= 1 ? pedalSeg(bar) : null, P = r.pedal, B = r.barDur, lanes = [];
+  const you = {label: 'YOU', col: COL['--you'], start: r.t0 + Math.max(1, bar) * B, bars: 2, notes: [], live: true};
+  const me = {label: 'REPLY', col: COL['--me'], start: you.start + 2 * B, bars: 2, notes: []};
+  if (sg && sg.kind === 'you') {
+    you.start = r.t0 + sg.bar0 * B; you.bars = Math.max(2, bar - sg.bar0 + 1);
+    const pc = cycles[sg.turn - 1]; if (pc && pc.me) Object.assign(me, {start: pc.meT0, bars: pc.meBars || 2, notes: pc.me, dim: true});
+    else me.start = you.start + you.bars * B;
+  } else if (sg && sg.kind === 'me') {
+    const c = cycles[sg.turn] || {};
+    Object.assign(you, {start: c.youT0 || r.t0 + (sg.bar0 - sg.you) * B, bars: sg.you || 2, notes: c.you || []});
+    Object.assign(me, {start: c.meT0 || r.t0 + sg.bar0 * B, bars: sg.me || 2, notes: c.me || []});
+  } else if (sg && sg.kind === 'lead' && r.leadNotes) Object.assign(me, {label: 'MY IDEA', start: r.leadT0, bars: 2, notes: r.leadNotes});
+  lanes.push(you, me);
+  const tall = ch > cw * 0.9, gap = 8;
+  lanes.forEach((L, i) => { if (tall) Object.assign(L, {x0: 0, w: cw, y0: i * ((ch - gap) / 2 + gap), h: (ch - gap) / 2}); else Object.assign(L, {x0: i * (cw / 2 + gap / 2), w: cw / 2 - gap / 2, y0: 0, h: ch}); });
+  const pitches = lanes.flatMap(L => L.notes.flatMap(x => [x.midi, ...(x.chord || [])]));
+  let lo = 48, hi = 72;
+  if (pitches.length) { lo = Math.min(...pitches) - 1; hi = Math.max(...pitches) + 1; if (hi - lo < 14) { const mid = (hi + lo) / 2; lo = mid - 7; hi = mid + 7; } }
+  const lat = S.input === 'demo' ? 0 : latSec(), sr = clockRate();
+  lanes.forEach((L, li) => {
+    const dur = L.bars * B, X = t => L.x0 + (t - L.start) / dur * L.w, top = L.y0 + 22, bot = L.y0 + L.h - 6, active = now >= L.start && now < L.start + dur;
+    g2.fillStyle = L.col + (active ? '26' : '10'); g2.fillRect(L.x0, L.y0, L.w, L.h);
+    for (let b = 0; b <= L.bars; b++) r.m.clicks.forEach((p, i) => {
+      if (b === L.bars && i > 0) return;
+      const x = Math.round(X(L.start + b * B + posTime(p, r))) + 0.5;
+      g2.strokeStyle = i === 0 ? COL['--line'] : COL['--line'] + '66'; g2.lineWidth = i === 0 ? 1.5 : 1;
+      g2.beginPath(); g2.moveTo(x, i === 0 ? L.y0 : top); g2.lineTo(x, L.y0 + L.h); g2.stroke();
+    });
+    g2.font = '500 11px "IBM Plex Mono", monospace'; g2.textBaseline = 'top';
+    g2.fillStyle = L.col; g2.fillText(`${L.label} · ${L.bars} BAR${L.bars > 1 ? 'S' : ''}`, L.x0 + 8, L.y0 + 6);
+    if (li === 0) {
+      g2.fillStyle = COL['--muted']; g2.textAlign = 'right'; g2.fillText(bar < 1 ? 'COUNT-IN' : PEDAL.on ? 'PEDAL DOWN' : 'PEDAL UP', L.x0 + L.w - 8, L.y0 + 6); g2.textAlign = 'left';
+      if (L.live) { g2.fillStyle = L.col + '55';
+        for (const k of rec.chunks) { const t = k.start / sr - lat; if (t < L.start || t > L.start + dur) continue;
+          const h = Math.min(1, k.peak * 1.6) * (L.h - 22) * 0.5; g2.fillRect(X(t), L.y0 + L.h - h, Math.max(1, L.w / (dur * sr / 1024)), h); } }
+    }
+    const Y = m => bot - (m - lo) / (hi - lo) * (bot - top), rowH = Math.max(5, Math.min(14, (bot - top) / (hi - lo)));
+    g2.globalAlpha = L.dim ? 0.4 : 1;
+    L.notes.forEach(nt => {
+      const t0 = posTime(nt.pos, r), t1 = posTime(nt.pos + nt.len, r), x = X(L.start + t0), w = Math.max(3, (t1 - t0) / dur * L.w - 2), y = Y(nt.midi) - rowH / 2;
+      g2.fillStyle = L.col; rr(x, y, w, rowH, 3);
+      if (nt.chord) nt.chord.forEach(m => rr(x, Y(m) - rowH / 2, w, rowH, 3));
+    });
+    g2.globalAlpha = 1;
+    if (active) { g2.fillStyle = COL['--fg']; g2.fillRect(X(now) - 1, L.y0, 2, L.h); }
+  });
+}
 function rr(x, y, w, h, rad){ g2.beginPath(); g2.roundRect ? g2.roundRect(x, y, w, h, rad) : g2.rect(x, y, w, h); g2.fill(); }
 function drawIdle(){
   // a sample exchange so the roll isn't blank before you start
@@ -2933,7 +3138,7 @@ function drawIdle(){
 
 let meterV = 0;
 function frame(){
-  const now = A ? A.ctx.currentTime - (A.ctx.outputLatency || 0) : 0;
+  const now = A ? clockNow() - outLat() : 0;
   if (run) {
     const r = tmAt(now), nClicks = r.m.clicks.length;
     if ($('pips').children.length !== nClicks) buildPips();
@@ -2942,7 +3147,13 @@ function frame(){
       const bar = Math.floor((now - r.t0) / r.barDur), inBar = now - r.t0 - bar * r.barDur, ph = phaseOf(bar, r);
       let beat = 0; r.m.clicks.forEach((p, i) => { if (posTime(p, r) <= inBar + 0.001) beat = i; });
       const meterTxt = `${r.bpm} BPM, ${r.meter}`;
-      if (ph.kind === 'count') setPhase('count', String(nClicks - beat), `Count-in at ${meterTxt}. ${r.intro ? 'I start, then you answer.' : 'Play when the bar turns over.'}`);
+      if (r.pedal && ph.kind !== 'count') {
+        const nx = pedalSeg(bar + 1), up = nx && nx.bar0 === bar + 1 ? (nx.kind === 'you' ? ' Over to you at the next bar.' : ' I take over at the next bar.') : '';
+        if (ph.kind === 'you') setPhase('you', 'Your turn', up || `Bar ${ph.barIn + 1}. Let go of the pedal and I answer from the next bar.`);
+        else if (ph.kind === 'me') setPhase('me', 'My reply', up || 'Press the pedal to take over at the next bar.');
+        else if (ph.kind === 'lead') setPhase('me', 'My idea', up || 'Hold the pedal to come in at the next bar.');
+        else setPhase('idle', 'Hold the pedal', up || 'Your turn starts at the next bar and lasts while you hold it.');
+      } else if (ph.kind === 'count') setPhase('count', String(nClicks - beat), `Count-in at ${meterTxt}. ${r.intro ? 'I start, then you answer.' : 'Play when the bar turns over.'}`);
       else if (ph.kind === 'lead') setPhase('me', 'My opening', `Bar ${ph.barIn + 1} of ${ph.bars}. An idea of my own: answer it on your turn.`);
       else if (ph.kind === 'you') setPhase('you', 'Your turn', `Bar ${ph.barIn + 1} of ${ph.bars}. Then I answer with ${ph.me} bar${ph.me > 1 ? 's' : ''}.`);
       else {
@@ -2995,6 +3206,7 @@ function syncUI(){
   $('latency').value = Math.max(0, S.latency); $('latOut').textContent = S.latency < 0 ? 'auto' : S.latency + ' ms';
   $('meterLab').textContent = S.input === 'mic' ? 'Mic level' : 'Demo level';
   if (typeof showLatency === 'function') showLatency();
+  if ($('pedalLight')) $('pedalLight').hidden = S.form !== 'pedal';
 }
 const bindRange = (id, key) => $(id).addEventListener('input', e => { S[key] = +e.target.value; syncUI(); save(); applyVolumes(); });
 bindRange('sens', 'sens'); bindRange('latency', 'latency');
@@ -3135,6 +3347,201 @@ async function checkUpdates(){
   } catch (e) { /* offline or GitHub unreachable: try again next time */ }
 }
 setTimeout(checkUpdates, 3000);
+/* ---------- MIDI ----------
+   Out: the reply's notes (on the channel you choose) and MIDI clock (24 a quarter note, with Start and Stop), timed to
+   sound with what you hear, so a synth or drum machine can play along. In: a footswitch and an expression pedal (a USB
+   MIDI pedal board such as a DOREMIDI MPC-10). Web MIDI in Chrome and Edge (PC and Android phone); the installed app
+   uses Web MIDI where its window has it, otherwise the device's own MIDI through the app (the Android app has no Web MIDI).
+   Events wait in a queue and go out about a tenth of a second ahead, so Stop (or taking over with the pedal) can still
+   cancel notes the reply hasn't played yet. */
+const MIDI = {ok: false, kind: '', web: null, outs: [], ins: [], out: null, q: [], held: new Map(), msg: '', learn: '', pump: null, uid: 0, lastIn: ''};
+const TAURI = () => window.__TAURI__ && window.__TAURI__.core;
+const midiSends = what => !!(MIDI.out && S.midiOut && (S.midiSend === 'both' || S.midiSend === what));
+async function midiInit(){
+  if (MIDI.ok) return true;
+  if (navigator.requestMIDIAccess) {
+    try {
+      MIDI.web = await navigator.requestMIDIAccess({sysex: false}); MIDI.kind = 'web'; MIDI.ok = true;
+      MIDI.web.onstatechange = () => midiPorts();
+    } catch (e) { MIDI.msg = `MIDI isn't allowed here (${e.name || e}). Allow it for this page, then try again.`; }
+  }
+  if (!MIDI.ok && TAURI()) {
+    try { await TAURI().invoke('midi_ports'); MIDI.kind = 'native'; MIDI.ok = true; midiNativeListen(); }
+    catch (e) { MIDI.msg = `No MIDI here (${e}).`; }
+  }
+  if (!MIDI.ok && !MIDI.msg) MIDI.msg = 'This browser has no MIDI. Chrome or Edge have it (on a PC or an Android phone), and so does the installed app.';
+  if (MIDI.ok) { MIDI.msg = ''; await midiPorts(); if (!MIDI.pump) MIDI.pump = setInterval(midiPump, 15); }
+  renderMidi();
+  return MIDI.ok;
+}
+async function midiPorts(){
+  if (MIDI.kind === 'web') {
+    MIDI.outs = [...MIDI.web.outputs.values()].map(p => ({name: p.name, port: p}));
+    MIDI.ins = [...MIDI.web.inputs.values()].map(p => ({name: p.name, port: p}));
+    MIDI.ins.forEach(i => { i.port.onmidimessage = e => midiIn(e.data, i.name); });
+  } else if (MIDI.kind === 'native') {
+    try { const p = await TAURI().invoke('midi_ports'); MIDI.outs = p.outputs.map(name => ({name})); MIDI.ins = p.inputs.map(name => ({name})); } catch (e) {}
+  }
+  await midiPickOut(); renderMidi();
+}
+// the output chosen by name (ids change between sessions; names don't)
+async function midiPickOut(){
+  const o = S.midiOut ? MIDI.outs.find(x => x.name === S.midiOut) : null;
+  if (MIDI.kind === 'native') {
+    try { await TAURI().invoke('midi_out_open', {name: o ? o.name : ''}); } catch (e) { say(`Couldn't open MIDI out (${e}).`, true); }
+  }
+  MIDI.out = o || null;
+}
+// the input side of the app's own MIDI: messages arrive through a channel (Windows) or are fetched every few ms (Android)
+function midiNativeListen(){
+  const T = window.__TAURI__;
+  try {
+    const ch = new T.core.Channel(); ch.onmessage = m => midiIn(m.data, m.port);
+    T.core.invoke('midi_in_listen', {onEvent: ch}).then(mode => {
+      if (mode === 'poll') setInterval(async () => { try { (await T.core.invoke('midi_in_poll')).forEach(m => midiIn(m.data, m.port)); } catch (e) {} }, 8);
+    }).catch(() => {});
+  } catch (e) {}
+}
+// audio-clock time → the performance.now() moment it's heard (MIDI is timed against that)
+function audioPerf(t){
+  if (ENG.on) return ENG.perfAt(t) + (S.midiNudge || 0);
+  const c = A.ctx, ts = c.getOutputTimestamp && c.getOutputTimestamp();
+  const p = ts && ts.performanceTime > 0 ? ts.performanceTime + (t - ts.contextTime) * 1000 : performance.now() + (t - c.currentTime + (c.outputLatency || c.baseLatency || 0)) * 1000;
+  return p + (S.midiNudge || 0);
+}
+function midiAt(t, bytes, pair, cut){ MIDI.q.push({at: audioPerf(t), bytes, pair, cut}); }
+function midiNow(bytes){ MIDI.q.push({at: 0, bytes}); midiPump(); }
+function midiPump(){
+  if (!MIDI.q.length) return;
+  if (!MIDI.out) { MIDI.q.length = 0; return; }
+  const now = performance.now(), due = [], keep = [];
+  for (const e of MIDI.q) (e.at < now + 100 ? due : keep).push(e);
+  if (!due.length) return;
+  MIDI.q = keep; due.sort((a, b) => a.at - b.at);
+  due.forEach(e => {   // what's sounding, so Stop can let go of it
+    const st = e.bytes[0] & 0xf0, k = (e.bytes[0] & 15) * 128 + e.bytes[1];
+    if (st === 0x90 && e.bytes[2]) MIDI.held.set(k, e.bytes.slice(0, 2)); else if (st === 0x80 || st === 0x90) MIDI.held.delete(k);
+  });
+  if (MIDI.kind === 'web') { try { due.forEach(e => MIDI.out.port.send(e.bytes, Math.max(now, e.at))); } catch (err) {} }
+  else if (MIDI.kind === 'native') TAURI().invoke('midi_out_send', {events: due.map(e => [Math.max(0, e.at - now), e.bytes])}).catch(() => {});
+}
+// the reply's notes (playVoice sends each one here)
+function midiNote(t, dur, m, vel){
+  if (!midiSends('notes') || !A) return;
+  const ch = (S.midiCh || 1) - 1, id = ++MIDI.uid, v = Math.max(1, Math.min(127, Math.round(vel * 127)));
+  midiAt(t, [0x90 | ch, m, v], id, CAPTURE ? 1 : 0); midiAt(t + Math.max(0.03, dur), [0x80 | ch, m, 0], id);
+}
+// drop notes that haven't started by `t` (the pedal took over): their note-ons and the note-offs that go with them
+function midiCut(t){
+  const at = audioPerf(t), gone = new Set(MIDI.q.filter(e => e.cut && e.at >= at).map(e => e.pair));
+  MIDI.q = MIDI.q.filter(e => !gone.has(e.pair));
+}
+// one bar of clock: 6 ticks a 16th (24 a quarter note); swing doesn't move the clock
+function midiClockBar(r, t, first){
+  if (!midiSends('clock')) return;
+  if (first) midiAt(t - 0.001, [0xFA]);
+  const n = r.barLen * 6, dt = r.six / 6;
+  for (let k = 0; k < n; k++) midiAt(t + k * dt, [0xF8]);
+}
+function midiStop(){
+  MIDI.q = [];
+  if (!MIDI.out) return;
+  const out = [];
+  if (S.midiSend !== 'notes') out.push([0xFC]);
+  MIDI.held.forEach(([st, m]) => out.push([0x80 | (st & 15), m, 0])); MIDI.held.clear();
+  out.push([0xB0 | ((S.midiCh || 1) - 1), 123, 0]);   // all notes off
+  out.forEach(b => midiNow(b));
+}
+
+/* ---------- footswitch and expression pedal ----------
+   Learn each one: press Learn, then press the switch (or move the pedal). A switch can also be a computer key (a
+   Bluetooth page-turner pedal sends one). With Form: Pedal, hold the switch to play and let go for the reply; in
+   other forms the switch starts and stops the jam. The expression pedal moves the knob you choose for it. */
+const PEDAL = {on: false, exp: null, saveT: null, light: 0};
+function midiIn(data, port){
+  const st = data[0] & 0xf0, ch = data[0] & 15;
+  if (data[0] >= 0xF0) return;   // clock and other system messages
+  let ev = null;
+  if (st === 0x90 || st === 0x80) ev = {type: 'note', ch, num: data[1], val: st === 0x90 ? data[2] : 0};
+  else if (st === 0xB0) ev = {type: 'cc', ch, num: data[1], val: data[2]};
+  else if (st === 0xC0) ev = {type: 'pc', ch, num: data[1], val: 127};
+  if (!ev) return;
+  MIDI.lastIn = `${ev.type === 'cc' ? 'CC ' + ev.num : ev.type === 'note' ? 'Note ' + noteName(ev.num) : 'Program ' + (ev.num + 1)} = ${ev.val} on channel ${ch + 1}${port ? ` (${port})` : ''}`;
+  if (MIDI.learn) {
+    if (MIDI.learn === 'exp' && ev.type !== 'cc') return;
+    if (MIDI.learn === 'sw' && ev.type === 'note' && !ev.val) return;
+    const m = {type: ev.type, ch: ev.ch, num: ev.num};
+    if (MIDI.learn === 'sw') S.pedalSw = m; else S.pedalExp = m;
+    MIDI.learn = ''; save(); renderMidi(); say(`Learned: ${pedalText(m)}.`);
+    return;
+  }
+  const is = m => m && m.type === ev.type && m.num === ev.num && m.ch === ev.ch;
+  if (is(S.pedalSw)) footswitch(ev.type === 'pc' ? true : ev.val >= 64, ev.type === 'pc');
+  if (is(S.pedalExp)) expression(ev.val / 127);
+  renderPedalLive();
+}
+const pedalText = m => !m ? 'not set' : m.type === 'key' ? `the ${m.label || m.code} key` : m.type === 'cc' ? `CC ${m.num}, channel ${m.ch + 1}` : m.type === 'note' ? `note ${noteName(m.num)}, channel ${m.ch + 1}` : `program change ${m.num + 1}, channel ${m.ch + 1}`;
+function footswitch(down, pressOnly){
+  const was = PEDAL.on;
+  if (S.pedalAct === 'tap' || pressOnly) { if (!down) return; PEDAL.on = !PEDAL.on; } else PEDAL.on = down;
+  renderPedalLive();
+  if (S.form === 'pedal') {
+    if (PEDAL.on && !run) { startJam(); return; }
+    if (PEDAL.on !== was) pedalChange();
+  } else if (down) { run ? stopJam() : startJam(); }
+}
+const EXP_TARGETS = {
+  character: {name: 'Reply character (Rhythm and Notes)', keys: ['rhythmFree', 'noteFree']},
+  rhythm: {name: 'Rhythm', keys: ['rhythmFree']}, notes: {name: 'Notes', keys: ['noteFree']},
+  musicianship: {name: 'Theory', keys: ['musicianship']}, kraft: {name: 'Kraftwerk machine', keys: ['kraft']},
+  lead: {name: 'Lead', keys: ['lead']}, wah: {name: 'Wah', keys: ['wah']}, bend: {name: 'Bend', keys: ['bend']},
+  replyVol: {name: 'Reply volume', keys: ['replyVol']}, off: {name: 'Nothing (off)', keys: []},
+};
+function expression(v){
+  PEDAL.exp = v;
+  const tg = EXP_TARGETS[S.expTo] || EXP_TARGETS.character;
+  tg.keys.forEach(k => { S[k] = Math.round(v * 100); });
+  if (!tg.keys.length) return;
+  applyVolumes(); KNOBS.forEach(k => k.render()); if (tg.keys.includes('musicianship') || tg.keys.includes('kraft')) musNote();
+  clearTimeout(PEDAL.saveT); PEDAL.saveT = setTimeout(save, 400);
+}
+document.addEventListener('keydown', e => {
+  if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (MIDI.learn === 'sw' && e.code !== 'Escape') { e.preventDefault(); S.pedalSw = {type: 'key', code: e.code, label: e.key.length === 1 ? e.key.toUpperCase() : e.key}; MIDI.learn = ''; save(); renderMidi(); say(`Learned: ${pedalText(S.pedalSw)}.`); return; }
+  if (MIDI.learn && e.code === 'Escape') { MIDI.learn = ''; renderMidi(); return; }
+  if (S.pedalSw && S.pedalSw.type === 'key' && e.code === S.pedalSw.code) { e.preventDefault(); e.stopImmediatePropagation(); footswitch(true); }
+}, true);
+document.addEventListener('keyup', e => { if (S.pedalSw && S.pedalSw.type === 'key' && e.code === S.pedalSw.code && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); footswitch(false); } }, true);
+function renderMidi(){
+  const sel = $('midiOut'); if (!sel) return;
+  sel.innerHTML = '';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); return o; };
+  add('', 'Off');
+  MIDI.outs.forEach(o => add(o.name, o.name));
+  if (S.midiOut && !MIDI.outs.some(o => o.name === S.midiOut)) add(S.midiOut, `${S.midiOut} (not plugged in)`);
+  sel.value = S.midiOut || '';
+  ($('ms-' + S.midiSend) || $('ms-both')).checked = true;
+  $('midiCh').value = S.midiCh || 1; $('midiNudge').value = S.midiNudge || 0; $('midiNudgeOut').textContent = (S.midiNudge > 0 ? '+' : '') + (S.midiNudge || 0) + ' ms';
+  $('midiOn').hidden = MIDI.ok;
+  $('midiHint').textContent = MIDI.msg || (!MIDI.ok ? 'Turn on MIDI to choose an output and to use a MIDI pedal board.'
+    : `${MIDI.outs.length} MIDI out${MIDI.outs.length === 1 ? '' : 's'}, ${MIDI.ins.length} in${MIDI.ins.length === 1 ? '' : 's'}${MIDI.kind === 'native' ? ' (through the app)' : ''}. ` +
+      (S.midiOut ? 'Turn the Reply knob down to hear only your synth.' : 'Choose an output to send the reply’s notes and the clock.'));
+  ($('pa-' + (S.pedalAct === 'tap' ? 'tap' : 'hold'))).checked = true;
+  $('swInfo').textContent = MIDI.learn === 'sw' ? 'Press the footswitch (or a key)…' : pedalText(S.pedalSw);
+  $('expInfo').textContent = MIDI.learn === 'exp' ? 'Move the expression pedal…' : pedalText(S.pedalExp);
+  $('learnSw').textContent = MIDI.learn === 'sw' ? 'Cancel' : 'Learn';
+  $('learnExp').textContent = MIDI.learn === 'exp' ? 'Cancel' : 'Learn';
+  $('expTo').value = EXP_TARGETS[S.expTo] ? S.expTo : 'character';
+  renderPedalLive();
+}
+function renderPedalLive(){
+  const l = $('swLight'); if (!l) return;
+  l.classList.toggle('on', PEDAL.on);
+  $('expBar').style.width = PEDAL.exp == null ? '0' : Math.round(PEDAL.exp * 100) + '%';
+  $('midiLast').textContent = MIDI.lastIn ? 'Last heard: ' + MIDI.lastIn : '';
+  const pl = $('pedalLight'); if (pl) { pl.hidden = S.form !== 'pedal'; pl.classList.toggle('on', PEDAL.on); }
+}
+
 makeKnob('kLead', 'lead', 'Lead: how often the reply starts an idea of its own', '#cfc8de', v => v < 3 ? 'Only answers' : v < 35 ? 'Now and then' : v < 70 ? 'Often' : 'Mostly leads');
 makeKnob('kClick', 'clickVol', 'Beat volume: click or drums', '#cfc8de', v => v + '%');
 makeKnob('kReply', 'replyVol', 'Reply volume', '#cfc8de', v => v + '%');
@@ -3170,6 +3577,7 @@ function renderFormStrip(force){
   if (!force && key === formShown) return; formShown = key;
   box.textContent = '';
   const lab = document.createElement('span'); lab.className = 'formlab'; lab.textContent = (FORMS[S.form] || FORMS.even).name; box.appendChild(lab);
+  if (S.form === 'pedal') { const t = document.createElement('span'); t.className = 'tnote'; t.textContent = S.pedalSw ? 'Your turn while the footswitch is down; the reply plays until you press it again' : 'Set up the footswitch in Setup (MIDI pedal or a key)'; box.appendChild(t); return; }
   if (!form) { const t = document.createElement('span'); t.className = 'tnote'; t.textContent = 'A new pattern each time you start'; box.appendChild(t); return; }
   const unit = Math.max(10, Math.min(18, 260 / form.reduce((a, [y, m]) => a + y + m, 0)));
   form.forEach(([y, m], i) => {
@@ -3284,7 +3692,7 @@ function renderBeatGrid(){
       b.className = (BE.hits.some(h => h[0] === k && h[1] === p) ? 'on ' : '') + (inBar === 0 ? 'bar ' : clicks.includes(inBar) ? 'beat' : '');
       b.setAttribute('aria-label', `${name}, bar ${Math.floor(p / barLen) + 1}, 16th ${inBar + 1}`);
       b.addEventListener('click', () => { const i = BE.hits.findIndex(h => h[0] === k && h[1] === p);
-        if (i >= 0) BE.hits.splice(i, 1); else { BE.hits.push([k, p, PADVEL[k]]); BE.passes.push([[k, p]]); if (A) drum(k, A.ctx.currentTime, PADVEL[k]); }
+        if (i >= 0) BE.hits.splice(i, 1); else { BE.hits.push([k, p, PADVEL[k]]); BE.passes.push([[k, p]]); if (A) drum(k, clockNow(), PADVEL[k]); }
         syncBeatEditor(); });
       box.appendChild(b);
     });
@@ -3305,7 +3713,7 @@ function beStop(){
 }
 function beSchedule(){
   const R = BE && BE.rec; if (!R) return;
-  const horizon = A.ctx.currentTime + 0.2;
+  const horizon = clockNow() + 0.2;
   while (R.t0 + R.nextBar * R.barDur < horizon) {
     const b = R.nextBar, t = R.t0 + b * R.barDur;
     if (b === 0) R.m.clicks.forEach((p, i) => playClick(t + posTime(p, R), i === 0, 'count'));
@@ -3320,10 +3728,10 @@ function beSchedule(){
 // a tap: play it now; while recording, snap it to the grid (where you heard the beat) and keep it
 function padHit(k){
   if (!A || !BE) return;
-  const now = A.ctx.currentTime; drum(k, now, PADVEL[k]);
+  const now = clockNow(); drum(k, now, PADVEL[k]);
   const pad = document.querySelector(`.pad[data-k="${k}"]`); if (pad) { pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90); }
   const R = BE.rec; if (!R || !R.recording) return;
-  const heard = now - (A.ctx.outputLatency || 0) - 0.025;              // what you heard, less a touch of tap delay
+  const heard = now - outLat() - 0.025;              // what you heard, less a touch of tap delay
   const loopDur = BE.bars * R.barDur, rel = heard - (R.t0 + R.barDur);
   if (rel < -R.six * 1.5) return;                                         // still counting in
   const pass = Math.max(0, Math.floor((rel + R.six) / loopDur)), inLoop = ((rel % loopDur) + loopDur) % loopDur;
@@ -3338,7 +3746,7 @@ function padHit(k){
 function beFrame(){
   const R = BE && BE.rec;
   if (R) {
-    const now = A.ctx.currentTime - (A.ctx.outputLatency || 0), rel = now - (R.t0 + R.barDur), loopDur = BE.bars * R.barDur;
+    const now = clockNow() - outLat(), rel = now - (R.t0 + R.barDur), loopDur = BE.bars * R.barDur;
     if (rel < 0) beSay(`Count-in: ${R.m.clicks.length - Math.min(R.m.clicks.length - 1, Math.floor((now - R.t0) / R.barDur * R.m.clicks.length))}…`);
     else {
       const pass = Math.floor(rel / loopDur), pos = Math.floor(timePos(rel % loopDur, R)), step = S.beatGrid === 8 ? 2 : 1;
@@ -3428,7 +3836,7 @@ function syncBankEd(){
     const w = document.createElement('span'), play = document.createElement('button'), x = document.createElement('button');
     w.className = 'zone'; play.type = x.type = 'button'; play.textContent = noteName(z.midi); play.title = `Play ${noteName(z.midi)} (${(z.pcm.length / z.sr).toFixed(1)} s)`;
     x.className = 'x'; x.textContent = '×'; x.title = `Remove ${noteName(z.midi)}`; x.setAttribute('aria-label', `Remove ${noteName(z.midi)}`);
-    play.addEventListener('click', async () => { if (!(await ensureAudio())) return; playBank(A.ctx.currentTime + 0.03, 0.8, z.midi, 0.8, A.replyIn); });
+    play.addEventListener('click', async () => { if (!(await ensureAudio())) return; playBank(clockNow() + 0.03, 0.8, z.midi, 0.8, A.replyIn); });
     x.addEventListener('click', () => { b.zones.splice(b.zones.indexOf(z), 1); storeBank(b); syncBankEd(); });
     w.append(play, x); zb.appendChild(w);
   });
@@ -3439,17 +3847,17 @@ function openBankEd(){ $('bankEd').hidden = false; document.body.style.overflow 
 async function bankRecToggle(){
   if (bkRec) {
     const r = bkRec; bkRec = null;
-    const x = getSamples(r.t0, A.ctx.currentTime), evs = detect(x, A.ctx.sampleRate, S.sens), b = curBank();
-    const k = harvest(x, evs, A.ctx.sampleRate, b);
+    const x = getSamples(r.t0, clockNow()), evs = detect(x, clockRate(), S.sens), b = curBank();
+    const k = harvest(x, evs, clockRate(), b);
     bankSay(k ? `Kept ${k} note${k > 1 ? 's' : ''} (${evs.filter(e => e.midi != null).length} heard). Play more to fill the gaps, or replace a weak one.` : evs.length ? 'Heard playing but no clean single notes. Let each note ring a moment before the next.' : 'Heard nothing. Check the input level, or turn sensitivity up in Setup.');
     syncBankEd(); return;
   }
   if (run) { bankSay('Stop the jam first, or switch on Collect from my turns to sample while you jam.'); return; }
   if (!(await ensureAudio()) || !(await enableMic())) return;
   if (!curBank()) newBank('My sounds');
-  bkRec = {t0: A.ctx.currentTime};
+  bkRec = {t0: clockNow()};
   bankSay('Recording. Play single notes, one at a time, letting each ring. Press Stop and keep when you’re done (up to 40 s).');
-  setTimeout(() => { if (bkRec && A.ctx.currentTime - bkRec.t0 > 39) bankRecToggle(); }, 40000);
+  setTimeout(() => { if (bkRec && clockNow() - bkRec.t0 > 39) bankRecToggle(); }, 40000);
   syncBankEd();
 }
 buildPatchUI();
@@ -3471,7 +3879,7 @@ $('bkClear').addEventListener('click', () => { const b = curBank(); if (!b) retu
 $('bkResetPatch').addEventListener('click', () => { const b = curBank(); if (!b) return; b.patch = {...PATCH_DEFAULTS}; storeBank(b); syncBankEd(); });
 $('bkTest').addEventListener('click', async () => {
   const b = curBank(); if (!b || !(await ensureAudio())) return;
-  const k = lastKey || {root: 9, mode: 'minor'}, t = A.ctx.currentTime + 0.05, sp = 60 / S.bpm / 2;
+  const k = lastKey || {root: 9, mode: 'minor'}, t = clockNow() + 0.05, sp = 60 / S.bpm / 2;
   let m = nearestRoot(Math.round((INST().lo + INST().hi) / 2), k);
   [0, 1, 2, 4, 2, 1, 0].forEach((_, i) => { playBank(t + i * sp, i === 6 ? sp * 3 : sp * 0.9, m, 0.75, A.replyIn); m = steps(m, i < 3 ? 1 : -1, k); });
 });
@@ -3746,6 +4154,24 @@ $('libImport').addEventListener('change', async e => {
     say(`Imported: ${added} new, ${updated} updated.`);
   } catch (err) { say(`Couldn't import that file: ${err.message}.`, true); }
 });
+
+/* --- MIDI and pedal controls --- */
+for (let c = 1; c <= 16; c++) { const o = document.createElement('option'); o.value = c; o.textContent = c; $('midiCh').appendChild(o); }
+Object.entries(EXP_TARGETS).forEach(([k, t]) => { const o = document.createElement('option'); o.value = k; o.textContent = t.name; $('expTo').appendChild(o); });
+$('midiOn').addEventListener('click', () => midiInit());
+$('midiOut').addEventListener('change', async e => { S.midiOut = e.target.value; save(); await midiPickOut(); renderMidi(); });
+document.querySelectorAll('input[name=midiSend]').forEach(el => el.addEventListener('change', e => { S.midiSend = e.target.value; save(); renderMidi(); }));
+$('midiCh').addEventListener('change', e => { S.midiCh = +e.target.value; save(); });
+$('midiNudge').addEventListener('input', e => { S.midiNudge = +e.target.value; save(); renderMidi(); });
+document.querySelectorAll('input[name=pedalAct]').forEach(el => el.addEventListener('change', e => { S.pedalAct = e.target.value; PEDAL.on = false; save(); renderMidi(); }));
+$('expTo').addEventListener('change', e => { S.expTo = e.target.value; save(); });
+[['learnSw', 'sw'], ['learnExp', 'exp']].forEach(([id, what]) => $(id).addEventListener('click', async () => {
+  if (MIDI.learn === what) { MIDI.learn = ''; renderMidi(); return; }
+  MIDI.learn = what; renderMidi();
+  if (!(await midiInit()) && what === 'exp') { MIDI.learn = ''; renderMidi(); }
+}));
+renderMidi();
+if (S.midiOut || (S.pedalSw && S.pedalSw.type !== 'key') || S.pedalExp) midiInit();
 
 syncUI(); buildPips(); fit(); renderLib(); renderSongPanel(); renderFormStrip(true); requestAnimationFrame(frame);
 </script>
