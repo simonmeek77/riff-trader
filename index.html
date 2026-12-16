@@ -229,6 +229,9 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
 .stopbig{font:800 18px var(--display);padding:12px 26px;border:none;border-radius:999px;background:var(--warn);color:#230803}
 .playnote{flex:1;min-width:0;margin:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:480px) and (orientation:landscape){ body.playing .phase{font-size:30px} body.playing .where{font-size:12px;margin-top:2px} body.playing .stage{gap:6px} body.playing .formstrip{min-height:0} }
+/* recording */
+.recb{font:700 14px var(--mono);padding:10px 14px;border-radius:999px;color:var(--warn);border-color:var(--line);white-space:nowrap}
+.recb.on{background:var(--warn);color:#230803;border-color:var(--warn)}
 /* MIDI and pedals */
 .pedrow{gap:10px}
 .pedname{font:600 13px var(--body);color:var(--fg)}
@@ -358,6 +361,7 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
       <div class="legend"><span><i style="background:var(--you)"></i>You</span><span><i style="background:var(--me)"></i>Reply</span></div>
       <div class="playbar" id="playbar">
         <button type="button" id="stopBtn2" class="stopbig">Stop</button>
+        <button type="button" class="recb" id="recBtn2" aria-pressed="false" title="Record the jam to a WAV file">● Rec</button>
         <p class="playnote" id="playNote"></p>
         <button type="button" class="small" id="ctlBtn">Controls</button>
       </div>
@@ -412,6 +416,7 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
 
     <div class="go">
       <button id="startBtn" type="button">Start</button>
+      <button type="button" class="recb" id="recBtn" aria-pressed="false" title="Record the jam to a WAV file">● Rec</button>
       <button type="button" class="small" id="viewBtn" hidden>Back to the play view</button>
       <div class="meterwrap"><span id="meterLab">Input level</span><div class="meter"><div id="meterFill"></div></div></div>
     </div>
@@ -653,6 +658,19 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
       <button type="button" class="led wide" id="predictBtn" aria-pressed="true"><i></i>Answer on time (guess the end of my phrase)</button>
       <p class="hint">The mic and the listening take a moment, so it decides just before your turn ends and guesses your last notes from your earlier phrases or the song's riffs. It shows what it guessed.</p>
     </div>
+    <div class="ctl" id="recBox">
+      <span class="lab">Recording</span>
+      <div class="seg" role="radiogroup" aria-label="Record">
+        <label><input type="radio" name="recWhat" value="mix" id="rw-mix"><span>Everything, mixed</span></label>
+        <label><input type="radio" name="recWhat" value="split" id="rw-split"><span>You left, app right</span></label>
+      </div>
+      <div class="row">
+        <div class="seg" role="radiogroup" aria-label="Bits"><label><input type="radio" name="recBits" value="16" id="rb-16"><span>16-bit</span></label><label><input type="radio" name="recBits" value="24" id="rb-24"><span>24-bit</span></label></div>
+        <button type="button" class="led" id="recBeatBtn" aria-pressed="true"><i></i>With the beat</button>
+      </div>
+      <div class="row"><span class="hint" id="recWhere" style="flex:1"></span><button type="button" class="small" id="recFolder">Choose folder</button></div>
+      <p class="hint" id="recHint"></p>
+    </div>
     <div class="ctl" id="midiBox">
       <span class="lab">MIDI</span>
       <button type="button" class="small" id="midiOn">Turn on MIDI</button>
@@ -702,13 +720,13 @@ const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
 const APP_VERSION = 16;
-const DEFAULTS = {midiOut:'', midiSend:'both', midiCh:1, midiNudge:0, pedalSw:null, pedalExp:null, pedalAct:'hold', expTo:'character', hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {recWhat:'mix', recBits:16, recBeat:true, recDir:'', recDirName:'', midiOut:'', midiSend:'both', midiCh:1, midiNudge:0, pedalSw:null, pedalExp:null, pedalAct:'hold', expTo:'character', hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
 if (S.beats) { const m = S.beats + '/4'; if (['2/4','3/4','4/4','5/4'].includes(m)) S.meter = m; delete S.beats; }   // older saved settings
 // settings that belong to this device, not to a session or song
-const DEVICE_KEYS = ['midiOut', 'midiSend', 'midiCh', 'midiNudge', 'pedalSw', 'pedalExp', 'pedalAct', 'expTo', 'hearing', 'inChBy', 'clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
+const DEVICE_KEYS = ['recWhat', 'recBits', 'recBeat', 'recDir', 'recDirName', 'midiOut', 'midiSend', 'midiCh', 'midiNudge', 'pedalSw', 'pedalExp', 'pedalAct', 'expTo', 'hearing', 'inChBy', 'clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
 const JAM_KEYS = Object.keys(DEFAULTS).filter(k => !DEVICE_KEYS.includes(k));
 const pickSettings = () => Object.fromEntries(JAM_KEYS.map(k => [k, S[k]]));
 const LIB = {mode: 'free', sessionId: null, songId: null, sessions: [], songs: []};
@@ -730,7 +748,7 @@ const save = () => {
 /* ---------- audio graph ---------- */
 let A = null;        // {ctx, master, click, reply, demo, inputBus, rec}
 // the clock everything is timed on: the page's audio clock, or the native engine's when it's on (the installed app)
-const ENG = {on: false, sr: 48000, now: () => 0, perfAt: t => performance.now(), cut(){}, stopAll(){}, outLat: () => 0};
+const ENG = {on: false, sr: 48000, now: () => 0, perfAt: t => performance.now(), cut(){}, stopAll(){}, outLat: () => 0, recStart(){}, recStop(){}};
 const clockNow = () => ENG.on ? ENG.now() : A.ctx.currentTime;
 const clockRate = () => ENG.on ? ENG.sr : A.ctx.sampleRate;
 const outLat = () => ENG.on ? ENG.outLat() : (A.ctx.outputLatency || 0);
@@ -763,7 +781,7 @@ async function ensureAudio(){
   const wet = ctx.createGain(); wet.gain.value = 0.22; reply.connect(verb).connect(wet).connect(master);
   const inputBus = ctx.createGain();
   const demo = ctx.createGain(); demo.gain.value = 0.9; demo.connect(master); demo.connect(inputBus);
-  A = {ctx, master, click, reply, demo, inputBus, replyIn, wahDry, wahWet, wahF, trem, tremLfo, tremDepth};
+  A = {ctx, master, click, reply, demo, inputBus, wet, replyIn, wahDry, wahWet, wahF, trem, tremLfo, tremDepth};
   applyVolumes();
   if (S.outDev) await applyOutput();
   await applyRouting();
@@ -867,7 +885,8 @@ function routeMic(){
     if (!A.split) A.split = A.ctx.createChannelSplitter(2);
     try { A.split.disconnect(); } catch (e) {}
     micSrc.connect(A.split); A.split.connect(A.inputBus, S.inCh === '2' ? 1 : 0);
-  } else micSrc.connect(A.inputBus);
+    if (A.youRec) A.split.connect(A.youRec, S.inCh === '2' ? 1 : 0);
+  } else { micSrc.connect(A.inputBus); if (A.youRec) micSrc.connect(A.youRec); }
   watchInput();
   const tr = micStream && micStream.getAudioTracks()[0], st = tr && tr.getSettings ? tr.getSettings() : {};
   const mono = st.channelCount === 1;
@@ -1235,8 +1254,9 @@ const ZONE_MAX = 40;
 function openBankDB(){
   return new Promise(res => {
     try {
-      const rq = indexedDB.open('riffTrader', 1);
-      rq.onupgradeneeded = () => rq.result.createObjectStore('banks', {keyPath: 'id'});
+      if (bankDB) return res(bankDB);
+      const rq = indexedDB.open('riffTrader', 2);   // 2: adds where recordings go (a folder chosen in the browser)
+      rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains('banks')) db.createObjectStore('banks', {keyPath: 'id'}); if (!db.objectStoreNames.contains('handles')) db.createObjectStore('handles', {keyPath: 'id'}); };
       rq.onsuccess = () => { bankDB = rq.result; res(bankDB); };
       rq.onerror = () => res(null);
     } catch (e) { res(null); }
@@ -2887,6 +2907,7 @@ function stopJam(){
   if (!run) return;
   clearInterval(run.timer); run.timeouts.forEach(clearTimeout);
   midiStop(); if (ENG.on) ENG.stopAll();
+  if (REC.on) recStop();
   run.sources.forEach(s => { try { s.stop(); } catch (e) {} });
   try { run.wake && run.wake.release(); } catch (e) {}
   run = null;
@@ -3452,6 +3473,181 @@ function midiStop(){
   out.push([0xB0 | ((S.midiCh || 1) - 1), 123, 0]);   // all notes off
   out.forEach(b => midiNow(b));
 }
+
+/* ---------- record the jam ----------
+   Records what you hear and what you play into a WAV file (the sample rate of the audio device, 16 or 24-bit stereo):
+   everything mixed, or you on the left and the app on the right. Your playing reaches the app late by the mic delay,
+   so the app's side is held back by the same amount to line them up. Where it goes:
+   - the installed app: a file in a folder you choose (Music\Riff Trader at first; on Android, Music/Riff Trader);
+   - Chrome or Edge on a PC: a file in a folder you choose, written as it goes;
+   - otherwise (a phone's browser): kept in memory and saved as a download when you stop, with a warning as it grows. */
+const REC = {on: false, how: '', bytes: 0, t0: 0, chunks: [], file: null, writer: null, node: null, max: 0, warned: false, name: '', dirName: '', dir: null, busy: false};
+// the recorder's core: lines your input up with the app's sound, mixes or splits, and packs 16 or 24-bit samples.
+// It runs in an AudioWorklet (or, where those can't load, such as a page opened from a file, on the page itself)
+const WAVCORE = `class WavCore{
+  constructor(d,post){this.post=post;this.mode=d.mode;this.bits=d.bits;this.delay=Math.max(0,d.delay|0);this.size=this.delay+4096;this.rl=new Float32Array(this.size);this.rr=new Float32Array(this.size);this.w=0;
+    this.frames=8192;this.bps=this.bits/8;this.out=new Uint8Array(this.frames*2*this.bps);this.dv=new DataView(this.out.buffer);this.n=0;}
+  flush(){if(this.n){this.post({pcm:this.out.slice(0,this.n*2*this.bps)});this.n=0;}}
+  put(v,o){v=v>1?1:v<-1?-1:v;if(this.bits===16)this.dv.setInt16(o,v*32767,true);else{const x=Math.round(v*8388607);this.out[o]=x&255;this.out[o+1]=(x>>8)&255;this.out[o+2]=(x>>16)&255;}}
+  run(aL,aR,yy,len){for(let i=0;i<len;i++){const l=aL?aL[i]:0,r=aR?aR[i]:0,me=yy?yy[i]:0;
+      this.rl[this.w]=l;this.rr[this.w]=r;const k=(this.w-this.delay+this.size)%this.size;const dl=this.rl[k],dr=this.rr[k];this.w=(this.w+1)%this.size;
+      let L,R;if(this.mode==='split'){L=me;R=(dl+dr)*0.5;}else{L=dl+me*0.8;R=dr+me*0.8;}
+      const o=this.n*2*this.bps;this.put(L,o);this.put(R,o+this.bps);this.n++;
+      if(this.n>=this.frames)this.flush();}}}`;
+const RECW = WAVCORE + `
+class WavRec extends AudioWorkletProcessor{constructor(){super();this.c=null;this.port.onmessage=e=>{const d=e.data;
+    if(d.start)this.c=new WavCore(d,m=>this.port.postMessage(m));
+    if(d.stop&&this.c){this.c.flush();this.c=null;this.port.postMessage({done:true});}};}
+  process(inputs){if(this.c){const a=inputs[0],y=inputs[1],aL=a&&a[0],yy=y&&y[0];this.c.run(aL,a&&(a[1]||a[0]),yy,(aL||yy||{length:128}).length);}return true;}}
+registerProcessor('wavrec',WavRec);`;
+const WavCore = new Function(WAVCORE + '\nreturn WavCore;')();
+function wavHeader(sr, bits, dataBytes){
+  const h = new DataView(new ArrayBuffer(44)), w = (o, s) => { for (let i = 0; i < 4; i++) h.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); h.setUint32(4, 36 + dataBytes, true); w(8, 'WAVE'); w(12, 'fmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 2, true);
+  h.setUint32(24, sr, true); h.setUint32(28, sr * 2 * bits / 8, true); h.setUint16(32, 2 * bits / 8, true); h.setUint16(34, bits, true); w(36, 'data'); h.setUint32(40, dataBytes, true);
+  return new Uint8Array(h.buffer);
+}
+const recRate = () => A ? clockRate() : 48000;
+const recPerMin = () => recRate() * 2 * (S.recBits === 24 ? 3 : 2) * 60;
+const isPhone = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const inApp = () => !!(document.querySelector('meta[name=riff-trader-shell]') && TAURI());
+const canPickDir = () => !!window.showDirectoryPicker && !isPhone();
+// how much may be kept in memory before it stops and saves (phones especially)
+function recMemLimit(){ const gb = navigator.deviceMemory || (isPhone() ? 2 : 4); return Math.round(gb * 1024 * 1024 * 1024 * (isPhone() ? 0.12 : 0.2)); }
+function recFileName(){
+  const d = new Date(), p = n => String(n).padStart(2, '0'), it = curItem();
+  return `Riff Trader${it ? ' - ' + it.name.replace(/[\\/:*?"<>|]+/g, '-') : ''} ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}.wav`;
+}
+// the folder chosen in Chrome or Edge on a PC (kept on this device, in the browser's storage)
+async function recDirHandle(){
+  if (REC.dir) return REC.dir;
+  if (!(await openBankDB())) return null;
+  return new Promise(res => { try { const rq = bankDB.transaction('handles').objectStore('handles').get('recDir'); rq.onsuccess = () => { REC.dir = rq.result ? rq.result.h : null; res(REC.dir); }; rq.onerror = () => res(null); } catch (e) { res(null); } });
+}
+async function pickRecFolder(){
+  try {
+    if (inApp()) { const p = await TAURI().invoke('pick_folder', {start: S.recDir || null}); if (p) { S.recDir = p; save(); } }
+    else if (canPickDir()) {
+      const h = await window.showDirectoryPicker({id: 'riff-trader-rec', mode: 'readwrite', startIn: 'music'});
+      REC.dir = h; S.recDirName = h.name; save();
+      if (await openBankDB()) bankDB.transaction('handles', 'readwrite').objectStore('handles').put({id: 'recDir', h});
+    }
+  } catch (e) { if (e && e.name !== 'AbortError') say(`Couldn't use that folder (${e.message || e}).`, true); }
+  renderRec();
+}
+async function recStart(){
+  if (REC.on || REC.busy) return;
+  REC.busy = true;
+  try {
+    await ensureAudio();
+    const sr = recRate(), bits = S.recBits === 24 ? 24 : 16, name = recFileName();
+    Object.assign(REC, {bytes: 0, chunks: [], file: null, writer: null, name, warned: false, max: 0, t0: performance.now()});
+    if (inApp()) {
+      if (!S.recDir) { try { S.recDir = await TAURI().invoke('rec_default_dir'); save(); } catch (e) {} }
+      const path = await TAURI().invoke('rec_open', {dir: S.recDir || '', name, sr, bits});
+      REC.how = 'app'; REC.file = path;
+    } else {
+      const dir = canPickDir() ? await recDirHandle() : null;
+      let ok = false;
+      if (dir) {
+        try {
+          if ((await dir.queryPermission({mode: 'readwrite'})) !== 'granted' && (await dir.requestPermission({mode: 'readwrite'})) !== 'granted') throw new Error('not allowed');
+          const fh = await dir.getFileHandle(name, {create: true}); REC.writer = await fh.createWritable(); await REC.writer.write(wavHeader(sr, bits, 0));
+          REC.how = 'folder'; ok = true;
+        } catch (e) { say(`Couldn't write to ${dir.name} (${e.message || e}): recording in memory instead.`, true); }
+      }
+      if (!ok) { REC.how = 'memory'; REC.max = recMemLimit(); }
+    }
+    if (ENG.on) await ENG.recStart(REC, sr, bits);
+    else await recGraph(true, sr, bits);
+    REC.on = true;
+    say(REC.how === 'memory' ? `Recording, in memory (about ${Math.round(recPerMin() / 1048576)} MB a minute): it saves as a download when you stop.` : `Recording to ${REC.how === 'app' ? REC.file : (REC.dir ? REC.dir.name + '/' : '') + name}.`);
+  } catch (e) { say(`Couldn't start recording (${e.message || e}).`, true); REC.on = false; }
+  REC.busy = false; renderRec();
+}
+// Web Audio: the app's sound (the reply, reverb and demo, and the beat if wanted) and your input go into the recorder
+async function recGraph(on, sr, bits){
+  if (!on) { if (REC.node) REC.node.port.postMessage({stop: true}); return; }
+  const ctx = A.ctx, opts = {start: true, mode: S.recWhat === 'split' ? 'split' : 'mix', bits, delay: S.input === 'mic' ? Math.round(Math.max(0, S.latency) / 1000 * sr) : 0};
+  if (!A.recBus) {
+    A.recBus = ctx.createGain(); A.youRec = ctx.createGain();
+    A.recBus.channelCount = 2; A.recBus.channelCountMode = 'explicit';
+    A.reply.connect(A.recBus); A.wet.connect(A.recBus); A.demo.connect(A.youRec);   // demo riffs stand in for you
+  }
+  try { A.click.disconnect(A.recBus); } catch (e) {}
+  if (S.recBeat) A.click.connect(A.recBus);
+  routeMic();
+  const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
+  const unhook = node => { try { A.recBus.disconnect(node); A.youRec.disconnect(node); node.disconnect(); sink.disconnect(); } catch (er) {} };
+  try {
+    if (A.wavrecReady === false) throw new Error('no worklet');
+    if (!A.wavrecReady) { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([RECW], {type: 'application/javascript'}))); A.wavrecReady = true; }
+    const node = new AudioWorkletNode(ctx, 'wavrec', {numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1]});
+    A.recBus.connect(node, 0, 0); A.youRec.connect(node, 0, 1); node.connect(sink);
+    node.port.onmessage = e => { if (e.data.pcm) recChunk(e.data.pcm); if (e.data.done) { unhook(node); recClose(); } };
+    node.port.postMessage(opts);
+    REC.node = node;
+  } catch (e) {
+    // no AudioWorklet here: the same recorder on the page (a ScriptProcessor), fed the app's two channels and your input
+    A.wavrecReady = false;
+    const sp = ctx.createScriptProcessor(4096, 3, 1), mg = ctx.createChannelMerger(3), sp2 = ctx.createChannelSplitter(2);
+    A.recBus.connect(sp2); sp2.connect(mg, 0, 0); sp2.connect(mg, 1, 1); A.youRec.connect(mg, 0, 2); mg.connect(sp); sp.connect(sink);
+    const core = new WavCore(opts, m => recChunk(m.pcm));
+    sp.onaudioprocess = ev => { const ib = ev.inputBuffer; if (core) core.run(ib.getChannelData(0), ib.getChannelData(1), ib.getChannelData(2), ib.length); };
+    REC.node = {port: {postMessage: m => { if (m.stop) { core.flush(); sp.onaudioprocess = null; try { A.recBus.disconnect(sp2); A.youRec.disconnect(mg); sp.disconnect(); sink.disconnect(); } catch (er) {} recClose(); } }}};
+  }
+}
+let recQ = Promise.resolve();
+function recChunk(pcm){
+  REC.bytes += pcm.length;
+  if (REC.how === 'memory') {
+    REC.chunks.push(pcm);
+    if (!REC.warned && REC.bytes > REC.max * 0.75) { REC.warned = true; say(`The recording is using ${Math.round(REC.bytes / 1048576)} MB of memory. It stops and saves at ${Math.round(REC.max / 1048576)} MB, so this ${isPhone() ? 'phone' : 'device'} doesn't run out.`, true); }
+    if (REC.bytes >= REC.max) recStop();
+  } else if (REC.how === 'folder') recQ = recQ.then(() => REC.writer && REC.writer.write(pcm)).catch(e => { say(`Recording stopped: couldn't write the file (${e.message || e}).`, true); recStop(); });
+  else if (REC.how === 'app') recQ = recQ.then(() => TAURI().invoke('rec_write', pcm)).catch(e => { say(`Recording stopped: couldn't write the file (${e}).`, true); recStop(); });
+}
+async function recStop(){
+  if (!REC.on) return;
+  REC.on = false; renderRec();
+  if (ENG.on) { await ENG.recStop(); recClose(); } else recGraph(false);
+}
+async function recClose(){
+  await recQ;
+  const sr = recRate(), bits = S.recBits === 24 ? 24 : 16, mins = REC.bytes / recPerMin(), len = mins >= 1 ? `${Math.floor(mins)} min ${Math.round((mins % 1) * 60)} s` : `${Math.round(mins * 60)} s`;
+  try {
+    if (REC.how === 'memory') {
+      const blob = new Blob([wavHeader(sr, bits, REC.bytes), ...REC.chunks], {type: 'audio/wav'}); REC.chunks = [];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = REC.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      say(`Saved ${REC.name} (${len}) to your downloads.`);
+    } else if (REC.how === 'folder') {
+      await REC.writer.seek(0); await REC.writer.write(wavHeader(sr, bits, REC.bytes)); await REC.writer.close(); REC.writer = null;
+      say(`Saved ${REC.name} (${len}) in ${REC.dir.name}.`);
+    } else if (REC.how === 'app') { const p = await TAURI().invoke('rec_close'); say(`Saved ${len} to ${p}.`); }
+  } catch (e) { say(`Couldn't finish the recording (${e.message || e}).`, true); }
+  renderRec();
+}
+function renderRec(){
+  const b = $('recBtn'); if (!b) return;
+  [b, $('recBtn2')].forEach(x => { x.classList.toggle('on', REC.on); x.setAttribute('aria-pressed', REC.on ? 'true' : 'false'); });
+  recTick();
+  ($('rw-' + (S.recWhat === 'split' ? 'split' : 'mix'))).checked = true; ($('rb-' + (S.recBits === 24 ? 24 : 16))).checked = true;
+  $('recBeatBtn').setAttribute('aria-pressed', S.recBeat ? 'true' : 'false');
+  const where = inApp() ? (S.recDir || (isPhone() ? 'Music/Riff Trader' : 'Music\\Riff Trader')) : canPickDir() ? (S.recDirName ? `the ${S.recDirName} folder` : 'your downloads (choose a folder to write it as it goes)') : 'memory, then your downloads';
+  $('recWhere').textContent = 'Saves to: ' + where;
+  $('recFolder').hidden = !(inApp() && !isPhone()) && !canPickDir();
+  const mb = recPerMin() / 1048576, rate = A ? `${(recRate() / 1000).toFixed(recRate() % 1000 ? 1 : 0)} kHz` : 'the audio device’s sample rate';
+  let t = `WAV, ${rate}, ${S.recBits === 24 ? 24 : 16}-bit stereo: about ${mb.toFixed(mb < 10 ? 1 : 0)} MB a minute.`;
+  if (!inApp() && !canPickDir()) t += ` It's kept in memory until you stop; at about ${Math.round(recMemLimit() / 1048576)} MB (${Math.floor(recMemLimit() / recPerMin())} minutes) it stops and saves, so the ${isPhone() ? 'phone' : 'device'} doesn't run out.`;
+  if (S.clickRoute === 'device') t += ' The click in your headphones isn’t recorded.';
+  $('recHint').textContent = t;
+}
+function recTick(){
+  const s = REC.on ? (performance.now() - REC.t0) / 1000 : 0, txt = REC.on ? `● ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} · ${Math.round(REC.bytes / 1048576)} MB` : '● Rec';
+  [$('recBtn'), $('recBtn2')].forEach(x => { if (x && x.textContent !== txt) x.textContent = txt; });
+}
+setInterval(() => { if (REC.on) recTick(); }, 500);
 
 /* ---------- footswitch and expression pedal ----------
    Learn each one: press Learn, then press the switch (or move the pedal). A switch can also be a computer key (a
@@ -4155,6 +4351,13 @@ $('libImport').addEventListener('change', async e => {
   } catch (err) { say(`Couldn't import that file: ${err.message}.`, true); }
 });
 
+/* --- recording controls --- */
+[$('recBtn'), $('recBtn2')].forEach(b => b.addEventListener('click', () => REC.on ? recStop() : recStart()));
+document.querySelectorAll('input[name=recWhat]').forEach(el => el.addEventListener('change', e => { S.recWhat = e.target.value; save(); renderRec(); }));
+document.querySelectorAll('input[name=recBits]').forEach(el => el.addEventListener('change', e => { S.recBits = +e.target.value; save(); renderRec(); }));
+$('recBeatBtn').addEventListener('click', () => { S.recBeat = !S.recBeat; save(); renderRec(); });
+$('recFolder').addEventListener('click', pickRecFolder);
+renderRec();
 /* --- MIDI and pedal controls --- */
 for (let c = 1; c <= 16; c++) { const o = document.createElement('option'); o.value = c; o.textContent = c; $('midiCh').appendChild(o); }
 Object.entries(EXP_TARGETS).forEach(([k, t]) => { const o = document.createElement('option'); o.value = k; o.textContent = t.name; $('expTo').appendChild(o); });
