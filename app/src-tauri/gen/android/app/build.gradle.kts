@@ -39,7 +39,7 @@ android {
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "app.rifftrader.jam"
-        minSdk = 24
+        minSdk = 26   // AAudio (the native audio engine) needs Android 8
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")

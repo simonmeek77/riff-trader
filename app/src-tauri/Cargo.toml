@@ -23,8 +23,16 @@ serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 tauri = { version = "2.13.0", features = [] }
 tauri-plugin-log = "2"
+# the native audio engine (installed app): WASAPI on Windows, AAudio on Android; ASIO is driven directly (src/asio.rs)
+cpal = "0.16"
 
 # updates: desktop only (Android can't replace itself)
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+# MIDI on the desktop (Android uses its own MIDI, through MidiPlugin.kt), and choosing a folder for recordings
+midir = "0.10"
+tauri-plugin-dialog = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Registry", "Win32_System_Threading"] }
