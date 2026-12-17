@@ -7,6 +7,24 @@ outside the key, and so on. Then it's your turn again, round and round.
 
 Everything is in one file, `index.html`. No build step, no server code, no data leaves the device.
 
+## The screen: tabs, no scrolling
+
+The page never scrolls. Under the title are five tabs, and Start (with Rec and the input level) stays
+pinned at the bottom whichever is open:
+
+- **Jam:** the turn display, the form strip and the phrase roll, with tempo, time, form, bars and beat
+  underneath.
+- **Reply:** the rack. On a wide screen it's all on one screen; on a phone it has three sub-tabs:
+  *Character* (style, what the reply plays, Rhythm, Notes, Swing), *Levels & expression* (Memory, Lead,
+  Beat, Reply, Bend, Wah, Tremolo) and *Musicianship* (the three pedals).
+- **Songs:** Freeform, sessions and songs, Export and Import, and the song's riffs. The chip by the title
+  says which one you're in (tap it to come here).
+- **Heard:** what you played, the key and chords, your feel, and what the reply did.
+- **Setup:** sub-tabs for *Instrument*, *Audio*, *Listening*, *Record*, *MIDI* and *Pedals*.
+
+The tab (and each sub-tab) you were on is remembered on the device. If a screen is too small for a tab
+(a very small phone, or a phone on its side), that tab scrolls on its own; the rest of the screen stays put.
+
 ## Freeform, sessions and songs
 
 The bar at the top picks how you're jamming:
@@ -226,9 +244,9 @@ choose **My sound bank** as the Reply sound (or *Use as the reply sound* in the 
 ## Playing live: timing, leading and the play view
 
 - **Play view:** pressing Start fills the screen with the turn display, the form strip and the
-  phrase roll, with Stop at the bottom. On a landscape phone your bars and the reply sit side by
+  phrase roll, with Stop and Rec at the bottom. On a landscape phone your bars and the reply sit side by
   side; on a portrait phone your lane is on top and the reply's underneath. **Controls** goes
-  back to the full page without stopping.
+  back to the tabs without stopping.
 - **Answer on time** (Setup, on by default): the mic and the listening take a moment, so the
   reply is decided just before your turn ends. The last few notes it couldn't hear yet are
   guessed from a song riff or one of your recent phrases that started the same way (or, in a
@@ -245,8 +263,94 @@ choose **My sound bank** as the Reply sound (or *Use as the reply sound* in the 
 - **Beat** is now three buttons (Click, Count-in only, Drums), and the K S H lights by the beat
   lights flash with the drum kit. The version number is in the top corner.
 
-Later idea: a foot pedal (for example a Bluetooth page-turner) to say "my turn" and
-"your turn" instead of fixed bar counts.
+## Hearing models
+
+Setup → Listening → **Hearing** chooses how it listens, so a newer model can be rolled back:
+
+- **Sharper (v17)**, the default: as v14–v16, and also
+  - follows the pitch through each note, so **hammer-ons, pull-offs and slides** are heard as notes (a new
+    pitch that holds for 60 ms; a bend on its way, vibrato or an octave slip don't count);
+  - **plays down overtones** when reading a chord (a partial on the 3rd, 5th, 6th or 7th harmonic of a
+    strong lower one counts for much less), so fewer wrong roots and single notes aren't called chords;
+  - knows **6th, minor 6th, half-diminished (m7♭5), augmented, add 9 and 7sus4** chords.
+  On 399 synthesised guitar chords it named 74% of the v16 shapes right (v16: 61%), and of 135 single notes
+  it called 1 a chord (v16: 6). Not yet tried on a real guitar.
+- **Chords (v14–v16):** single notes and strummed chords, as before.
+- **Single notes (v13):** no chord hearing; a strum is heard as one note.
+
+It belongs to the device, like the mic settings.
+
+## MIDI out and MIDI clock
+
+Setup → MIDI. **Turn on MIDI**, then choose a **MIDI out** and what it sends:
+
+- **Notes:** the reply's notes (chords and double stops too, and its talk-over notes) on the channel you
+  choose, with velocity. Turn the Reply knob down to hear only your synth.
+- **Clock:** MIDI clock, 24 a quarter note, with Start at the count-in and Stop when you stop; it follows
+  tempo changes. Swing doesn't move the clock.
+- **Notes and clock** (the default).
+
+Everything is timed to sound with what you hear; **Timing** nudges it if your synth is a little late or
+early. Notes wait in a queue and go out about a tenth of a second ahead, so Stop (or taking over with the
+pedal) still cancels ones the reply hasn't played. MIDI works in Chrome and Edge (PC and Android phone) and
+in the installed apps (the Android app through the phone's own MIDI, as its window has no Web MIDI).
+
+## Footswitch and expression pedal
+
+Setup → Pedals. For a USB MIDI pedal board (such as a DOREMIDI MPC-10) on a PC or a phone:
+
+- **Footswitch:** press **Learn**, then the switch. It works with a switch that sends a CC (down at 64 and
+  up), a note, or a program change. A computer key can be the footswitch too (press Learn, then the key),
+  so a Bluetooth page-turner pedal works. **Hold** means down while held; **Tap on, tap off** suits a
+  latching switch.
+- **Expression pedal:** press **Learn** and move it. Choose what it moves: by default the *reply
+  character* (Rhythm and Notes together, from Mirror to Wild), or Rhythm, Notes, Theory, Kraftwerk, Lead,
+  Wah, Bend or Reply volume. The knob turns as you move the pedal (experimental).
+- The lights by each show it working, and the last message heard is shown underneath.
+
+**Form: Pedal** (Jam → Form) makes the turns follow the footswitch: hold it and it's your turn; let go and
+the reply takes over and keeps playing, a new take each phrase, until you press it again. Each change
+happens at the next bar line ("Over to you at the next bar"). Your turn can be any length: it listens to the
+last 8 bars of it, and each phrase of the reply is as long as your turn, up to 4 bars. Pressing the
+footswitch when stopped starts the jam. With *The app* starting, it plays ideas of its own until you come
+in. In the other forms the footswitch starts and stops the jam.
+
+## Record the jam
+
+**● Rec** by Start (and in the play view) records what you hear and what you play into a WAV file; it shows
+the time and size as it goes, and stops (and saves) when you stop the jam. Setup → Record:
+
+- **Everything, mixed**, or **You left, app right** (your playing on one side, the reply on the other).
+- **16 or 24-bit**, at the audio device's sample rate (Setup says the format and how many MB a minute:
+  about 11 MB at 48 kHz, 16-bit). **With the beat** puts the click or drums in too.
+- Your playing reaches the app late by the mic delay, so the app's side is held back by the same amount
+  to line them up.
+- **Where it goes:** in the installed app, a folder you choose (Music\Riff Trader at first; on Android,
+  Music/Riff Trader). In Chrome or Edge on a PC, a folder you choose (**Choose folder**), written as it goes;
+  without one, your downloads. On a phone's browser it's kept in memory and saved as a download when you
+  stop: Setup says how long it can be, it warns at three quarters, and it stops and saves before the phone
+  runs short (a share of the phone's memory, about 12%).
+- The click in Headphones mode (a second output device) isn't recorded.
+
+## The native audio engine (installed app)
+
+Setup → Audio → **Audio engine: Native (low latency)**, in the Windows and Android apps. It plays the
+reply, the click and the drums, and hears your instrument, straight through the audio device with small
+buffers, all on one sample clock:
+
+- **Windows:** **ASIO**, an audio interface's own driver (Focusrite USB ASIO and the like; the app talks to
+  the driver directly, and *ASIO settings* opens the driver's panel), or **WASAPI** for any other device.
+  *Automatic* picks an interface's ASIO driver if there is one.
+- **Android:** **AAudio**, the phone's low-latency audio.
+- **Buffer:** 32 to 512 samples (128 by default; at 48 kHz, 128 is 2.7 ms). Setup shows what it's running
+  at, the delay out and in, and glitches (try a bigger buffer if there are any).
+
+The page still decides everything: it sends each note with the time it's due, and gets your playing back
+stamped with the engine's clock, so listening, guessing the end of your phrase, the reply and the timing work
+as before, only with less delay to cover. The sounds (plucked string, electric piano, vibes, synth, your sound
+bank, click, 808 kit, wah, tremolo, room) are the same ones made natively. Recording happens inside the engine.
+Press **Measure** (Mic delay) once with it. Only one program can use most ASIO drivers at a time, so close a
+DAW using the interface first. **Browser** goes back to the page's own audio.
 
 ## Hearing chords, and latency
 
@@ -281,8 +385,8 @@ Setup (under Mic delay) shows where the delay goes: the device's own output dela
 close to the end of your turn it decides. It warns when the output delay is high (over 80 ms), which is
 usually Bluetooth.
 
-Still to come: a native audio engine for the installed apps (RFT-15: ASIO on Windows, AAudio on Android),
-and machine-learning pitch detection (RFT-12), which would add a model of several megabytes.
+The native audio engine (RFT-15) is now in the installed apps (see above). Still to come: machine-learning
+pitch detection (RFT-12), which would add a model of several megabytes.
 
 ## When the mic shows nothing
 
@@ -411,6 +515,14 @@ without it, installed copies can't be updated and everyone has to reinstall by h
 
 The app icon is drawn in `app/icon.svg`; `npx tauri icon icon.svg` makes every size from it.
 
+**The app's own code** (`app/src-tauri/src/`): `engine.rs` and `dsp.rs` are the native audio engine and its
+sounds; `asio.rs` drives ASIO drivers directly on Windows (no ASIO SDK needed to build); `native.rs` holds the
+commands the page calls (the engine, writing recordings, choosing a folder); `midi.rs` is MIDI through the app
+(midir on the desktop). Android's MIDI is `gen/android/app/src/main/java/app/rifftrader/jam/MidiPlugin.kt`.
+To try a build without touching an installed copy's settings, give it its own identifier, for example
+`TAURI_CONFIG='{"identifier":"app.rifftrader.test"}'` before `cargo build` (a test build's WebView keeps its
+data under that name).
+
 The Windows installer isn't code-signed yet, so Windows shows "Windows protected your PC" the
 first time: More info, then Run anyway.
 
@@ -431,3 +543,5 @@ needs to be hosted somewhere with https, such as GitHub Pages. Then open the lin
 - If "You played" misses notes, raise sensitivity; if it hears notes you didn't play, lower it.
 - Single notes track best. Chords give one pitch (roughly the strongest note).
 - Space bar starts and stops on a PC.
+- For the least delay in the Windows app with an audio interface, use Audio engine: Native with its ASIO
+  driver, and Measure the mic delay once.

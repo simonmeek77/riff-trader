@@ -12,7 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: a single stage column (turn display → phrase roll → readout → controls); controls move to a side column on wide screens */
+/* Layout: the screen is locked (the page never scrolls): a header, tabs (Jam, Reply, Songs, Heard, Setup), the open tab, and the
+   Start bar pinned at the bottom. Reply and Setup have sub-tabs where a screen can't hold everything at once. */
 :root{
   --bg:#16131d; --panel:#1f1b29; --panel2:#272236; --line:#352f47; --fg:#efeaf6; --muted:#9d95b2;
   --you:#f2b84b; --me:#5ccbc2; --warn:#ff7a66;
@@ -25,9 +26,40 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--fg)}
-body{font:15px/1.45 var(--body);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-tap-highlight-color:transparent}
-.wrap{max-width:1180px;margin:0 auto;padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
-@media (min-width:920px){.wrap{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.top{grid-column:1/-1}.controls{grid-row:2/span 3;grid-column:2}}
+html,body{height:100%}
+body{font:15px/1.45 var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1180px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;
+  padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:calc(var(--gob,80px) + 10px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top,.tabs{flex:none}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button,.subtabs button{flex:1 1 0;max-width:170px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 6px 7px;color:var(--muted);font:600 14px var(--body);white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--you)}
+.subtabs{display:flex;gap:2px;margin:0 0 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.subtabs button{font-size:13px;padding:6px 6px 5px;max-width:200px;flex:1 1 auto}
+@media (max-width:420px){ .subtabs button{font-size:12px;padding:6px 3px 5px} }
+.subtabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--me)}
+.panes{flex:1;min-height:0;position:relative}
+.pane{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
+.pane[hidden]{display:none!important}
+#pane-jam .stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#pane-jam .rollbox{flex:1 1 auto;height:auto;min-height:110px}
+.libchip{font:500 12px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libchip:hover{border-color:var(--muted);color:var(--fg)}
+/* Reply: all three groups side by side where there's room; otherwise one at a time */
+.rack .subtabs{margin:12px 14px 0}
+.rgroups{display:grid;gap:0 18px}
+@media (min-width:920px) and (min-height:640px){
+  .rack .subtabs{display:none}
+  .rgroups{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"char levels" "char mus"}
+  .rgrp[data-g="char"]{grid-area:char} .rgrp[data-g="levels"]{grid-area:levels} .rgrp[data-g="mus"]{grid-area:mus}
+  .rgrp[data-g="levels"] .rack-sub:first-child{margin-top:12px}
+}
+@media not ((min-width:920px) and (min-height:640px)){ .rack[data-sub] .rgrp:not([data-g]){display:none} .rack[data-sub="char"] .rgrp:not([data-g="char"]),.rack[data-sub="levels"] .rgrp:not([data-g="levels"]),.rack[data-sub="mus"] .rgrp:not([data-g="mus"]){display:none} .rgrp .rack-sub:first-child{margin-top:12px;border-top:0} }
+/* Setup: one group at a time, its settings in columns */
+.controls[data-sub="inst"] .sgrp:not([data-g="inst"]),.controls[data-sub="audio"] .sgrp:not([data-g="audio"]),.controls[data-sub="listen"] .sgrp:not([data-g="listen"]),
+.controls[data-sub="rec"] .sgrp:not([data-g="rec"]),.controls[data-sub="midi"] .sgrp:not([data-g="midi"]),.controls[data-sub="pedal"] .sgrp:not([data-g="pedal"]){display:none}
+.sgrp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px 22px;align-items:start}
 .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 h1{font:800 clamp(28px,6vw,40px)/1 var(--display);letter-spacing:-.02em;margin:0}
 h1 span{color:var(--you)} h1 em{font-style:normal;color:var(--me)}
@@ -141,12 +173,11 @@ button.armed{border-color:var(--warn);color:var(--warn)}
 .empty{color:var(--muted)}
 
 /* Start bar: pinned to the bottom of the screen so Start (and the input meter) is always in reach while setting up */
-.go{display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:fixed;left:0;right:0;bottom:0;z-index:20;
+.go{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;position:fixed;left:0;right:0;bottom:0;z-index:20;
   background:rgba(22,19,29,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid var(--line);
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px),calc((100% - 1180px) / 2 + 16px));
   padding-right:max(16px,env(safe-area-inset-right,0px),calc((100% - 1180px) / 2 + 16px))}
-.wrap{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 @media (max-width:400px){.go #startBtn{padding:14px 22px;min-width:112px}.go .meterwrap{min-width:90px}}
 .transport{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
 .tgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -193,10 +224,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .chlv i{display:block;height:100%;width:0;background:var(--me)}
 .meter{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}
 #meterFill{height:100%;width:0;background:linear-gradient(90deg,var(--me),var(--you) 70%,var(--warn))}
-.msg{margin:0;color:var(--you);min-height:1.45em;font-size:14px}
+.msg{margin:0;color:var(--you);font-size:13px;flex:1 1 100%;order:9}
+.msg:empty{display:none}
 .msg.bad{color:var(--warn)}
 
-.controls{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:16px;min-width:0}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px 16px;min-width:0}
 .controls h2{margin:0;font:800 18px var(--display)}
 .ctl{display:grid;gap:6px}
 .ctl>label,.ctl>.lab{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:500}
@@ -218,7 +250,7 @@ select{font:500 15px var(--body);background:var(--panel2);color:var(--fg);border
 /* play view: while playing, the stage fills the screen */
 .playbar{display:none}
 body.playing{overflow:hidden}
-body.playing .top,body.playing .library,body.playing .transport,body.playing .go,body.playing .msg,body.playing .rack,body.playing .readout,body.playing .controls,body.playing .legend{display:none}
+body.playing .top,body.playing .tabs,body.playing .transport,body.playing .go,body.playing .legend{display:none}
 body.playing .stage{position:fixed;inset:0;z-index:30;border-radius:0;border-width:0;box-shadow:none;display:flex;flex-direction:column;gap:10px;
   padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px));
   padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
@@ -315,6 +347,27 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
 .recbtn.on{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
 .usebtn{margin-left:auto;font:800 16px var(--display);padding:12px 20px;border:none;border-radius:999px;background:var(--you);color:#1d1606}
 @media (orientation:landscape) and (max-height:500px){ .bepads{grid-template-columns:repeat(4,1fr);min-height:110px} }
+/* small screens (last, so these win) */
+@media (max-width:600px){
+  .top .sub{display:none}
+  h1{font-size:26px}
+  .transport{gap:8px 10px;padding:10px 12px}
+  .transport .tlab{display:none}
+  #barsGroup .tlab{display:inline;width:auto}
+  .transport .tgroup{flex-wrap:nowrap;gap:6px}
+  .lcd .tbtn{width:30px;height:32px;font-size:18px} .lcd input{width:3ch} .lcd .unit{margin:0 4px 0 1px} .tap{height:38px;padding:6px 10px}
+  .lcdsel{font-size:18px;padding:5px 8px} .formsel{font-size:14px;max-width:9.5em}
+  .mini.bars span{padding:6px 8px}
+  .beatgroup{flex-wrap:wrap}
+  .beatbtns span{padding:6px 2px;font-size:10.5px;letter-spacing:.02em;line-height:1.15;text-align:center;gap:4px}
+  #beOpen{padding:5px 10px;font-size:12px}
+  .stage .where{font-size:13px}
+  .stage{padding:12px;gap:8px}
+  .stage .legend{display:none}
+  .phase{font-size:34px}
+  .lcd input{font-size:22px}
+}
+@media (max-height:720px){ .stage .legend{display:none} .stage{gap:8px;padding:12px} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -323,31 +376,21 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
   <header class="top">
     <h1><span>Riff</span> <em>Trader</em></h1>
     <span class="sub">Play a phrase. It plays something back. Keep trading.</span>
+    <span class="libchip" id="libChip"></span>
     <button type="button" class="upd" id="updBtn" hidden></button>
     <span class="ver" id="ver"></span>
   </header>
 
-  <div class="main">
-    <section class="library" aria-label="Freeform, session or song">
-      <div class="librow">
-        <div class="seg libmode" role="radiogroup" aria-label="How to jam">
-          <label><input type="radio" name="libmode" value="free" id="lib-free"><span>Freeform</span></label>
-          <label><input type="radio" name="libmode" value="session" id="lib-session"><span>Session</span></label>
-          <label><input type="radio" name="libmode" value="song" id="lib-song"><span>Song</span></label>
-        </div>
-        <div class="libfile">
-          <button type="button" class="small" id="libExport">Export</button>
-          <button type="button" class="small" id="libImportBtn">Import</button>
-          <input type="file" id="libImport" accept="application/json,.json" hidden>
-        </div>
-      </div>
-      <div class="librow" id="libPick" hidden>
-        <select id="libSelect" aria-label="Which one"></select>
-        <input id="libName" maxlength="60" aria-label="Name">
-        <button type="button" class="small" id="libDelete">Delete</button>
-      </div>
-      <p class="libnote" id="libNote"></p>
-    </section>
+  <nav class="tabs" role="tablist" aria-label="Riff Trader">
+    <button type="button" role="tab" id="tab-jam" data-tab="jam" aria-selected="true">Jam</button>
+    <button type="button" role="tab" id="tab-reply" data-tab="reply" aria-selected="false">Reply</button>
+    <button type="button" role="tab" id="tab-songs" data-tab="songs" aria-selected="false">Songs</button>
+    <button type="button" role="tab" id="tab-heard" data-tab="heard" aria-selected="false">Heard</button>
+    <button type="button" role="tab" id="tab-setup" data-tab="setup" aria-selected="false">Setup</button>
+  </nav>
+
+  <div class="panes">
+    <div class="pane" id="pane-jam" role="tabpanel" aria-labelledby="tab-jam">
     <section class="stage" id="stage" data-phase="idle" aria-live="polite">
       <div class="head">
         <div>
@@ -413,17 +456,16 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
       </div>
       <p class="pending" id="pendingNote" hidden></p>
     </section>
-
-    <div class="go">
-      <button id="startBtn" type="button">Start</button>
-      <button type="button" class="recb" id="recBtn" aria-pressed="false" title="Record the jam to a WAV file">● Rec</button>
-      <button type="button" class="small" id="viewBtn" hidden>Back to the play view</button>
-      <div class="meterwrap"><span id="meterLab">Input level</span><div class="meter"><div id="meterFill"></div></div></div>
     </div>
-    <p class="msg" id="msg" role="status"></p>
 
+    <div class="pane" id="pane-reply" role="tabpanel" aria-labelledby="tab-reply" hidden>
     <section class="rack" aria-label="Reply character">
       <div class="rack-title"><span>Reply character</span><span class="rack-hint">Drag up or down. Double-tap to reset.</span></div>
+      <div class="subtabs" role="tablist" aria-label="Reply character">
+        <button type="button" role="tab" data-sub="char" aria-selected="true">Character</button><button type="button" role="tab" data-sub="levels" aria-selected="false">Levels &amp; expression</button><button type="button" role="tab" data-sub="mus" aria-selected="false">Musicianship</button>
+      </div>
+      <div class="rgroups">
+      <div class="rgrp" data-g="char">
       <div class="presets" role="radiogroup" aria-label="Style">
         <label><input type="radio" name="style" value="open" id="stOpen"><span><i></i>Open</span></label>
         <label><input type="radio" name="style" value="jazz" id="stJazz"><span><i></i>Jazz</span></label>
@@ -460,6 +502,9 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
           </div>
         </div>
       </div>
+      </div>
+      <div class="rgrp" data-g="levels">
+      <div class="rack-title rack-sub"><span>Levels and memory</span><span class="rack-hint">How much, how often</span></div>
       <div class="knobs">
         <div class="kslot"><div class="knob" id="kMemory"></div><div class="klab">Memory</div><div class="kval" id="kMemoryVal"></div></div>
         <div class="kslot"><div class="knob" id="kLead"></div><div class="klab">Lead</div><div class="kval" id="kLeadVal"></div></div>
@@ -472,6 +517,8 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
         <div class="kslot"><div class="knob" id="kWah"></div><div class="klab">Wah</div><div class="kval" id="kWahVal"></div></div>
         <div class="kslot"><div class="knob" id="kTrem"></div><div class="klab">Tremolo</div><div class="kval" id="kTremVal"></div></div>
       </div>
+      </div>
+      <div class="rgrp" data-g="mus">
       <div class="rack-title rack-sub"><span>Musicianship</span><span class="rack-hint">Theory, rule-breaking, and the machine</span></div>
       <div class="chain" role="group" aria-label="The reply goes through Musicianship, then Zappa, then Kraftwerk">
         <span class="jack" aria-hidden="true">In</span>
@@ -495,13 +542,41 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
         <span class="jack" aria-hidden="true">Out</span>
       </div>
       <p class="hint musnote" id="musNote"></p>
+      </div>
+      </div>
     </section>
+    </div>
 
-    <section class="readout">
+    <div class="pane" id="pane-songs" role="tabpanel" aria-labelledby="tab-songs" hidden>
+    <section class="library" aria-label="Freeform, session or song">
+      <div class="librow">
+        <div class="seg libmode" role="radiogroup" aria-label="How to jam">
+          <label><input type="radio" name="libmode" value="free" id="lib-free"><span>Freeform</span></label>
+          <label><input type="radio" name="libmode" value="session" id="lib-session"><span>Session</span></label>
+          <label><input type="radio" name="libmode" value="song" id="lib-song"><span>Song</span></label>
+        </div>
+        <div class="libfile">
+          <button type="button" class="small" id="libExport">Export</button>
+          <button type="button" class="small" id="libImportBtn">Import</button>
+          <input type="file" id="libImport" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="librow" id="libPick" hidden>
+        <select id="libSelect" aria-label="Which one"></select>
+        <input id="libName" maxlength="60" aria-label="Name">
+        <button type="button" class="small" id="libDelete">Delete</button>
+      </div>
+      <p class="libnote" id="libNote"></p>
+    </section>
       <div class="card songcard" id="songPanel" hidden>
         <div class="songtop"><h2>Song riffs</h2><span class="tnote" id="songKey"></span></div>
         <div id="riffList"></div>
       </div>
+    </div>
+
+    <div class="pane" id="pane-heard" role="tabpanel" aria-labelledby="tab-heard" hidden>
+    <section class="readout" aria-label="What it heard and what the reply did">
+      
       <div class="card"><h2>You played</h2><p id="youPlayed" class="empty">Nothing yet</p><p class="guess" id="youGuess" hidden></p></div>
       <div class="card"><h2>Sounds like</h2><p id="keyOut" class="empty">Waiting for your first phrase</p></div>
       <div class="card"><h2>Your feel</h2><p id="feelOut" class="empty">Measured from your offbeats</p></div>
@@ -513,7 +588,167 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
         <div class="moverow"><span class="mk mem">Ideas</span><ul class="tags" id="memMoves"><li>Brings back earlier riffs, yours and its own, now and then</li></ul></div>
       </div>
     </section>
+    </div>
+
+    <div class="pane" id="pane-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+  <section class="controls" aria-label="Setup">
+    <div class="subtabs" role="tablist" aria-label="Setup">
+      <button type="button" role="tab" data-sub="inst" aria-selected="true">Instrument</button><button type="button" role="tab" data-sub="audio" aria-selected="false">Audio</button><button type="button" role="tab" data-sub="listen" aria-selected="false">Listening</button><button type="button" role="tab" data-sub="rec" aria-selected="false">Record</button><button type="button" role="tab" data-sub="midi" aria-selected="false">MIDI</button><button type="button" role="tab" data-sub="pedal" aria-selected="false">Pedals</button>
+    </div>
+    <div class="sgroups">
+    <div class="sgrp" data-g="inst">
+      <div class="ctl">
+        <label for="instrument">You're playing</label>
+        <select id="instrument"><option value="guitar">Guitar</option><option value="bass">Bass</option><option value="keys">Keys (single notes)</option><option value="voice">Voice or horn</option><option value="any">Anything</option></select>
+        <p class="hint">Sets the pitch range it listens for, and keeps the reply in your instrument's range.</p>
+      </div>
+      <div class="ctl">
+        <label for="voice">Reply sound</label>
+        <select id="voice"><option value="pluck">Plucked string</option><option value="keys">Electric piano</option><option value="synth">Synth lead</option><option value="vibes">Vibes</option><option value="bank">My sound bank</option></select>
+        <button type="button" class="small" id="bankOpen">Sound banks</button>
+        <p class="hint" id="bankHint"></p>
+      </div>
+      <div class="ctl">
+        <span class="lab">Listen to</span>
+        <div class="seg" role="radiogroup" aria-label="Input">
+          <label><input type="radio" name="input" value="mic" id="inMic"><span>Microphone</span></label>
+          <label><input type="radio" name="input" value="demo" id="inDemo"><span>Demo riffs</span></label>
+        </div>
+        <p class="hint">Demo riffs plays a made-up guitar phrase on your turn, so you can hear how it trades without a guitar. With the mic, headphones or a little distance from the speaker help, so the reply doesn't get heard as you.</p>
+      </div>
+    </div>
+    <div class="sgrp" data-g="audio">
+      <div class="ctl" id="engBox" hidden>
+        <span class="lab">Audio engine</span>
+        <div class="seg" role="radiogroup" aria-label="Audio engine">
+          <label><input type="radio" name="engine" value="web" id="eg-web"><span>Browser (as before)</span></label>
+          <label><input type="radio" name="engine" value="native" id="eg-native"><span>Native (low latency)</span></label>
+        </div>
+        <div id="engMore" class="ctl" hidden>
+          <label for="engDev">Device</label>
+          <select id="engDev"></select>
+          <div id="engInRow" class="ctl"><label for="engIn">Input</label><select id="engIn"></select></div>
+          <div class="row"><label class="lab" for="engBuf" style="flex:1">Buffer</label>
+            <select id="engBuf" style="width:auto"><option value="32">32 samples</option><option value="64">64 samples</option><option value="128">128 samples</option><option value="256">256 samples</option><option value="512">512 samples</option></select>
+            <button type="button" class="small" id="engPanel">ASIO settings</button></div>
+        </div>
+        <p class="hint" id="engHint"></p>
+      </div>
+      <div class="ctl">
+        <div id="inDevWrap" class="ctl"><label for="inDev">Input device</label>
+        <select id="inDev"><option value="">Default input</option></select></div>
+        <span class="lab">Input channel</span>
+        <div class="seg" role="radiogroup" aria-label="Input channel">
+          <label><input type="radio" name="inCh" value="both" id="ch-both"><span>Both</span></label>
+          <label><input type="radio" name="inCh" value="1" id="ch-1"><span>Input 1</span></label>
+          <label><input type="radio" name="inCh" value="2" id="ch-2"><span>Input 2</span></label>
+        </div>
+        <div class="chlv" id="chLevels" aria-hidden="true" hidden><span>1</span><b><i></i></b><span>2</span><b><i></i></b></div>
+        <p class="hint" id="devHint">On an audio interface, pick the input your guitar is plugged into. Choosing an input opens it, so the level meter shows it working.</p>
+        <div id="outRow" class="ctl">
+          <label for="outDev">Output device</label>
+          <select id="outDev"><option value="">Default output</option></select>
+        </div>
+        <span class="lab">Click and drums go to</span>
+        <div class="seg" role="radiogroup" aria-label="Click and drums go to">
+          <label><input type="radio" name="clickRoute" value="mix" id="cr-mix"><span>Together</span></label>
+          <label><input type="radio" name="clickRoute" value="split" id="cr-split"><span>Left only</span></label>
+          <label><input type="radio" name="clickRoute" value="out34" id="cr-out34"><span>Outputs 3–4</span></label>
+          <label id="crDevLab"><input type="radio" name="clickRoute" value="device" id="cr-device"><span>Headphones</span></label>
+        </div>
+        <div id="clickDevRow" class="ctl" hidden>
+          <label for="clickDev">Headphones (click device)</label>
+          <select id="clickDev"><option value="">Default output</option></select>
+          <label for="clickNudge">Click timing <output id="nudgeOut"></output></label>
+          <input type="range" id="clickNudge" min="-150" max="150" step="1">
+        </div>
+        <p class="hint" id="routeHint"></p>
+      </div>
+    </div>
+    <div class="sgrp" data-g="listen">
+      <div class="ctl">
+        <label for="hearing">Hearing</label>
+        <select id="hearing"></select>
+        <p class="hint" id="hearHint"></p>
+      </div>
+      <div class="ctl">
+        <label for="sens">Note pickup sensitivity <output id="sensOut"></output></label>
+        <input type="range" id="sens" min="1" max="10" step="1">
+      </div>
+      <div class="ctl">
+        <label for="latency">Mic delay <output id="latOut"></output></label>
+        <div class="row"><input type="range" id="latency" min="0" max="400" step="1"><button type="button" id="calBtn">Measure</button></div>
+        <p class="hint">How late your playing reaches the app. Measure plays 8 clicks: hit muted strings exactly on each one.</p>
+        <p class="hint latinfo" id="latInfo"></p>
+        <button type="button" class="led wide" id="autoLatBtn" aria-pressed="true"><i></i>Check it from the count-in clicks</button>
+        <p class="hint">Without headphones the mic hears the count-in click, and it sets the delay from that. With headphones it hears nothing and leaves it alone.</p>
+      </div>
+      <div class="ctl">
+        <button type="button" class="led wide" id="predictBtn" aria-pressed="true"><i></i>Answer on time (guess the end of my phrase)</button>
+        <p class="hint">The mic and the listening take a moment, so it decides just before your turn ends and guesses your last notes from your earlier phrases or the song's riffs. It shows what it guessed.</p>
+      </div>
+    </div>
+    <div class="sgrp" data-g="rec">
+      <div class="ctl" id="recBox">
+        <span class="lab">Recording</span>
+        <div class="seg" role="radiogroup" aria-label="Record">
+          <label><input type="radio" name="recWhat" value="mix" id="rw-mix"><span>Everything, mixed</span></label>
+          <label><input type="radio" name="recWhat" value="split" id="rw-split"><span>You left, app right</span></label>
+        </div>
+        <div class="row">
+          <div class="seg" role="radiogroup" aria-label="Bits"><label><input type="radio" name="recBits" value="16" id="rb-16"><span>16-bit</span></label><label><input type="radio" name="recBits" value="24" id="rb-24"><span>24-bit</span></label></div>
+          <button type="button" class="led" id="recBeatBtn" aria-pressed="true"><i></i>With the beat</button>
+        </div>
+        <div class="row"><span class="hint" id="recWhere" style="flex:1"></span><button type="button" class="small" id="recFolder">Choose folder</button></div>
+        <p class="hint" id="recHint"></p>
+      </div>
+    </div>
+    <div class="sgrp" data-g="midi">
+      <div class="ctl" id="midiBox">
+        <span class="lab">MIDI</span>
+        <button type="button" class="small" id="midiOn">Turn on MIDI</button>
+        <label for="midiOut">MIDI out</label>
+        <select id="midiOut"><option value="">Off</option></select>
+        <div class="seg" role="radiogroup" aria-label="MIDI out sends">
+          <label><input type="radio" name="midiSend" value="both" id="ms-both"><span>Notes and clock</span></label>
+          <label><input type="radio" name="midiSend" value="notes" id="ms-notes"><span>Notes</span></label>
+          <label><input type="radio" name="midiSend" value="clock" id="ms-clock"><span>Clock</span></label>
+        </div>
+        <div class="two">
+          <label class="lab" for="midiCh">Channel <select id="midiCh"></select></label>
+          <label class="lab" for="midiNudge">Timing <output id="midiNudgeOut"></output></label>
+        </div>
+        <input type="range" id="midiNudge" min="-100" max="100" step="1" aria-label="MIDI timing">
+        <p class="hint" id="midiHint"></p>
+      </div>
+      </div>
+    <div class="sgrp" data-g="pedal">
+      <div class="ctl" id="pedalBox">
+        <span class="lab">Footswitch and expression pedal</span>
+        <div class="row pedrow"><i class="swlight" id="swLight"></i><span class="pedname">Footswitch</span><span class="pedinfo" id="swInfo"></span><button type="button" class="small" id="learnSw">Learn</button></div>
+        <div class="seg" role="radiogroup" aria-label="Footswitch acts">
+          <label><input type="radio" name="pedalAct" value="hold" id="pa-hold"><span>Hold: down while held</span></label>
+          <label><input type="radio" name="pedalAct" value="tap" id="pa-tap"><span>Tap on, tap off</span></label>
+        </div>
+        <div class="row pedrow"><b class="expwrap"><i id="expBar"></i></b><span class="pedname">Expression</span><span class="pedinfo" id="expInfo"></span><button type="button" class="small" id="learnExp">Learn</button></div>
+        <label for="expTo">Expression pedal moves</label>
+        <select id="expTo"></select>
+        <p class="hint">With Form: Pedal, hold the footswitch to play and let go for the reply; it plays until you press it again, each change at the next bar. In other forms the footswitch starts and stops the jam. A computer key (or a Bluetooth page-turner pedal) can be the footswitch too: press Learn, then the key.</p>
+        <p class="hint" id="midiLast"></p>
+      </div>
+    </div>
+    </div>
+  </section>
+    </div>
   </div>
+
+    <div class="go">
+      <button id="startBtn" type="button">Start</button>
+      <button type="button" class="recb" id="recBtn" aria-pressed="false" title="Record the jam to a WAV file">● Rec</button>
+      <button type="button" class="small" id="viewBtn" hidden>Back to the play view</button>
+      <div class="meterwrap"><span id="meterLab">Input level</span><div class="meter"><div id="meterFill"></div></div></div>
+      <p class="msg" id="msg" role="status"></p>
+    </div>
 
   <section class="beated" id="beatEd" hidden aria-label="Make a beat">
     <div class="behead"><h2>Make a beat</h2><span class="tnote" id="beInfo"></span><button type="button" class="small" id="beClose">Close</button></div>
@@ -585,124 +820,6 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
       <button type="button" class="small" id="bkResetPatch">Reset the patch</button>
     </div>
   </section>
-
-  <section class="controls" aria-label="Settings">
-    <h2>Setup</h2>
-    <div class="ctl">
-      <label for="instrument">You're playing</label>
-      <select id="instrument"><option value="guitar">Guitar</option><option value="bass">Bass</option><option value="keys">Keys (single notes)</option><option value="voice">Voice or horn</option><option value="any">Anything</option></select>
-      <p class="hint">Sets the pitch range it listens for, and keeps the reply in your instrument's range.</p>
-    </div>
-    <div class="ctl">
-      <label for="voice">Reply sound</label>
-      <select id="voice"><option value="pluck">Plucked string</option><option value="keys">Electric piano</option><option value="synth">Synth lead</option><option value="vibes">Vibes</option><option value="bank">My sound bank</option></select>
-      <button type="button" class="small" id="bankOpen">Sound banks</button>
-      <p class="hint" id="bankHint"></p>
-    </div>
-    <div class="ctl">
-      <span class="lab">Listen to</span>
-      <div class="seg" role="radiogroup" aria-label="Input">
-        <label><input type="radio" name="input" value="mic" id="inMic"><span>Microphone</span></label>
-        <label><input type="radio" name="input" value="demo" id="inDemo"><span>Demo riffs</span></label>
-      </div>
-      <p class="hint">Demo riffs plays a made-up guitar phrase on your turn, so you can hear how it trades without a guitar.</p>
-    </div>
-    <div class="ctl">
-      <label for="inDev">Input device</label>
-      <select id="inDev"><option value="">Default input</option></select>
-      <span class="lab">Input channel</span>
-      <div class="seg" role="radiogroup" aria-label="Input channel">
-        <label><input type="radio" name="inCh" value="both" id="ch-both"><span>Both</span></label>
-        <label><input type="radio" name="inCh" value="1" id="ch-1"><span>Input 1</span></label>
-        <label><input type="radio" name="inCh" value="2" id="ch-2"><span>Input 2</span></label>
-      </div>
-      <div class="chlv" id="chLevels" aria-hidden="true" hidden><span>1</span><b><i></i></b><span>2</span><b><i></i></b></div>
-      <p class="hint" id="devHint">On an audio interface, pick the input your guitar is plugged into. Choosing an input opens it, so the level meter shows it working.</p>
-      <div id="outRow" class="ctl">
-        <label for="outDev">Output device</label>
-        <select id="outDev"><option value="">Default output</option></select>
-      </div>
-      <span class="lab">Click and drums go to</span>
-      <div class="seg" role="radiogroup" aria-label="Click and drums go to">
-        <label><input type="radio" name="clickRoute" value="mix" id="cr-mix"><span>Together</span></label>
-        <label><input type="radio" name="clickRoute" value="split" id="cr-split"><span>Left only</span></label>
-        <label><input type="radio" name="clickRoute" value="out34" id="cr-out34"><span>Outputs 3–4</span></label>
-        <label id="crDevLab"><input type="radio" name="clickRoute" value="device" id="cr-device"><span>Headphones</span></label>
-      </div>
-      <div id="clickDevRow" class="ctl" hidden>
-        <label for="clickDev">Headphones (click device)</label>
-        <select id="clickDev"><option value="">Default output</option></select>
-        <label for="clickNudge">Click timing <output id="nudgeOut"></output></label>
-        <input type="range" id="clickNudge" min="-150" max="150" step="1">
-      </div>
-      <p class="hint" id="routeHint"></p>
-    </div>
-    <div class="ctl">
-      <label for="hearing">Hearing</label>
-      <select id="hearing"></select>
-      <p class="hint" id="hearHint"></p>
-    </div>
-    <div class="ctl">
-      <label for="sens">Note pickup sensitivity <output id="sensOut"></output></label>
-      <input type="range" id="sens" min="1" max="10" step="1">
-    </div>
-    <div class="ctl">
-      <label for="latency">Mic delay <output id="latOut"></output></label>
-      <div class="row"><input type="range" id="latency" min="0" max="400" step="1"><button type="button" id="calBtn">Measure</button></div>
-      <p class="hint">How late your playing reaches the app. Measure plays 8 clicks: hit muted strings exactly on each one.</p>
-      <p class="hint latinfo" id="latInfo"></p>
-      <button type="button" class="led wide" id="autoLatBtn" aria-pressed="true"><i></i>Check it from the count-in clicks</button>
-      <p class="hint">Without headphones the mic hears the count-in click, and it sets the delay from that. With headphones it hears nothing and leaves it alone.</p>
-    </div>
-    <div class="ctl">
-      <button type="button" class="led wide" id="predictBtn" aria-pressed="true"><i></i>Answer on time (guess the end of my phrase)</button>
-      <p class="hint">The mic and the listening take a moment, so it decides just before your turn ends and guesses your last notes from your earlier phrases or the song's riffs. It shows what it guessed.</p>
-    </div>
-    <div class="ctl" id="recBox">
-      <span class="lab">Recording</span>
-      <div class="seg" role="radiogroup" aria-label="Record">
-        <label><input type="radio" name="recWhat" value="mix" id="rw-mix"><span>Everything, mixed</span></label>
-        <label><input type="radio" name="recWhat" value="split" id="rw-split"><span>You left, app right</span></label>
-      </div>
-      <div class="row">
-        <div class="seg" role="radiogroup" aria-label="Bits"><label><input type="radio" name="recBits" value="16" id="rb-16"><span>16-bit</span></label><label><input type="radio" name="recBits" value="24" id="rb-24"><span>24-bit</span></label></div>
-        <button type="button" class="led" id="recBeatBtn" aria-pressed="true"><i></i>With the beat</button>
-      </div>
-      <div class="row"><span class="hint" id="recWhere" style="flex:1"></span><button type="button" class="small" id="recFolder">Choose folder</button></div>
-      <p class="hint" id="recHint"></p>
-    </div>
-    <div class="ctl" id="midiBox">
-      <span class="lab">MIDI</span>
-      <button type="button" class="small" id="midiOn">Turn on MIDI</button>
-      <label for="midiOut">MIDI out</label>
-      <select id="midiOut"><option value="">Off</option></select>
-      <div class="seg" role="radiogroup" aria-label="MIDI out sends">
-        <label><input type="radio" name="midiSend" value="both" id="ms-both"><span>Notes and clock</span></label>
-        <label><input type="radio" name="midiSend" value="notes" id="ms-notes"><span>Notes</span></label>
-        <label><input type="radio" name="midiSend" value="clock" id="ms-clock"><span>Clock</span></label>
-      </div>
-      <div class="two">
-        <label class="lab" for="midiCh">Channel <select id="midiCh"></select></label>
-        <label class="lab" for="midiNudge">Timing <output id="midiNudgeOut"></output></label>
-      </div>
-      <input type="range" id="midiNudge" min="-100" max="100" step="1" aria-label="MIDI timing">
-      <p class="hint" id="midiHint"></p>
-    </div>
-    <div class="ctl" id="pedalBox">
-      <span class="lab">Footswitch and expression pedal</span>
-      <div class="row pedrow"><i class="swlight" id="swLight"></i><span class="pedname">Footswitch</span><span class="pedinfo" id="swInfo"></span><button type="button" class="small" id="learnSw">Learn</button></div>
-      <div class="seg" role="radiogroup" aria-label="Footswitch acts">
-        <label><input type="radio" name="pedalAct" value="hold" id="pa-hold"><span>Hold: down while held</span></label>
-        <label><input type="radio" name="pedalAct" value="tap" id="pa-tap"><span>Tap on, tap off</span></label>
-      </div>
-      <div class="row pedrow"><b class="expwrap"><i id="expBar"></i></b><span class="pedname">Expression</span><span class="pedinfo" id="expInfo"></span><button type="button" class="small" id="learnExp">Learn</button></div>
-      <label for="expTo">Expression pedal moves</label>
-      <select id="expTo"></select>
-      <p class="hint">With Form: Pedal, hold the footswitch to play and let go for the reply; it plays until you press it again, each change at the next bar. In other forms the footswitch starts and stops the jam. A computer key (or a Bluetooth page-turner pedal) can be the footswitch too: press Learn, then the key.</p>
-      <p class="hint" id="midiLast"></p>
-    </div>
-    <p class="hint">Headphones or a little distance from the speaker help, so the reply doesn't get heard as you.</p>
-  </section>
 </main>
 
 <script>
@@ -720,13 +837,13 @@ const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
 const APP_VERSION = 16;
-const DEFAULTS = {recWhat:'mix', recBits:16, recBeat:true, recDir:'', recDirName:'', midiOut:'', midiSend:'both', midiCh:1, midiNudge:0, pedalSw:null, pedalExp:null, pedalAct:'hold', expTo:'character', hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {engine:'web', engDev:'', engIn:'', engBuf:128, recWhat:'mix', recBits:16, recBeat:true, recDir:'', recDirName:'', midiOut:'', midiSend:'both', midiCh:1, midiNudge:0, pedalSw:null, pedalExp:null, pedalAct:'hold', expTo:'character', hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
 if (S.beats) { const m = S.beats + '/4'; if (['2/4','3/4','4/4','5/4'].includes(m)) S.meter = m; delete S.beats; }   // older saved settings
 // settings that belong to this device, not to a session or song
-const DEVICE_KEYS = ['recWhat', 'recBits', 'recBeat', 'recDir', 'recDirName', 'midiOut', 'midiSend', 'midiCh', 'midiNudge', 'pedalSw', 'pedalExp', 'pedalAct', 'expTo', 'hearing', 'inChBy', 'clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
+const DEVICE_KEYS = ['engine', 'engDev', 'engIn', 'engBuf', 'recWhat', 'recBits', 'recBeat', 'recDir', 'recDirName', 'midiOut', 'midiSend', 'midiCh', 'midiNudge', 'pedalSw', 'pedalExp', 'pedalAct', 'expTo', 'hearing', 'inChBy', 'clickRoute', 'clickDev', 'clickDevLabel', 'clickNudge', 'sampling', 'input', 'sens', 'latency', 'inDev', 'inDevLabel', 'inCh', 'outDev', 'outDevLabel'];
 const JAM_KEYS = Object.keys(DEFAULTS).filter(k => !DEVICE_KEYS.includes(k));
 const pickSettings = () => Object.fromEntries(JAM_KEYS.map(k => [k, S[k]]));
 const LIB = {mode: 'free', sessionId: null, songId: null, sessions: [], songs: []};
@@ -748,7 +865,7 @@ const save = () => {
 /* ---------- audio graph ---------- */
 let A = null;        // {ctx, master, click, reply, demo, inputBus, rec}
 // the clock everything is timed on: the page's audio clock, or the native engine's when it's on (the installed app)
-const ENG = {on: false, sr: 48000, now: () => 0, perfAt: t => performance.now(), cut(){}, stopAll(){}, outLat: () => 0, recStart(){}, recStop(){}};
+const ENG = {on: false, sr: 48000, now: () => 0, perfAt: t => performance.now(), cut(){}, stopAll(){}, outLat: () => 0, ev(){}, params(){}, sendBank(){}};   // filled in below
 const clockNow = () => ENG.on ? ENG.now() : A.ctx.currentTime;
 const clockRate = () => ENG.on ? ENG.sr : A.ctx.sampleRate;
 const outLat = () => ENG.on ? ENG.outLat() : (A.ctx.outputLatency || 0);
@@ -767,7 +884,7 @@ const WORKLET = `class Rec extends AudioWorkletProcessor{
 registerProcessor('rec',Rec);`;
 
 async function ensureAudio(){
-  if (A) { if (A.ctx.state !== 'running') await A.ctx.resume(); return true; }
+  if (A) { if (A.ctx.state !== 'running') await A.ctx.resume(); if (S.engine === 'native' && inApp() && !ENG.on) await ENG.start(); return true; }
   const ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
   const master = ctx.createGain(); master.connect(ctx.destination);
   const click = ctx.createGain(); click.connect(master);
@@ -789,19 +906,20 @@ async function ensureAudio(){
     const url = URL.createObjectURL(new Blob([WORKLET], {type:'application/javascript'}));
     await ctx.audioWorklet.addModule(url);
     const node = new AudioWorkletNode(ctx, 'rec', {numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit'});
-    node.port.onmessage = e => onChunk(e.data.start, e.data.data);
+    node.port.onmessage = e => { if (!ENG.on) onChunk(e.data.start, e.data.data); };   // with the native engine on, it hears you instead
     const sink = ctx.createGain(); sink.gain.value = 0;
     inputBus.connect(node).connect(sink).connect(ctx.destination);
     A.rec = node;
   } catch (e) {
     // Fallback for browsers without AudioWorklet
     const sp = ctx.createScriptProcessor(1024, 1, 1);
-    sp.onaudioprocess = ev => onChunk(Math.round((ev.playbackTime - 1024 / ctx.sampleRate) * ctx.sampleRate), ev.inputBuffer.getChannelData(0).slice(0));
+    sp.onaudioprocess = ev => ENG.on || onChunk(Math.round((ev.playbackTime - 1024 / ctx.sampleRate) * ctx.sampleRate), ev.inputBuffer.getChannelData(0).slice(0));
     inputBus.connect(sp); sp.connect(ctx.destination);
     A.rec = sp;
   }
   if (ctx.state !== 'running') await ctx.resume();
   if (S.latency < 0) { S.latency = Math.round(((ctx.outputLatency || ctx.baseLatency || 0.02) * 1000) + 25); syncUI(); save(); }
+  if (S.engine === 'native' && inApp() && !ENG.on) await ENG.start();
   return true;
 }
 
@@ -812,6 +930,7 @@ function impulse(ctx, secs){
 }
 
 function applyVolumes(){
+  ENG.params();
   if (!A) return;
   A.click.gain.value = Math.pow(S.clickVol / 100, 1.5) * 0.9;
   if (CK) CK.out.gain.value = A.click.gain.value;
@@ -913,6 +1032,11 @@ function setInCh(v, msg){
   S.inCh = v; if (micLabel()) S.inChBy[micLabel()] = v; save(); syncUI(); routeMic(); say(msg);
 }
 function checkInput(){
+  if (ENG.on) {   // the engine sends each channel's level with your playing
+    const show = S.input === 'mic' && ENG.info && ENG.info.ins > 0; $('chLevels').hidden = !show; if (!show) return;
+    const bars = $('chLevels').querySelectorAll('i'); bars[0].style.width = Math.min(100, Math.sqrt(ENG.peaks[0]) * 120) + '%'; bars[1].style.width = Math.min(100, Math.sqrt(ENG.peaks[1]) * 120) + '%';
+    return;
+  }
   const show = !!(micSrc && A && A.chkAn && S.input === 'mic');
   $('chLevels').hidden = !show;
   if (!show) return;
@@ -1089,6 +1213,7 @@ function track(node){
 }
 
 function playClick(t, accent, kind){
+  if (ENG.on) { ENG.ev({k: 'click', at: t, freq: kind === 'count' ? (accent ? 2093 : 1568) : kind === 'sub' ? 880 : (accent ? 1760 : 1175), vel: kind === 'sub' ? 0.12 : accent ? 0.55 : 0.32}); return; }
   const K = clickBus(), ctx = K.ctx, o = ctx.createOscillator(), g = ctx.createGain(); t = K.at(t);
   o.type = 'triangle';
   o.frequency.value = kind === 'count' ? (accent ? 2093 : 1568) : kind === 'sub' ? 880 : (accent ? 1760 : 1175);
@@ -1110,6 +1235,7 @@ function noiseHit(K, t, dur, vel, type, freq, q){
 const DRUMVIS = [];
 function drum(kind, t, vel = 1){
   DRUMVIS.push({t, k: kind === 'kick' ? 'kick' : (kind === 'snare' || kind === 'clap') ? 'snare' : 'hat'});
+  if (ENG.on) { ENG.ev({k: 'drum', at: t, kind, vel}); return; }
   const K = clickBus(), ctx = K.ctx; t = K.at(t);
   if (kind === 'kick') {
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -1236,6 +1362,7 @@ function synth(t, dur, midi, v, dest, ex){
 function playVoice(t, dur, midi, vel, ex){
   const v = 0.35 + 0.65 * vel;
   midiNote(t, dur, midi, vel);
+  if (ENG.on) { if (S.wah > 0) ENG.ev({k: 'wah', at: t, dur, top: 1500 + 1400 * S.wah / 100}); ENG.ev({k: 'voice', at: t, dur, midi, v, voice: S.voice, ex: ex || null, cut: !!CAPTURE}); return; }
   // wah: rock the filter open over each note
   if (S.wah > 0) { const f = A.wahF.frequency; f.cancelScheduledValues(t); f.setValueAtTime(380, t); f.setTargetAtTime(1500 + 1400 * S.wah / 100, t + 0.01, Math.max(0.05, dur * 0.3)); }
   ({pluck, keys, synth, vibes, bank: playBank}[S.voice] || pluck)(t, dur, midi, v, A.replyIn, ex);
@@ -1268,6 +1395,7 @@ async function loadBanks(){
   BANKS.forEach(b => { b.patch = {...PATCH_DEFAULTS, ...(b.patch || {})}; });
 }
 function storeBank(b){
+  if (b === curBank()) setTimeout(() => ENG.sendBank());
   if (!bankDB) return;
   try { bankDB.transaction('banks', 'readwrite').objectStore('banks').put({id: b.id, name: b.name, created: b.created, patch: b.patch, zones: b.zones.map(z => ({midi: z.midi, sr: z.sr, pcm: z.pcm, score: z.score, peak: z.peak}))}); } catch (e) {}
 }
@@ -1366,7 +1494,8 @@ function playDemo(t, P){
   const span = Math.ceil(Math.max(...riff.map(n => n[0] + n[1])) / 16) * 16;
   for (let k = 0; k * span < P; k++) for (const [p, l, m] of riff) {
     const pos = k * span + p; if (pos >= P) continue;
-    pluck(t + posTime(pos, r), posTime(pos + l, r) - posTime(pos, r), m + INST().demo, 0.65 + rnd() * 0.3, A.demo);
+    const st = t + posTime(pos, r), d = posTime(pos + l, r) - posTime(pos, r), v = 0.65 + rnd() * 0.3;
+    if (ENG.on) ENG.ev({k: 'voice', at: st, dur: d, midi: m + INST().demo, v, voice: 'pluck', demo: true}); else pluck(st, d, m + INST().demo, v, A.demo);
   }
 }
 
@@ -2761,8 +2890,8 @@ const latSec = () => S.latency / 1000;
 // turn the reply is decided (set from how long listening takes on this device)
 function showLatency(){
   const el = $('latInfo'); if (!el || !A) return;
-  const out = Math.round(((A.ctx.outputLatency || 0) + (A.ctx.baseLatency || 0)) * 1000), bits = [];
-  if (out) bits.push(`Sound out: ${out} ms on this device`);
+  const out = ENG.on ? Math.round(ENG.lat * 1000) : Math.round(((A.ctx.outputLatency || 0) + (A.ctx.baseLatency || 0)) * 1000), bits = [];
+  if (out) bits.push(`Sound out: ${out} ms ${ENG.on ? 'through the native engine' : 'on this device'}`);
   if (S.latency >= 0) bits.push(`mic delay: ${S.latency} ms`);
   if (A.anaMs != null && run && run.lead) bits.push(`it decides the reply ${Math.round(run.lead * 1000)} ms before your turn ends (listening takes ${Math.round(A.anaMs)} ms here)`);
   let t = bits.join(' · ');
@@ -2887,7 +3016,7 @@ function analyse(n, T, lat, mode = 'full'){
 async function startJam(){
   say('');
   await ensureAudio();
-  if (S.input === 'mic') { if (!(await enableMic())) return; } else disconnectMic();
+  if (ENG.on) disconnectMic(); else if (S.input === 'mic') { if (!(await enableMic())) return; } else disconnectMic();
   run = {...makeTiming(), t0: clockNow() + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
   if (run.pedal) run.pedal = pedalNew(PEDAL.on);
   else if (S.starts === 'me') run.intro = run.form[0][1];
@@ -2922,8 +3051,8 @@ function stopJam(){
 async function measure(){
   if (run) stopJam();
   await ensureAudio();
-  if (!(await enableMic())) return;
-  if (S.input !== 'mic') { S.input = 'mic'; syncUI(); save(); }
+  if (!ENG.on && !(await enableMic())) return;
+  if (S.input !== 'mic') { S.input = 'mic'; syncUI(); save(); ENG.params(); }
   const btn = $('calBtn'); btn.disabled = true;
   const gap = 0.6, n = 8, t0 = clockNow() + 0.5;
   for (let i = 0; i < n; i++) playClick(t0 + i * gap, i % 4 === 0, 'you');
@@ -3201,7 +3330,7 @@ function syncUI(){
   if (document.activeElement !== $('bpmNum')) $('bpmNum').value = S.bpm;
   $('bpmUnit').textContent = meterOf(S.meter).compound ? 'BPM ♩.' : 'BPM ♩';
   $('bars' + S.bars).checked = true; $('meter').value = S.meter; $('cm-' + (S.clickMode || 'always')).checked = true;
-  $('drumLights').hidden = S.clickMode !== 'drums' && S.clickMode !== 'mine';
+  $('drumLights').hidden = S.clickMode !== 'drums' && S.clickMode !== 'mine'; $('beOpen').hidden = S.clickMode !== 'mine';
   $('myBeatNote').textContent = S.clickMode !== 'mine' ? '' : myBeatFits() ? `Your beat: ${S.myBeat.hits.length} hits, ${S.myBeat.bars} bar${S.myBeat.bars > 1 ? 's' : ''}` : (S.myBeat ? `Your beat is in ${S.myBeat.meter}; playing the drum kit in ${S.meter}` : 'No beat yet: Make a beat. Playing the drum kit meanwhile.');
   $('st-' + (S.starts === 'me' ? 'me' : 'you')).checked = true;
   $('predictBtn').setAttribute('aria-pressed', S.predict ? 'true' : 'false'); $('autoLatBtn').setAttribute('aria-pressed', S.autoLat ? 'true' : 'false');
@@ -3372,7 +3501,7 @@ setTimeout(checkUpdates, 3000);
    Out: the reply's notes (on the channel you choose) and MIDI clock (24 a quarter note, with Start and Stop), timed to
    sound with what you hear, so a synth or drum machine can play along. In: a footswitch and an expression pedal (a USB
    MIDI pedal board such as a DOREMIDI MPC-10). Web MIDI in Chrome and Edge (PC and Android phone); the installed app
-   uses Web MIDI where its window has it, otherwise the device's own MIDI through the app (the Android app has no Web MIDI).
+   uses the device's own MIDI through the app (midir on Windows, the phone's MIDI service on Android).
    Events wait in a queue and go out about a tenth of a second ahead, so Stop (or taking over with the pedal) can still
    cancel notes the reply hasn't played yet. */
 const MIDI = {ok: false, kind: '', web: null, outs: [], ins: [], out: null, q: [], held: new Map(), msg: '', learn: '', pump: null, uid: 0, lastIn: ''};
@@ -3380,7 +3509,12 @@ const TAURI = () => window.__TAURI__ && window.__TAURI__.core;
 const midiSends = what => !!(MIDI.out && S.midiOut && (S.midiSend === 'both' || S.midiSend === what));
 async function midiInit(){
   if (MIDI.ok) return true;
-  if (navigator.requestMIDIAccess) {
+  // the installed app uses its own MIDI (its window's Web MIDI waits on a permission prompt); browsers use Web MIDI
+  if (TAURI()) {
+    try { await TAURI().invoke('midi_ports'); MIDI.kind = 'native'; MIDI.ok = true; midiNativeListen(); }
+    catch (e) { MIDI.msg = `No MIDI here (${e}).`; }
+  }
+  if (!MIDI.ok && navigator.requestMIDIAccess && !TAURI()) {
     try {
       MIDI.web = await navigator.requestMIDIAccess({sysex: false}); MIDI.kind = 'web'; MIDI.ok = true;
       MIDI.web.onstatechange = () => midiPorts();
@@ -3474,6 +3608,103 @@ function midiStop(){
   out.forEach(b => midiNow(b));
 }
 
+/* ---------- the native audio engine (the installed app) ----------
+   Setup → Audio engine: Native plays the reply, the click and the drums, and hears your instrument, straight through the
+   audio device with small buffers: ASIO (an audio interface's own driver) or WASAPI on Windows, AAudio on Android. Your
+   playing comes back stamped with the engine's sample clock, and everything is timed on that clock, so the listening,
+   the guessing and the reply work as before, only with less delay to cover. The page's own audio stays for previews. */
+Object.assign(ENG, {
+  info: null, off: null, lastPerf: 0, peaks: [0, 0], batch: [], lat: 0, devs: [], err: '', starting: null, xruns: 0,
+  async start(){
+    if (ENG.starting) return ENG.starting;
+    ENG.starting = (async () => {
+      const T = window.__TAURI__.core;
+      try {
+        // Android only lets the app hear the mic once it's been allowed: ask the usual way first
+        if (isPhone()) { try { const s = await navigator.mediaDevices.getUserMedia({audio: true}); s.getTracks().forEach(t => t.stop()); } catch (e) {} }
+        if (!ENG.devs.length) await ENG.list();
+        const ch = new T.Channel(); ch.onmessage = m => ENG.block(m);
+        const dev = S.engDev && ENG.devs.some(d => d.id === S.engDev) ? S.engDev : (ENG.devs.find(d => d.kind === 'asio' && /focusrite|scarlett|steinberg|yamaha|motu|presonus|universal|roland|behringer|audient|ssl|native instruments/i.test(d.name)) || {}).id || 'default';
+        const info = await T.invoke('eng_start', {cfg: {device: dev, input: S.engIn || null, buffer: S.engBuf || 128}, onEvent: ch});
+        Object.assign(ENG, {info, sr: info.sr, off: null, err: '', lat: info.outLat || 0}); rec.chunks = [];
+        ENG.on = true; ENG.params(); ENG.sendBank();
+        clearInterval(ENG.statT); ENG.statT = setInterval(ENG.status, 2000);
+        if (micSrc) disconnectMic();
+      } catch (e) { ENG.on = false; ENG.err = String(e); say(`The native engine didn't start (${e}). Using the browser's audio.`, true); }
+      ENG.starting = null; renderEng(); return ENG.on;
+    })();
+    return ENG.starting;
+  },
+  async stop(){ if (!ENG.on) return; if (run) stopJam(); ENG.on = false; clearInterval(ENG.statT); try { await TAURI().invoke('eng_stop'); } catch (e) {} rec.chunks = []; renderEng(); },
+  async list(){ try { ENG.devs = await TAURI().invoke('eng_devices'); } catch (e) { ENG.devs = []; } return ENG.devs; },
+  async status(){ try { const s = await TAURI().invoke('eng_status'); if (s && s.outLat > 0) ENG.lat = s.outLat; if (s) ENG.inLat = s.inLat; } catch (e) {} },
+  // a block of your playing: [frame, engine clock now, peak 1, peak 2, glitches] then the samples
+  block(m){
+    let buf = m;
+    if (Array.isArray(m)) buf = new Uint8Array(m).buffer; else if (m && m.buffer && !(m instanceof ArrayBuffer)) buf = m.buffer.slice(m.byteOffset, m.byteOffset + m.byteLength);
+    if (!(buf instanceof ArrayBuffer) || buf.byteLength < 40) return;
+    const h = new Float64Array(buf, 0, 5), perf = performance.now(), off = h[1] / ENG.sr - perf / 1000;
+    // the least delayed message tells the clock best; let it slip back very slowly in case the clocks drift
+    ENG.off = ENG.off == null ? off : Math.max(off, ENG.off - (perf - ENG.lastPerf) / 1000 * 0.002);
+    ENG.lastPerf = perf;
+    ENG.peaks = [Math.max(h[2], ENG.peaks[0] * 0.8), Math.max(h[3], ENG.peaks[1] * 0.8)]; ENG.xruns = h[4];
+    const n = (buf.byteLength - 40) / 4;
+    if (n > 0) onChunk(h[0], new Float32Array(buf, 40, n));
+  },
+  now(){ return ENG.off == null ? 0 : performance.now() / 1000 + ENG.off; },
+  perfAt(t){ return (t - (ENG.off || 0)) * 1000 + ENG.lat * 1000; },
+  outLat(){ return ENG.lat || 0; },
+  ev(e){ ENG.batch.push(e); if (ENG.batch.length === 1) queueMicrotask(ENG.flush); },
+  flush(){ const events = ENG.batch; ENG.batch = []; if (events.length && ENG.on) TAURI().invoke('eng_play', {events}).catch(() => {}); },
+  cut(t){ ENG.flush(); TAURI().invoke('eng_cut', {at: t}).catch(() => {}); },
+  stopAll(){ ENG.batch = []; TAURI().invoke('eng_stop_all').catch(() => {}); },
+  params(){
+    if (!ENG.on) return;
+    const w = S.wah / 100, d = S.trem / 100 * 0.45;
+    TAURI().invoke('eng_params', {p: {click: Math.pow(S.clickVol / 100, 1.5) * 0.9, reply: Math.pow(S.replyVol / 100, 1.5) * 1.1, wahDry: 1 - w * 0.85, wahWet: w * 2.6,
+      tremDepth: d, tremRate: run ? 1 / (2 * run.six) : 6, route: S.clickRoute === 'device' ? 'mix' : S.clickRoute || 'mix', inCh: S.inCh || 'both', demoIn: S.input === 'demo', recBeat: !!S.recBeat}}).catch(() => {});
+  },
+  // the sound bank, for "My sound bank": a short description, then every note's samples
+  sendBank(){
+    if (!ENG.on) return;
+    const b = curBank(), zones = b ? b.zones : [];
+    const head = new TextEncoder().encode(JSON.stringify({patch: b ? b.patch : PATCH_DEFAULTS, zones: zones.map(z => ({midi: z.midi, sr: z.sr, n: z.pcm.length}))}));
+    const total = 4 + head.length + zones.reduce((a, z) => a + z.pcm.length * 4, 0), out = new Uint8Array(total), dv = new DataView(out.buffer);
+    dv.setUint32(0, head.length, true); out.set(head, 4);
+    let o = 4 + head.length; zones.forEach(z => { out.set(new Uint8Array(z.pcm.buffer, z.pcm.byteOffset, z.pcm.length * 4), o); o += z.pcm.length * 4; });
+    TAURI().invoke('eng_bank', out).catch(() => {});
+  },
+});
+function renderEng(){
+  const box = $('engBox'); if (!box) return;
+  box.hidden = !inApp();
+  if (box.hidden) return;
+  ($('eg-' + (S.engine === 'native' ? 'native' : 'web'))).checked = true;
+  const nat = S.engine === 'native';
+  $('engMore').hidden = !nat;
+  const sel = $('engDev'), isel = $('engIn');
+  sel.innerHTML = ''; isel.innerHTML = '';
+  const add = (s, v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); };
+  add(sel, '', 'Automatic (an audio interface’s ASIO if there is one)');
+  ENG.devs.filter(d => d.kind === 'asio').forEach(d => add(sel, d.id, 'ASIO: ' + d.name));
+  ENG.devs.filter(d => d.output && d.kind !== 'asio').forEach(d => add(sel, d.id, (d.kind === 'wasapi' ? 'Windows: ' : '') + d.name));
+  add(sel, 'default', 'The system’s default output');
+  sel.value = [...sel.options].some(o => o.value === S.engDev) ? S.engDev : '';
+  add(isel, '', 'The system’s default input');
+  ENG.devs.filter(d => d.input && d.kind !== 'asio').forEach(d => add(isel, d.id, d.name));
+  add(isel, 'none', 'No input');
+  isel.value = [...isel.options].some(o => o.value === S.engIn) ? S.engIn : '';
+  const asio = (ENG.on && ENG.info ? ENG.info.kind === 'asio' : /^asio:/.test(S.engDev));
+  $('engInRow').hidden = asio; $('engPanel').hidden = !asio || ENG.on;
+  $('engBuf').value = String(S.engBuf || 128);
+  const i = ENG.info;
+  $('engHint').textContent = ENG.on && i ? `Running: ${i.kind === 'asio' ? 'ASIO, ' : ''}${i.name}, ${(i.sr / 1000).toFixed(i.sr % 1000 ? 1 : 0)} kHz, ${i.buffer ? `${i.buffer}-sample buffers (${(i.buffer / i.sr * 1000).toFixed(1)} ms)` : 'the device’s own buffer size'}; sound out ${Math.round(ENG.lat * 1000)} ms${ENG.inLat ? `, in ${Math.round(ENG.inLat * 1000)} ms` : ''}. Press Measure (Mic delay) once with it.${ENG.xruns ? ` ${ENG.xruns} glitches: try a bigger buffer.` : ''}`
+    : nat ? (ENG.err ? `It didn't start: ${ENG.err}` : 'It starts when you press Start (or Measure).') : 'The browser’s audio, as before. Native has much less delay, especially through an audio interface’s ASIO driver.';
+  // device choices that belong to the browser's audio
+  ['outRow', 'clickDevRow'].forEach(id => { if (nat) $(id).hidden = true; });
+  $('inDevWrap').hidden = nat; $('crDevLab').hidden = nat || !canSink();
+}
+
 /* ---------- record the jam ----------
    Records what you hear and what you play into a WAV file (the sample rate of the audio device, 16 or 24-bit stereo):
    everything mixed, or you on the left and the app on the right. Your playing reaches the app late by the mic delay,
@@ -3542,8 +3773,11 @@ async function recStart(){
     await ensureAudio();
     const sr = recRate(), bits = S.recBits === 24 ? 24 : 16, name = recFileName();
     Object.assign(REC, {bytes: 0, chunks: [], file: null, writer: null, name, warned: false, max: 0, t0: performance.now()});
-    if (inApp()) {
-      if (!S.recDir) { try { S.recDir = await TAURI().invoke('rec_default_dir'); save(); } catch (e) {} }
+    if (inApp() && !S.recDir) { try { S.recDir = await TAURI().invoke('rec_default_dir'); save(); } catch (e) {} }
+    if (ENG.on) {   // the engine records your input and its own sound itself, on its own clock
+      REC.file = await TAURI().invoke('eng_rec_start', {dir: S.recDir || '', name, bits, split: S.recWhat === 'split', delay: S.input === 'mic' ? Math.max(0, S.latency) / 1000 : 0});
+      REC.how = 'eng';
+    } else if (inApp()) {
       const path = await TAURI().invoke('rec_open', {dir: S.recDir || '', name, sr, bits});
       REC.how = 'app'; REC.file = path;
     } else {
@@ -3558,10 +3792,9 @@ async function recStart(){
       }
       if (!ok) { REC.how = 'memory'; REC.max = recMemLimit(); }
     }
-    if (ENG.on) await ENG.recStart(REC, sr, bits);
-    else await recGraph(true, sr, bits);
+    if (REC.how !== 'eng') await recGraph(true, sr, bits);
     REC.on = true;
-    say(REC.how === 'memory' ? `Recording, in memory (about ${Math.round(recPerMin() / 1048576)} MB a minute): it saves as a download when you stop.` : `Recording to ${REC.how === 'app' ? REC.file : (REC.dir ? REC.dir.name + '/' : '') + name}.`);
+    say(REC.how === 'memory' ? `Recording, in memory (about ${Math.round(recPerMin() / 1048576)} MB a minute): it saves as a download when you stop.` : `Recording to ${REC.how === 'app' || REC.how === 'eng' ? REC.file : (REC.dir ? REC.dir.name + '/' : '') + name}.`);
   } catch (e) { say(`Couldn't start recording (${e.message || e}).`, true); REC.on = false; }
   REC.busy = false; renderRec();
 }
@@ -3610,10 +3843,11 @@ function recChunk(pcm){
 async function recStop(){
   if (!REC.on) return;
   REC.on = false; renderRec();
-  if (ENG.on) { await ENG.recStop(); recClose(); } else recGraph(false);
+  if (REC.how === 'eng') recClose(); else recGraph(false);
 }
 async function recClose(){
   await recQ;
+  if (REC.how === 'eng') REC.bytes = Math.round((performance.now() - REC.t0) / 60000 * recPerMin());
   const sr = recRate(), bits = S.recBits === 24 ? 24 : 16, mins = REC.bytes / recPerMin(), len = mins >= 1 ? `${Math.floor(mins)} min ${Math.round((mins % 1) * 60)} s` : `${Math.round(mins * 60)} s`;
   try {
     if (REC.how === 'memory') {
@@ -3625,6 +3859,7 @@ async function recClose(){
       await REC.writer.seek(0); await REC.writer.write(wavHeader(sr, bits, REC.bytes)); await REC.writer.close(); REC.writer = null;
       say(`Saved ${REC.name} (${len}) in ${REC.dir.name}.`);
     } else if (REC.how === 'app') { const p = await TAURI().invoke('rec_close'); say(`Saved ${len} to ${p}.`); }
+    else if (REC.how === 'eng') { const p = await TAURI().invoke('eng_rec_stop'); say(`Saved ${len} to ${p}.`); }
   } catch (e) { say(`Couldn't finish the recording (${e.message || e}).`, true); }
   renderRec();
 }
@@ -3644,6 +3879,7 @@ function renderRec(){
   $('recHint').textContent = t;
 }
 function recTick(){
+  if (REC.on && REC.how === 'eng') REC.bytes = Math.round((performance.now() - REC.t0) / 60000 * recPerMin());
   const s = REC.on ? (performance.now() - REC.t0) / 1000 : 0, txt = REC.on ? `● ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} · ${Math.round(REC.bytes / 1048576)} MB` : '● Rec';
   [$('recBtn'), $('recBtn2')].forEach(x => { if (x && x.textContent !== txt) x.textContent = txt; });
 }
@@ -3799,7 +4035,7 @@ $('bpmNum').addEventListener('blur', () => syncUI());
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, stop));
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setBpm(S.bpm + d); } });
 });
-$('voice').addEventListener('change', e => { S.voice = e.target.value; save(); syncBankEd(); });
+$('voice').addEventListener('change', e => { S.voice = e.target.value; save(); syncBankEd(); ENG.sendBank(); });
 $('instrument').addEventListener('change', e => { S.instrument = e.target.value; save(); syncUI(); });
 document.querySelectorAll('input[name=replyPoly]').forEach(el => el.addEventListener('change', e => { S.replyPoly = e.target.value; save(); }));
 // devices: choosing an input opens it straight away, so the level meter shows it working
@@ -3808,11 +4044,11 @@ $('inDev').addEventListener('change', async e => {
   S.inDev = e.target.value; S.inDevLabel = S.inDev && o ? o.textContent : ''; save();
   closeMic();
   if (S.input !== 'mic') { S.input = 'mic'; syncUI(); save(); }
-  await ensureAudio(); await enableMic();
+  await ensureAudio(); if (!ENG.on) await enableMic();
 });
 document.querySelectorAll('input[name=inCh]').forEach(el => el.addEventListener('change', async e => {
-  S.inCh = e.target.value; if (micLabel()) S.inChBy[micLabel()] = S.inCh; save();
-  if (S.input === 'mic') { await ensureAudio(); await enableMic(); }
+  S.inCh = e.target.value; if (micLabel()) S.inChBy[micLabel()] = S.inCh; save(); ENG.params();
+  if (S.input === 'mic' && !ENG.on) { await ensureAudio(); await enableMic(); }
 }));
 $('outDev').addEventListener('change', async e => {
   const o = e.target.selectedOptions[0];
@@ -3820,7 +4056,7 @@ $('outDev').addEventListener('change', async e => {
   if (A) { await applyOutput(); await applyRouting(); }
 });
 document.querySelectorAll('input[name=clickRoute]').forEach(el => el.addEventListener('change', async e => {
-  S.clickRoute = e.target.value; save();
+  S.clickRoute = e.target.value; save(); ENG.params();
   if (A) await applyRouting(); else showRoute();
 }));
 $('clickDev').addEventListener('change', async e => {
@@ -3839,6 +4075,8 @@ listDevices();
 document.querySelectorAll('input[name=input]').forEach(el => el.addEventListener('change', async e => {
   S.input = e.target.value; save(); syncUI();
   if (!A) return;
+  ENG.params();
+  if (ENG.on) return;
   if (S.input === 'mic') { if (run && !(await enableMic())) { S.input = 'demo'; syncUI(); } } else disconnectMic();
 }));
 let taps = [];
@@ -4049,7 +4287,8 @@ async function bankRecToggle(){
     syncBankEd(); return;
   }
   if (run) { bankSay('Stop the jam first, or switch on Collect from my turns to sample while you jam.'); return; }
-  if (!(await ensureAudio()) || !(await enableMic())) return;
+  if (!(await ensureAudio()) || (!ENG.on && !(await enableMic()))) return;
+  if (ENG.on && S.input !== 'mic') { S.input = 'mic'; save(); syncUI(); ENG.params(); }   // the engine hears the mic only when listening to it
   if (!curBank()) newBank('My sounds');
   bkRec = {t0: clockNow()};
   bankSay('Recording. Play single notes, one at a time, letting each ring. Press Stop and keep when you’re done (up to 40 s).');
@@ -4261,6 +4500,7 @@ function seedSongMemory(song, r){
 function renderLib(){
   ['free', 'session', 'song'].forEach(m => { $('lib-' + m).checked = LIB.mode === m; });
   const it = curItem(), pickRow = $('libPick');
+  $('libChip').textContent = it ? `${LIB.mode === 'song' ? 'Song' : 'Session'}: ${it.name}` : 'Freeform'; $('libChip').title = 'Freeform, sessions and songs (the Songs tab)';
   pickRow.hidden = !it;
   $('libNote').textContent = LIB.mode === 'free' ? 'Freeform: just play. Nothing is kept between jams.'
     : LIB.mode === 'session' ? 'Session: these settings are kept as you change them.'
@@ -4351,6 +4591,48 @@ $('libImport').addEventListener('change', async e => {
   } catch (err) { say(`Couldn't import that file: ${err.message}.`, true); }
 });
 
+/* --- tabs: the screen never scrolls; each tab (and Reply's and Setup's sub-tabs) shows one part --- */
+function showTab(t){
+  if (!$('pane-' + t)) t = 'jam';
+  document.querySelectorAll('.tabs [data-tab]').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + t; });
+  try { localStorage.setItem('riffTrader.tab', t); } catch (e) {}
+  if (t === 'jam') requestAnimationFrame(fit);
+}
+function tabKeys(bar, pick){
+  bar.addEventListener('keydown', e => {
+    const bs = [...bar.querySelectorAll('[role=tab]')], i = bs.indexOf(document.activeElement); if (i < 0) return;
+    const j = e.key === 'ArrowRight' ? (i + 1) % bs.length : e.key === 'ArrowLeft' ? (i + bs.length - 1) % bs.length : e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : -1;
+    if (j >= 0) { e.preventDefault(); bs[j].focus(); pick(bs[j]); }
+  });
+}
+document.querySelectorAll('.tabs [data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+tabKeys(document.querySelector('.tabs'), b => showTab(b.dataset.tab));
+document.querySelectorAll('.subtabs').forEach(bar => {
+  const host = bar.closest('.rack, .controls'), key = 'riffTrader.sub.' + (host.classList.contains('rack') ? 'reply' : 'setup');
+  const pick = b => { host.dataset.sub = b.dataset.sub; bar.querySelectorAll('[data-sub]').forEach(x => { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; }); try { localStorage.setItem(key, b.dataset.sub); } catch (e) {} };
+  bar.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => pick(b)));
+  tabKeys(bar, pick);
+  let saved = null; try { saved = localStorage.getItem(key); } catch (e) {}
+  pick(bar.querySelector(`[data-sub="${saved}"]`) || bar.querySelector('[data-sub]'));
+});
+$('libChip').addEventListener('click', () => showTab('songs'));
+{ let t = 'jam'; try { t = localStorage.getItem('riffTrader.tab') || 'jam'; } catch (e) {} showTab(t); }
+// the Start bar's height (it grows a line when there's a message), so the tabs end just above it
+new ResizeObserver(() => document.documentElement.style.setProperty('--gob', document.querySelector('.go').getBoundingClientRect().height + 'px')).observe(document.querySelector('.go'));
+/* --- native engine controls --- */
+document.querySelectorAll('input[name=engine]').forEach(el => el.addEventListener('change', async e => {
+  S.engine = e.target.value; save();
+  if (S.engine === 'native') { await ENG.list(); renderEng(); if (A) await ENG.start(); } else { await ENG.stop(); if (S.input === 'mic' && A) await enableMic(); }
+  renderEng(); syncUI();
+}));
+const engRestart = async () => { save(); if (ENG.on) { await ENG.stop(); await ENG.start(); } renderEng(); };
+$('engDev').addEventListener('change', e => { S.engDev = e.target.value; engRestart(); });
+$('engIn').addEventListener('change', e => { S.engIn = e.target.value; engRestart(); });
+$('engBuf').addEventListener('change', e => { S.engBuf = +e.target.value; engRestart(); });
+$('engPanel').addEventListener('click', () => { const d = S.engDev || ($('engDev').options[1] || {}).value || ''; if (/^asio:/.test(d)) TAURI().invoke('eng_panel', {name: d.slice(5)}).catch(e => say(String(e), true)); });
+if (inApp()) ENG.list().then(renderEng); else renderEng();
+setInterval(() => { if (ENG.on && !$('engBox').hidden) renderEng(); }, 3000);
 /* --- recording controls --- */
 [$('recBtn'), $('recBtn2')].forEach(b => b.addEventListener('click', () => REC.on ? recStop() : recStart()));
 document.querySelectorAll('input[name=recWhat]').forEach(el => el.addEventListener('change', e => { S.recWhat = e.target.value; save(); renderRec(); }));
