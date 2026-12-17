@@ -3471,13 +3471,15 @@ $('ver').textContent = 'v' + APP_VERSION;
    Windows: when it opens it asks GitHub for a newer signed release, downloads it quietly, then offers
    "Update ready · Restart". Android can't replace itself, so it only says when a newer version is out.
    The web version is always the latest, so it does nothing there. */
+let updFound = false;
 async function checkUpdates(){
-  if (!document.querySelector('meta[name=riff-trader-shell]') || !navigator.onLine) return;
+  if (updFound || !document.querySelector('meta[name=riff-trader-shell]') || !navigator.onLine) return;
   const T = window.__TAURI__, btn = $('updBtn');
   try {
     if (T && T.updater && T.process) {
       const up = await T.updater.check();
       if (!up) return;
+      updFound = true;
       await up.download();
       const v = String(up.version).split('.')[1] || up.version;
       btn.textContent = `Update ready (v${v}) · Restart`; btn.title = 'Restart Riff Trader on the new version'; btn.hidden = false;
@@ -3492,11 +3494,12 @@ async function checkUpdates(){
     } else if (/Android/i.test(navigator.userAgent)) {
       const r = await fetch('https://simonmeek77.github.io/riff-trader/index.html', {cache: 'no-store'});
       const m = (await r.text()).match(/const APP_VERSION = (\d+);/);
-      if (m && +m[1] > APP_VERSION) { btn.textContent = `v${m[1]} is out: install the new app`; btn.classList.add('note'); btn.hidden = false; }
+      if (m && +m[1] > APP_VERSION) { updFound = true; btn.textContent = `v${m[1]} is out: install the new app`; btn.classList.add('note'); btn.hidden = false; }
     }
-  } catch (e) { /* offline or GitHub unreachable: try again next time */ }
+  } catch (e) { updFound = false; /* offline or GitHub unreachable: try again next time */ }
 }
 setTimeout(checkUpdates, 3000);
+setInterval(checkUpdates, 10 * 60 * 1000);   // and every 10 minutes while it's open, so a new release shows without reopening
 /* ---------- MIDI ----------
    Out: the reply's notes (on the channel you choose) and MIDI clock (24 a quarter note, with Start and Stop), timed to
    sound with what you hear, so a synth or drum machine can play along. In: a footswitch and an expression pedal (a USB

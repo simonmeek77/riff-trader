@@ -495,7 +495,8 @@ which holds its location, alias and password). `app/build.gradle.kts` reads it f
 it's missing, the release APK comes out unsigned. Every update must be signed with this same
 key, so keep both files backed up somewhere safe; never put them in Git.
 
-**Updates:** the Windows app checks GitHub for a newer release a few seconds after it opens,
+**Updates:** the Windows app checks GitHub for a newer release a few seconds after it opens (and every
+10 minutes while it's open),
 downloads it quietly, and shows **Update ready · Restart** at the top. Pressing it installs and
 reopens on the new version; during a jam it asks first. Settings, songs and sound banks stay. The
 Android app can't replace itself, so it only says when a newer version is out. The web version
