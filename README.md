@@ -9,7 +9,7 @@ Everything is in one file, `index.html`. No build step, no server code, no data 
 
 ## The screen: tabs, no scrolling
 
-The page never scrolls. Under the title are five tabs, and Start (with Rec and the input level) stays
+The page never scrolls. Under the title are six tabs, and Start (with Rec and the input level) stays
 pinned at the bottom whichever is open:
 
 - **Jam:** the turn display, the form strip and the phrase roll, with tempo, time, form, bars and beat
@@ -17,7 +17,8 @@ pinned at the bottom whichever is open:
 - **Reply:** the rack. On a wide screen it's all on one screen; on a phone it has three sub-tabs:
   *Character* (style, what the reply plays, Rhythm, Notes, Swing), *Levels & expression* (Memory, Lead,
   Beat, Reply, Bend, Wah, Tremolo) and *Musicianship* (the three pedals).
-- **Songs:** Freeform, sessions and songs, Export and Import, and the song's riffs. The chip by the title
+- **Loops:** the looper and the loop bank (see *The looper* below).
+- **Songs:** Freeform, sessions and songs, Export and Import, the song's loops and its riffs. The chip by the title
   says which one you're in (tap it to come here).
 - **Heard:** what you played, the key and chords, your feel, and what the reply did.
 - **Setup:** sub-tabs for *Instrument*, *Audio*, *Listening*, *Record*, *MIDI* and *Pedals*.
@@ -46,7 +47,8 @@ The bar at the top picks how you're jamming:
   - The Song riffs panel lists them, with how often each was played; remove any you don't want.
 
 Everything is kept in this browser. **Export** saves sessions and songs to a file and
-**Import** loads one, to move them between phone and PC.
+**Import** loads one, to move them between phone and PC. The loops your songs use go in the file
+too (their audio included), so a song arrives with its loops.
 
 ## Tempo, time and phrase length
 
@@ -241,6 +243,52 @@ choose **My sound bank** as the Reply sound (or *Use as the reply sound* in the 
   or another device. New, rename (type in the name box), and Delete (tap twice).
 - With no bank, or an empty one, the reply plays the plucked string.
 
+## The looper (the Loops tab)
+
+A looper like a Ditto pedal, to lay down a backing that you then play (and trade) over, and a bank to
+keep the loops you like.
+
+- **Record** (or tap the footswitch while the Loops tab is open). With a set **Loop length** (1, 2, 4 or
+  8 bars) you get a bar of count-in at the tempo, and it starts looping by itself at the end of the last
+  bar; press again to close it early, at the next bar line. With **Free** it starts at once and closes when
+  you press again, like a Ditto: that length sets the loop's tempo (read as 1, 2, 4, 8 or 16 bars, whichever
+  is nearest the song's tempo), and *Set the tempo to…* makes the jam follow it.
+- It records **your instrument only**: the same input the reply listens to (the demo riffs with Demo
+  riffs on), never the click or the reply. The mic delay is taken off, so the loop sits on the beat.
+- **Overdub** (tap the footswitch while it loops) adds a layer from press to press; it can start and end
+  anywhere and wraps round the loop. Each layer has its own lane: **M** mutes it, **×** takes it out, and
+  **Undo layer** takes the last one off. **Stop** (or hold the footswitch) stops it; **Play** starts it again.
+- **Click:** *Off*, *Recording* (only while recording) or *Always*. The count-in always clicks.
+- **Loop length**, Click and **Loop level** are kept with the session or song, so each song can have its own.
+- **Keep in bank:** name it, tag it (Clean, Driven, Funk, your own…) and tick the songs it belongs in. It
+  always goes in the loop bank; one loop can be in many songs. Changing a kept loop (an overdub, a mute)
+  asks to *Save changes*.
+- **The loop bank** (on the right, or underneath on a phone): find loops by name or tag, or show one
+  song's loops. ▶ plays a loop on the deck; tap a loop for *Load onto the deck*, *Name, tags and songs*,
+  *Put in / Take out of* the song you're in, *Use as the jam's backing*, and *Delete*. **Export** saves the
+  loops shown to a file (16-bit audio inside) and **Import** loads them, on this or another device.
+
+**In a jam (the Jam tab):** the **Backing loop** strip, above the phrase roll.
+
+- Switch it on and choose a loop: it comes in after the count-in and plays under the trade. The session or
+  song remembers it, and a song takes a loop chosen this way into its own loops.
+- Choosing another loop while you play lines it up: it swaps in at the **Next bar**, or at the **End of
+  loop**, with a clean cut. *No loop* stops it the same way.
+- **Capture** grabs your next bars (the loop length, or 2 bars with Free) from the next bar line, and loops
+  them under the trade straight away, with no loop made beforehand. It goes into the loop bank (and the
+  song you're in) as *Jam capture* with the date; rename and tag it on the Loops tab.
+- A loop playing on the Loops tab when you press Start carries on in time, and the count-in starts on its
+  next bar line (if the tempo and time signature match; otherwise it starts again after the count-in).
+- A loop made at another tempo is sped up or slowed down to fit (so its pitch moves too); one in another
+  time signature, or too far from the tempo, is left out with a message. Overdubs need the loop at its own
+  tempo.
+- With Rec on, the loops are in the recording, on the app's side.
+
+Loops are kept on this device (in the browser's or app's own storage, like the sound banks). On the Loops
+tab the footswitch works the looper (tap: record, close, overdub, finish the layer, play; hold: stop);
+elsewhere it does what it always did. Still to come: songs that run through a chain of loops by themselves,
+fades between loops, and the expression pedal on loop pitch and speed.
+
 ## Playing live: timing, leading and the play view
 
 - **Play view:** pressing Start fills the screen with the turn display, the form strip and the
@@ -348,7 +396,8 @@ buffers, all on one sample clock:
 The page still decides everything: it sends each note with the time it's due, and gets your playing back
 stamped with the engine's clock, so listening, guessing the end of your phrase, the reply and the timing work
 as before, only with less delay to cover. The sounds (plucked string, electric piano, vibes, synth, your sound
-bank, click, 808 kit, wah, tremolo, room) are the same ones made natively. Recording happens inside the engine.
+bank, click, 808 kit, wah, tremolo, room) are the same ones made natively, and the looper's loops play
+in the engine too, on the same clock. Recording happens inside the engine.
 Press **Measure** (Mic delay) once with it. Only one program can use most ASIO drivers at a time, so close a
 DAW using the interface first. **Browser** goes back to the page's own audio.
 
@@ -468,6 +517,13 @@ headphones before). Use Measure instead.
    round are much less likely, a fragment comes back at most twice and not within three rounds,
    and a reply identical to one of the last four is thrown out and redone. Recalled notes have a
    white outline in the phrase roll.
+7. **Loops in time.** Your input is kept, stamped with the audio clock, for the last 75 seconds, so a loop
+   is just the input between two bar lines, moved back by the mic delay. Bar lines are worked out a moment
+   ahead (the jam's, or the looper's own clock when there's no jam), and each time round is started exactly
+   on its bar, so loops never drift and a swap lands on the bar line. When a recording closes, the part
+   already heard starts playing on time and the rest follows as soon as it arrives, so the loop comes round
+   straight away. Overdub samples are laid at their place in the loop; layers are mixed into one sound for
+   playing (in the page's audio, or sent once to the native engine and played there).
 
 The "What the reply did" panel names the rhythm moves and the note moves it made each round.
 

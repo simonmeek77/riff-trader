@@ -86,6 +86,9 @@ pub enum PlayEv {
     Drum { at: f64, kind: String, vel: f32 },
     #[serde(rename = "wah")]
     Wah { at: f64, dur: f64, top: f32 },
+    /// a stretch of a loop (the looper): `from` seconds into it, for `dur` seconds of playing, at speed `rate`
+    #[serde(rename = "loop")]
+    Loop { at: f64, id: String, from: f64, dur: f64, rate: f64 },
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -93,10 +96,12 @@ pub enum PlayEv {
 pub struct Params {
     pub click: f32, pub reply: f32, pub wah_dry: f32, pub wah_wet: f32, pub trem_depth: f32, pub trem_rate: f32,
     pub route: String, pub in_ch: String, pub demo_in: bool, pub rec_beat: bool,
+    #[serde(default = "one")] pub loops: f32,
 }
+fn one() -> f32 { 1.0 }
 impl Default for Params {
     fn default() -> Self {
-        Params { click: 0.4, reply: 0.8, wah_dry: 1.0, wah_wet: 0.0, trem_depth: 0.0, trem_rate: 6.0, route: "mix".into(), in_ch: "both".into(), demo_in: false, rec_beat: true }
+        Params { click: 0.4, reply: 0.8, wah_dry: 1.0, wah_wet: 0.0, trem_depth: 0.0, trem_rate: 6.0, route: "mix".into(), in_ch: "both".into(), demo_in: false, rec_beat: true, loops: 1.0 }
     }
 }
 
@@ -112,7 +117,7 @@ pub struct Bank { pub zones: Vec<Zone>, pub patch: Patch }
 // ---------------------------------------------------------------- voices
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Bus { Reply, Demo, Click }
+pub enum Bus { Reply, Demo, Click, Loop }
 
 struct Expr { bend: Option<Param>, vib: Option<(Param, Osc)> }
 impl Expr {
@@ -147,6 +152,8 @@ enum Kind {
     Bank { bank: Arc<Bank>, z: usize, srcs: Vec<(f64, f64, f32)>, pos: Vec<f64>, lp: Biquad, lpf: Param, q: f32, amp: Param, lfo: Option<(Osc, f64, u8, f32)>, fc: f32, ex: Expr },
     Tone { osc: Osc, f: Param, g: Param },
     Noise { rng: Rng, flt: Biquad, g: Param },
+    // a loop's samples, read at `step` frames per output frame, with short fades at its start and its (cut) end
+    Sample { buf: Arc<(Vec<f32>, f64)>, pos: f64, step: f64 },
 }
 
 pub struct Voice { start: f64, stop: f64, bus: Bus, cut: bool, kind: Kind }
@@ -155,6 +162,7 @@ impl Voice {
     #[inline]
     fn tick(&mut self, t: f64, sr: f64) -> f32 {
         let srf = sr as f32;
+        let (start, stop) = (self.start, self.stop);
         match &mut self.kind {
             Kind::Pluck { buf, pos, lp, lpf, g, ex } => {
                 let c = ex.cents(t, sr);
@@ -207,14 +215,20 @@ impl Voice {
             }
             Kind::Tone { osc, f, g } => { let fr = f.at(t) as f64; osc.run(fr, sr) * g.at(t) }
             Kind::Noise { rng, flt, g } => flt.run(rng.next()) * g.at(t),
+            Kind::Sample { buf, pos, step } => {
+                let y = read_lin(&buf.0, *pos);
+                *pos += *step;
+                let env = ((t - start) / 0.002).min((stop - t) / 0.004).clamp(0.0, 1.0) as f32;
+                y * env
+            }
         }
     }
 }
 
 /// makes voices (on the page's side of the engine, so the audio thread never allocates)
-pub struct Maker { pub sr: f64, ks: HashMap<i32, Arc<(Vec<f32>, f64)>>, rng: Rng, pub bank: Option<Arc<Bank>> }
+pub struct Maker { pub sr: f64, ks: HashMap<i32, Arc<(Vec<f32>, f64)>>, rng: Rng, pub bank: Option<Arc<Bank>>, pub loops: HashMap<String, Arc<(Vec<f32>, f64)>> }
 impl Maker {
-    pub fn new(sr: f64) -> Self { Maker { sr, ks: HashMap::new(), rng: Rng(0x9e3779b97f4a7c15), bank: None } }
+    pub fn new(sr: f64) -> Self { Maker { sr, ks: HashMap::new(), rng: Rng(0x9e3779b97f4a7c15), bank: None, loops: HashMap::new() } }
     fn noise(&mut self, t: f64, dur: f64, vel: f32, kind: FType, freq: f32, q: f32) -> Voice {
         let mut flt = Biquad::new(kind); flt.set(freq, q, self.sr as f32);
         let mut g = Param::new(0.0); g.set(t, vel).exp(t + dur, 0.001);
@@ -313,13 +327,19 @@ impl Maker {
                 out.push(vc);
             }
             PlayEv::Wah { .. } => {}
+            PlayEv::Loop { at, id, from, dur, rate } => {
+                let Some(buf) = self.loops.get(&id).cloned() else { return };
+                if dur <= 0.0 || !(rate > 0.0) { return; }
+                let step = rate * buf.1 / sr;
+                out.push(Voice { start: at, stop: at + dur, bus: Bus::Loop, cut: false, kind: Kind::Sample { pos: from.max(0.0) * buf.1, step, buf } });
+            }
         }
     }
 }
 
 // ---------------------------------------------------------------- the audio thread's side
 
-pub enum Cmd { Voices(Vec<Voice>), Wah(f64, f64, f32), Params(Params), Cut(f64), StopAll }
+pub enum Cmd { Voices(Vec<Voice>), Wah(f64, f64, f32), Params(Params), Cut(f64), StopAll, LoopCut(f64) }
 
 pub struct Core {
     pub sr: f64,
@@ -329,7 +349,7 @@ pub struct Core {
     voices: Vec<Voice>,
     p: Params,
     wah: Param, wahf: Biquad, trem: Osc, verb: Reverb,
-    reply: Vec<f32>, demo: Vec<f32>, click: Vec<f32>,
+    reply: Vec<f32>, demo: Vec<f32>, click: Vec<f32>, lp: Vec<f32>,
     frame: u64,
     blk: Block,
 }
@@ -340,7 +360,7 @@ impl Core {
         Core {
             sr, sh, rings, rx, voices: Vec::with_capacity(512), p: Params::default(),
             wah, wahf: Biquad::new(FType::Band), trem: Osc::new(Wave::Sine), verb: Reverb::new(sr),
-            reply: vec![0.0; 8192], demo: vec![0.0; 8192], click: vec![0.0; 8192], frame: 0, blk: Block::empty(),
+            reply: vec![0.0; 8192], demo: vec![0.0; 8192], click: vec![0.0; 8192], lp: vec![0.0; 8192], frame: 0, blk: Block::empty(),
         }
     }
     fn commands(&mut self) {
@@ -356,6 +376,15 @@ impl Core {
                 }
                 Cmd::Cut(t) => self.voices.retain(|v| !(v.cut && v.start >= t - 0.002)),
                 Cmd::StopAll => self.voices.clear(),
+                // the looper stops at t: loops that start later go, ones playing fade out over 5 ms from t
+                Cmd::LoopCut(t) => {
+                    self.voices.retain_mut(|v| {
+                        if v.bus != Bus::Loop { return true; }
+                        if v.start >= t { return false; }
+                        if v.stop > t + 0.005 { v.stop = t + 0.005; }
+                        true
+                    });
+                }
             }
         }
     }
@@ -375,12 +404,12 @@ impl Core {
     fn render_block(&mut self, out: &mut [f32], nch: usize, frames: usize) {
         let sr = self.sr;
         let f0 = self.frame;
-        for b in [&mut self.reply, &mut self.demo, &mut self.click] { b[..frames].iter_mut().for_each(|x| *x = 0.0); }
-        let (reply, demo, click) = (&mut self.reply, &mut self.demo, &mut self.click);
+        for b in [&mut self.reply, &mut self.demo, &mut self.click, &mut self.lp] { b[..frames].iter_mut().for_each(|x| *x = 0.0); }
+        let (reply, demo, click, lp) = (&mut self.reply, &mut self.demo, &mut self.click, &mut self.lp);
         self.voices.retain_mut(|v| {
             let s0 = ((v.start * sr).ceil() as i64 - f0 as i64).max(0) as usize;
             if s0 >= frames { return true; }
-            let bus = match v.bus { Bus::Reply => &mut *reply, Bus::Demo => &mut *demo, Bus::Click => &mut *click };
+            let bus = match v.bus { Bus::Reply => &mut *reply, Bus::Demo => &mut *demo, Bus::Click => &mut *click, Bus::Loop => &mut *lp };
             for n in s0..frames {
                 let t = (f0 + n as u64) as f64 / sr;
                 if t >= v.stop { return false; }
@@ -408,7 +437,8 @@ impl Core {
             let r = w * tr * p.reply;
             let (vl, vr) = self.verb.run(r);
             let (al, ar) = (r + vl * 0.55, r + vr * 0.55);
-            let dm = demo[n] * 0.9;
+            let lv = lp[n] * p.loops;
+            let dm = demo[n] * 0.9 + lv;
             let ck = click[n] * p.click;
             let o = &mut out[n * nch..(n + 1) * nch];
             o.iter_mut().for_each(|s| *s = 0.0);
@@ -419,7 +449,7 @@ impl Core {
             }
             if recording {
                 if bi == 0 { self.blk.frame = f0 + n as u64; }
-                let (bl, br) = if beat { (al + ck, ar + ck) } else { (al, ar) };
+                let (bl, br) = if beat { (al + ck + lv, ar + ck + lv) } else { (al + lv, ar + lv) };
                 self.blk.data[bi * 2] = bl; self.blk.data[bi * 2 + 1] = br; bi += 1;
                 if bi == MAXB { self.blk.n = bi as u32; self.rings.app.push(&self.blk); bi = 0; }
             }

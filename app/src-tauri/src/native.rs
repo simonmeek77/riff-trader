@@ -186,6 +186,26 @@ pub fn eng_bank(state: State<EngineState>, request: Request) -> Result<(), Strin
     Ok(())
 }
 
+/// the looper's sounds: a JSON head ({id, sr}, or {id, drop: true} to forget one), then the samples (32-bit float, mono)
+#[tauri::command]
+pub fn eng_loop_buf(state: State<EngineState>, request: Request) -> Result<(), String> {
+    let InvokeBody::Raw(b) = request.body() else { return Err("expected bytes".into()) };
+    if b.len() < 4 { return Err("too short".into()); }
+    let hl = u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize;
+    if 4 + hl > b.len() { return Err("bad head".into()); }
+    let head: serde_json::Value = serde_json::from_slice(&b[4..4 + hl]).map_err(|e| format!("{e}"))?;
+    let id = head["id"].as_str().unwrap_or("").to_string();
+    let mut g = state.run.lock().unwrap();
+    let Some(r) = g.as_mut() else { return Ok(()) };
+    if head["drop"].as_bool().unwrap_or(false) { r.maker.loops.remove(&id); return Ok(()); }
+    let pcm: Vec<f32> = b[4 + hl..].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    let sr = head["sr"].as_f64().unwrap_or(48000.0).clamp(8000.0, 192000.0);
+    r.maker.loops.insert(id, Arc::new((pcm, sr)));
+    Ok(())
+}
+#[tauri::command]
+pub fn eng_loop_cut(state: State<EngineState>, at: f64) { if let Some(r) = state.run.lock().unwrap().as_ref() { let _ = r.tx.send(Cmd::LoopCut(at)); } }
+
 // ---------------------------------------------------------------- recordings
 
 /// where recordings go at first: Music\Riff Trader (Windows), Music/Riff Trader (Android)

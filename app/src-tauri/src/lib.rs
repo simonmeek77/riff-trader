@@ -45,7 +45,7 @@ pub fn run() {
     })
     .invoke_handler(tauri::generate_handler![
       native::eng_devices, native::eng_start, native::eng_stop, native::eng_status, native::eng_play, native::eng_params,
-      native::eng_cut, native::eng_stop_all, native::eng_bank, native::eng_panel, native::eng_rec_start, native::eng_rec_stop,
+      native::eng_cut, native::eng_stop_all, native::eng_bank, native::eng_loop_buf, native::eng_loop_cut, native::eng_panel, native::eng_rec_start, native::eng_rec_stop,
       native::rec_default_dir, native::rec_open, native::rec_write, native::rec_close, native::pick_folder,
       midi::midi_ports, midi::midi_out_open, midi::midi_out_send, midi::midi_in_listen, midi::midi_in_poll
     ])

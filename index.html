@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: the screen is locked (the page never scrolls): a header, tabs (Jam, Reply, Songs, Heard, Setup), the open tab, and the
+/* Layout: the screen is locked (the page never scrolls): a header, tabs (Jam, Reply, Loops, Songs, Heard, Setup), the open tab, and the
    Start bar pinned at the bottom. Reply and Setup have sub-tabs where a screen can't hold everything at once. */
 :root{
   --bg:#16131d; --panel:#1f1b29; --panel2:#272236; --line:#352f47; --fg:#efeaf6; --muted:#9d95b2;
@@ -347,6 +347,102 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
 .recbtn.on{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
 .usebtn{margin-left:auto;font:800 16px var(--display);padding:12px 20px;border:none;border-radius:999px;background:var(--you);color:#1d1606}
 @media (orientation:landscape) and (max-height:500px){ .bepads{grid-template-columns:repeat(4,1fr);min-height:110px} }
+/* the looper (Loops tab) and the backing loop on the Jam tab */
+:root{--loop:#b49bff}
+.lp-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:12px;align-items:start;min-height:0}
+.lp-deck{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;transition:border-color .2s,box-shadow .2s}
+.lp-deck[data-st="loop"],.lp-deck[data-st="dub"]{border-color:var(--loop);box-shadow:0 0 0 1px var(--loop) inset,0 0 40px -18px var(--loop)}
+.lp-deck[data-st="rec"],.lp-deck[data-st="free"]{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn) inset,0 0 40px -18px var(--warn)}
+.lp-deck[data-st="loop"] .phase,.lp-deck[data-st="dub"] .phase{color:var(--loop)}
+.lp-deck[data-st="rec"] .phase,.lp-deck[data-st="free"] .phase,.lp-deck[data-st="countin"] .phase{color:var(--warn)}
+.lp-deck[data-st="loop"] .pip.on,.lp-deck[data-st="dub"] .pip.on{background:var(--loop);border-color:var(--loop)}
+.lp-deck[data-st="rec"] .pip.on,.lp-deck[data-st="countin"] .pip.on{background:var(--warn);border-color:var(--warn)}
+.lp-barct{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);min-height:1.4em}
+.lp-lanes{position:relative;background:var(--bg);border-radius:10px;overflow:hidden;display:grid}
+.lp-lane{position:relative;height:clamp(64px,11vh,110px);border-bottom:1px solid var(--line)}
+.lp-lane:last-of-type{border-bottom:0}
+.lp-lane canvas{position:absolute;inset:18px 6px 6px}
+.lp-lane canvas{width:calc(100% - 12px);height:calc(100% - 24px)}
+.lp-lane.muted canvas{opacity:.45}
+.lp-lname{position:absolute;left:8px;top:4px;font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.lp-lbtns{position:absolute;right:6px;top:4px;display:flex;gap:4px;z-index:2}
+.lp-mini{padding:0;width:22px;height:18px;border-radius:5px;font:600 10px var(--mono);background:var(--panel2)}
+.lp-mini[aria-pressed="true"]{background:var(--warn);color:#230803;border-color:var(--warn)}
+.lp-recbar{position:absolute;left:8px;right:8px;top:50%;height:6px;margin-top:-3px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.lp-recbar i{display:block;height:100%;width:0;background:var(--warn)}
+.lp-deck:not([data-st="rec"]):not([data-st="free"]) .lp-recbar i{width:0!important}
+.lp-ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--fg);pointer-events:none;z-index:1}
+.lp-pedals{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:linear-gradient(180deg,#2a2534,#211d2b 60%,#1c1925);border:1px solid #3c3550;border-radius:12px;padding:12px 8px 10px}
+.lp-ped{display:grid;justify-items:center;gap:2px;text-align:center;min-width:0}
+.lp-ped b{font:700 13px var(--body);color:var(--fg)} .lp-ped small{font:500 10.5px var(--mono);color:var(--muted);min-height:1.3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.lp-sw{width:52px;height:52px;padding:0;border-radius:50%;display:grid;place-items:center;font:600 18px var(--mono);color:var(--muted);
+  background:radial-gradient(circle at 40% 32%,#4a4358 0%,#2b2636 55%,#16131d 100%);border:3px solid #433c52;box-shadow:0 3px 0 #0009,inset 0 1px 1px #ffffff22}
+.lp-sw:active{transform:translateY(2px);box-shadow:0 1px 0 #0009}
+.lp-sw:disabled{opacity:.4;cursor:default}
+.lp-sw i{width:20px;height:20px;border-radius:50%;background:#5a2a24}
+.lp-sw.rec i{background:var(--warn);box-shadow:0 0 10px #ff7a6688}
+.lp-sw.rec.on{border-color:var(--warn)} .lp-sw.rec.on i{animation:lpblink .8s steps(2) infinite}
+.lp-sw.dub i{background:#5a4a24} .lp-sw.dub:not(:disabled) i{background:var(--you)} .lp-sw.dub.on{border-color:var(--you)}
+.lp-sw.keep{color:var(--loop)}
+#lpRecLab{color:var(--warn)}
+@keyframes lpblink{50%{opacity:.35}}
+.lp-foot{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+.lp-foot .tgroup{flex-wrap:wrap}
+.lp-vol{min-width:140px;flex:1;max-width:220px} .lp-vol input{accent-color:var(--loop)}
+.lp-innote{flex:1 1 100%}
+.lp-bank{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;min-height:0}
+.lp-banktop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.lp-banktop h2{margin:0} .lp-banktop .libfile{margin-left:auto}
+.lp-search{display:flex;gap:8px}
+.lp-search input{flex:1;min-width:0;font:500 14px var(--body);background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.lp-search select{width:auto;max-width:48%;font-size:13px;padding:8px}
+.lp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.lp-chip{padding:4px 11px;border-radius:999px;font:500 12px var(--body);color:var(--muted);background:transparent}
+.lp-chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.lp-list{display:grid;gap:8px}
+.lp-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(60px,32%);gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
+.lp-row.playing{border-color:var(--loop);box-shadow:0 0 0 1px var(--loop) inset}
+.lp-play{width:34px;height:34px;padding:0;border-radius:50%;font-size:12px}
+.lp-row.playing .lp-play{background:var(--loop);color:#16131d;border-color:var(--loop)}
+.lp-info{display:grid;gap:1px;min-width:0}
+.lp-info b{font:700 14px var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lp-info small{font:500 11px var(--mono);color:var(--muted)}
+.lp-badge{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--loop)}
+.lp-rtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.lp-rtags i{font:500 10.5px var(--body);font-style:normal;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.lp-rtags i.song{color:#e98a5a;border-color:#e98a5a88}
+.lp-rwave{height:30px;background:var(--bg);border-radius:6px}
+.lp-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}
+.lp-acts button{padding:5px 10px;font-size:12px}
+.lp-none{padding:10px 2px}
+.lp-on{border-color:var(--loop);color:var(--loop)}
+.lp-sname{font:700 15px var(--body)}
+.lp-back{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.lp-back select{width:auto;max-width:15em;padding:5px 8px;font-size:13px}
+.lp-back .led[aria-pressed="true"] i{background:var(--loop);box-shadow:0 0 8px var(--loop)}
+.lp-bwave{position:relative;flex:1 1 120px;min-width:90px;height:28px}
+.lp-bnext{font:500 11px var(--mono);color:var(--muted);max-width:22em}
+.lp-cap{color:var(--warn);white-space:nowrap}
+.lp-cap.on{background:var(--warn);color:#230803;border-color:var(--warn)}
+.lp-dim{position:fixed;inset:0;z-index:50;background:#0009;display:grid;place-items:center;padding:16px}
+.lp-dialog{width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;gap:12px;padding:18px}
+.lp-dh{margin:0;font:800 20px var(--display)!important;text-transform:none!important;letter-spacing:0!important;color:var(--fg)!important}
+.lp-dtop{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.lp-kgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.lp-kgrid .tlab{margin:8px 0 4px;display:block}
+.lp-name{width:100%;font:800 18px var(--display);background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.lp-kwave{height:56px;margin-top:8px;background:var(--bg);border-radius:8px;padding:4px}
+.lp-newtag{margin-top:8px} .lp-newtag input{flex:1;font:500 14px var(--body);background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.lp-songtick{display:grid;gap:6px;max-height:260px;overflow:auto}
+.lp-songtick label{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.lp-songtick label.on{border-color:#e98a5a}
+.lp-songtick input{accent-color:#e98a5a;width:16px;height:16px;grid-row:1/3}
+.lp-songtick b{font:600 14px var(--body)} .lp-songtick span{font:500 11px var(--mono);color:var(--muted)}
+.lp-dialog p,.lp-bank p{font:400 13px/1.45 var(--body);color:var(--muted)}
+.lp-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.lp-primary{background:var(--loop);color:#16131d;border-color:var(--loop)}
+body.playing .lp-back{flex:none}
+@media (max-width:860px){ .lp-grid{grid-template-columns:minmax(0,1fr)} }
 /* small screens (last, so these win) */
 @media (max-width:600px){
   .top .sub{display:none}
@@ -366,6 +462,11 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
   .stage .legend{display:none}
   .phase{font-size:34px}
   .lcd input{font-size:22px}
+  .lp-deck{padding:12px;gap:8px}
+  .lp-pedals{padding:8px 2px;gap:2px} .lp-sw{width:44px;height:44px} .lp-ped b{font-size:11.5px} .lp-ped small{font-size:9.5px}
+  .lp-kgrid{grid-template-columns:1fr}
+  .lp-bnext,.lp-bwave{display:none}
+  .lp-back select{flex:1;min-width:0}
 }
 @media (max-height:720px){ .stage .legend{display:none} .stage{gap:8px;padding:12px} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -384,6 +485,7 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
   <nav class="tabs" role="tablist" aria-label="Riff Trader">
     <button type="button" role="tab" id="tab-jam" data-tab="jam" aria-selected="true">Jam</button>
     <button type="button" role="tab" id="tab-reply" data-tab="reply" aria-selected="false">Reply</button>
+    <button type="button" role="tab" id="tab-loops" data-tab="loops" aria-selected="false">Loops</button>
     <button type="button" role="tab" id="tab-songs" data-tab="songs" aria-selected="false">Songs</button>
     <button type="button" role="tab" id="tab-heard" data-tab="heard" aria-selected="false">Heard</button>
     <button type="button" role="tab" id="tab-setup" data-tab="setup" aria-selected="false">Setup</button>
@@ -400,6 +502,17 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
         <div class="beatside"><span class="pedlight" id="pedalLight" hidden>Pedal</span><div class="drumlights" id="drumLights" hidden aria-hidden="true"><i data-k="kick">K</i><i data-k="snare">S</i><i data-k="hat">H</i></div><div class="pips" id="pips" aria-hidden="true"></div></div>
       </div>
       <div class="formstrip" id="formStrip" aria-label="The form: your bars and the reply's bars, round by round"></div>
+      <div class="lp-back" id="lpBack" aria-label="Backing loop">
+        <button type="button" class="led" id="lpBackOn" aria-pressed="false" title="Play a loop under the trade"><i></i>Backing loop</button>
+        <select id="lpBackSel" aria-label="Which loop plays under the trade"></select>
+        <div class="lp-bwave"><canvas id="lpBackWave" aria-hidden="true"></canvas><span class="lp-ph" id="lpBackPh" hidden></span></div>
+        <span class="lp-bnext" id="lpBackNext"></span>
+        <div class="mini" role="radiogroup" aria-label="When a loop you choose comes in">
+          <label><input type="radio" name="loopSwap" value="bar"><span>Next bar</span></label>
+          <label><input type="radio" name="loopSwap" value="loop"><span>End of loop</span></label>
+        </div>
+        <button type="button" class="small lp-cap" id="lpCapBtn" title="Record your next bars and loop them under the trade">● Capture</button>
+      </div>
       <div class="rollbox"><canvas id="roll" aria-label="Phrase roll: your phrase and the reply"></canvas></div>
       <div class="legend"><span><i style="background:var(--you)"></i>You</span><span><i style="background:var(--me)"></i>Reply</span></div>
       <div class="playbar" id="playbar">
@@ -547,6 +660,51 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
     </section>
     </div>
 
+    <div class="pane" id="pane-loops" role="tabpanel" aria-labelledby="tab-loops" hidden>
+      <div class="lp-grid">
+        <section class="lp-deck" id="lpDeck" data-st="empty" aria-label="The looper">
+          <div class="head">
+            <div><div class="phase" id="lpPhase">Empty</div><div class="where" id="lpWhere"></div></div>
+            <div class="beatside"><div class="lp-barct" id="lpBarCt"></div><div class="pips" id="lpPips" aria-hidden="true"></div></div>
+          </div>
+          <div class="lp-lanes" id="lpLanes"></div>
+          <div class="lp-pedals">
+            <div class="lp-ped"><button type="button" class="lp-sw rec" id="lpRec" aria-label="Record"><i></i></button><b id="lpRecLab">Record</b><small id="lpRecSub">a new loop</small></div>
+            <div class="lp-ped"><button type="button" class="lp-sw dub" id="lpDub" aria-label="Overdub"><i></i></button><b id="lpDubLab">Overdub</b><small>tap the footswitch</small></div>
+            <div class="lp-ped"><button type="button" class="lp-sw" id="lpStop" aria-label="Stop or play"><span id="lpStopIco">■</span></button><b id="lpStopLab">Stop</b><small id="lpStopSub"></small></div>
+            <div class="lp-ped"><button type="button" class="lp-sw" id="lpUndo" aria-label="Undo the last layer"><span>↶</span></button><b>Undo layer</b><small id="lpUndoSub"></small></div>
+            <div class="lp-ped"><button type="button" class="lp-sw keep" id="lpKeepBtn" aria-label="Keep in the loop bank"><span>＋</span></button><b id="lpKeepLab">Keep in bank</b><small id="lpKeepSub"></small></div>
+          </div>
+          <div class="lp-foot">
+            <div class="tgroup"><span class="tlab">Loop length</span>
+              <div class="mini" role="radiogroup" aria-label="Loop length">
+                <label><input type="radio" name="loopBars" value="0"><span>Free</span></label>
+                <label><input type="radio" name="loopBars" value="1"><span>1</span></label>
+                <label><input type="radio" name="loopBars" value="2"><span>2</span></label>
+                <label><input type="radio" name="loopBars" value="4"><span>4</span></label>
+                <label><input type="radio" name="loopBars" value="8"><span>8 bars</span></label>
+              </div><span class="tnote" id="lpLenNote"></span></div>
+            <div class="tgroup"><span class="tlab">Click</span>
+              <div class="mini" role="radiogroup" aria-label="Click while looping">
+                <label><input type="radio" name="loopClick" value="off"><span>Off</span></label>
+                <label><input type="radio" name="loopClick" value="rec"><span>Recording</span></label>
+                <label><input type="radio" name="loopClick" value="always"><span>Always</span></label>
+              </div></div>
+            <div class="tgroup lp-vol"><label class="tlab" for="loopVol">Loop level</label><input type="range" id="loopVol" min="0" max="100" step="1"></div>
+            <button type="button" class="small" id="lpTempoBtn" hidden></button>
+            <span class="tnote lp-innote" id="lpInNote"></span>
+          </div>
+        </section>
+        <aside class="card lp-bank" aria-label="The loop bank">
+          <div class="lp-banktop"><h2>Loop bank</h2><span class="tnote" id="lpCount"></span>
+            <span class="libfile"><button type="button" class="small" id="lpExport">Export</button><button type="button" class="small" id="lpImportBtn">Import</button><input type="file" id="lpImport" accept="application/json,.json" hidden></span></div>
+          <div class="lp-search"><input id="lpFind" placeholder="Find a loop by name or tag" aria-label="Find a loop"><select id="lpSongSel" aria-label="Whose loops"></select></div>
+          <div class="lp-chips" id="lpTags"></div>
+          <div class="lp-list" id="lpList"></div>
+        </aside>
+      </div>
+    </div>
+
     <div class="pane" id="pane-songs" role="tabpanel" aria-labelledby="tab-songs" hidden>
     <section class="library" aria-label="Freeform, session or song">
       <div class="librow">
@@ -568,6 +726,11 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
       </div>
       <p class="libnote" id="libNote"></p>
     </section>
+      <div class="card songcard" id="songLoops" hidden>
+        <div class="songtop"><h2>Song loops</h2><span class="tnote" id="songLoopsNote"></span></div>
+        <div id="songLoopList"></div>
+        <div class="row"><select id="songLoopAdd" aria-label="Add a loop to this song"></select></div>
+      </div>
       <div class="card songcard" id="songPanel" hidden>
         <div class="songtop"><h2>Song riffs</h2><span class="tnote" id="songKey"></span></div>
         <div id="riffList"></div>
@@ -822,6 +985,8 @@ body.playing .playbar{display:flex;align-items:center;gap:12px}
   </section>
 </main>
 
+<div class="lp-dim" id="lpDim" hidden><div class="lp-dialog card" id="lpDialog" role="dialog" aria-modal="true"></div></div>
+
 <script>
 'use strict';
 /* ---------- helpers ---------- */
@@ -837,7 +1002,7 @@ const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
 const APP_VERSION = 17;
-const DEFAULTS = {engine:'web', engDev:'', engIn:'', engBuf:128, recWhat:'mix', recBits:16, recBeat:true, recDir:'', recDirName:'', midiOut:'', midiSend:'both', midiCh:1, midiNudge:0, pedalSw:null, pedalExp:null, pedalAct:'hold', expTo:'character', hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1};
+const DEFAULTS = {engine:'web', engDev:'', engIn:'', engBuf:128, recWhat:'mix', recBits:16, recBeat:true, recDir:'', recDirName:'', midiOut:'', midiSend:'both', midiCh:1, midiNudge:0, pedalSw:null, pedalExp:null, pedalAct:'hold', expTo:'character', hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1, loopBars:2, loopClick:'rec', loopVol:80, loopBack:'', loopOn:false, loopSwap:'bar'};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
 if (!S.meter || !/^\d+\/\d+$/.test(S.meter)) S.meter = '4/4';
@@ -933,6 +1098,7 @@ function applyVolumes(){
   ENG.params();
   if (!A) return;
   A.click.gain.value = Math.pow(S.clickVol / 100, 1.5) * 0.9;
+  if (A.loops) A.loops.gain.value = loopGain();
   if (CK) CK.out.gain.value = A.click.gain.value;
   A.reply.gain.value = Math.pow(S.replyVol / 100, 1.5) * 1.1;
   const w = S.wah / 100, d = S.trem / 100 * 0.45;
@@ -946,7 +1112,7 @@ function onChunk(start, data){
   let pk = 0; for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i]); if (v > pk) pk = v; }
   rec.chunks.push({start, data, peak: pk});
   rec.level = Math.max(rec.level * 0.9, pk);
-  const sr = clockRate(), keep = (clockNow() - 40) * sr;
+  const sr = clockRate(), keep = (clockNow() - 75) * sr;   // long enough for the longest loop (8 bars at 40 BPM)
   while (rec.chunks.length && rec.chunks[0].start + rec.chunks[0].data.length < keep) rec.chunks.shift();
 }
 
@@ -1382,8 +1548,8 @@ function openBankDB(){
   return new Promise(res => {
     try {
       if (bankDB) return res(bankDB);
-      const rq = indexedDB.open('riffTrader', 2);   // 2: adds where recordings go (a folder chosen in the browser)
-      rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains('banks')) db.createObjectStore('banks', {keyPath: 'id'}); if (!db.objectStoreNames.contains('handles')) db.createObjectStore('handles', {keyPath: 'id'}); };
+      const rq = indexedDB.open('riffTrader', 3);   // 2: adds where recordings go (a folder chosen in the browser); 3: the loop bank
+      rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains('banks')) db.createObjectStore('banks', {keyPath: 'id'}); if (!db.objectStoreNames.contains('handles')) db.createObjectStore('handles', {keyPath: 'id'}); if (!db.objectStoreNames.contains('loops')) db.createObjectStore('loops', {keyPath: 'id'}); };
       rq.onsuccess = () => { bankDB = rq.result; res(bankDB); };
       rq.onerror = () => res(null);
     } catch (e) { res(null); }
@@ -2662,6 +2828,7 @@ function schedule(){
     // tempo, time or phrase length changed: switch as your next turn would start, with a fresh count-in bar
     if (r.pendingSwitch && ph.kind === 'you' && ph.barIn === 0) { switchTiming(r.t0 + b * r.barDur, ph.turn); continue; }
     const t = r.t0 + b * r.barDur, u = swingUnit(r);
+    loopBar(DK.jn++, t, r, ph.kind);   // the looper follows the jam's bars
     midiClockBar(r, t, !r.clockOn); r.clockOn = true;
     // the beat: a click (all the time, or only the count-in), or the drum kit
     if (ph.kind === 'count' && S.input === 'mic' && S.autoLat) queueLatencyCheck(t, r);
@@ -3017,7 +3184,8 @@ async function startJam(){
   say('');
   await ensureAudio();
   if (ENG.on) disconnectMic(); else if (S.input === 'mic') { if (!(await enableMic())) return; } else disconnectMic();
-  run = {...makeTiming(), t0: clockNow() + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
+  const loopT0 = lpJamStart();   // a loop playing on the Loops tab: the count-in starts on its next bar line
+  run = {...makeTiming(), t0: loopT0 != null ? loopT0 : clockNow() + 0.35, turnBase: 0, nextBar: 0, timeouts: [], sources: new Set()};
   if (run.pedal) run.pedal = pedalNew(PEDAL.on);
   else if (S.starts === 'me') run.intro = run.form[0][1];
   if (!run.pedal) delete run.pedal;
@@ -3040,6 +3208,7 @@ function stopJam(){
   run.sources.forEach(s => { try { s.stop(); } catch (e) {} });
   try { run.wake && run.wake.release(); } catch (e) {}
   run = null;
+  lpJamStop();
   updatePending();
   $('startBtn').textContent = 'Start'; $('startBtn').classList.remove('stop');
   enterPlayView(false); $('viewBtn').hidden = true;
@@ -3317,6 +3486,7 @@ function frame(){
     }
   }
   drawRoll(now);
+  if (A) lpFrame(now);
   renderFormStrip();
   if (DRUMVIS.length) { const on = new Set(); while (DRUMVIS.length && DRUMVIS[0].t < now - 0.2) DRUMVIS.shift(); DRUMVIS.forEach(d => { if (d.t <= now && now < d.t + 0.09) on.add(d.k); });
     $('drumLights').querySelectorAll('i').forEach(i => i.classList.toggle('on', on.has(i.dataset.k))); }
@@ -3665,7 +3835,7 @@ Object.assign(ENG, {
     if (!ENG.on) return;
     const w = S.wah / 100, d = S.trem / 100 * 0.45;
     TAURI().invoke('eng_params', {p: {click: Math.pow(S.clickVol / 100, 1.5) * 0.9, reply: Math.pow(S.replyVol / 100, 1.5) * 1.1, wahDry: 1 - w * 0.85, wahWet: w * 2.6,
-      tremDepth: d, tremRate: run ? 1 / (2 * run.six) : 6, route: S.clickRoute === 'device' ? 'mix' : S.clickRoute || 'mix', inCh: S.inCh || 'both', demoIn: S.input === 'demo', recBeat: !!S.recBeat}}).catch(() => {});
+      tremDepth: d, tremRate: run ? 1 / (2 * run.six) : 6, route: S.clickRoute === 'device' ? 'mix' : S.clickRoute || 'mix', inCh: S.inCh || 'both', demoIn: S.input === 'demo', recBeat: !!S.recBeat, loops: loopGain()}}).catch(() => {});
   },
   // the sound bank, for "My sound bank": a short description, then every note's samples
   sendBank(){
@@ -3809,6 +3979,7 @@ async function recGraph(on, sr, bits){
     A.recBus = ctx.createGain(); A.youRec = ctx.createGain();
     A.recBus.channelCount = 2; A.recBus.channelCountMode = 'explicit';
     A.reply.connect(A.recBus); A.wet.connect(A.recBus); A.demo.connect(A.youRec);   // demo riffs stand in for you
+    if (A.loops) A.loops.connect(A.recBus);   // the looper is part of the app's side
   }
   try { A.click.disconnect(A.recBus); } catch (e) {}
   if (S.recBeat) A.click.connect(A.recBus);
@@ -3917,6 +4088,7 @@ function midiIn(data, port){
 }
 const pedalText = m => !m ? 'not set' : m.type === 'key' ? `the ${m.label || m.code} key` : m.type === 'cc' ? `CC ${m.num}, channel ${m.ch + 1}` : m.type === 'note' ? `note ${noteName(m.num)}, channel ${m.ch + 1}` : `program change ${m.num + 1}, channel ${m.ch + 1}`;
 function footswitch(down, pressOnly){
+  if (lpPedalHere()) { lpFoot(down, pressOnly || S.pedalAct === 'tap'); return; }   // on the Loops tab it works the looper
   const was = PEDAL.on;
   if (S.pedalAct === 'tap' || pressOnly) { if (!down) return; PEDAL.on = !PEDAL.on; } else PEDAL.on = down;
   renderPedalLive();
@@ -4409,6 +4581,7 @@ function enterLib(mode, id){
     JAM_KEYS.forEach(k => { S[k] = k in free ? free[k] : DEFAULTS[k]; });
   }
   saveLib(); syncUI(); buildPips(); renderLib(); renderSongPanel();
+  LPV.song = 'auto'; renderLoops();
 }
 
 /* --- songs: recognising, correcting and learning riffs --- */
@@ -4570,11 +4743,13 @@ $('libDelete').addEventListener('click', () => {
   if (list.length) enterLib(LIB.mode, list[list.length - 1].id); else enterLib('free');
 });
 $('libExport').addEventListener('click', () => {
-  const data = JSON.stringify({app: 'Riff Trader', version: 1, exported: new Date().toISOString(), sessions: LIB.sessions, songs: LIB.songs}, null, 1);
+  // the loops the songs use go with them (their audio included), so a song arrives with its loops
+  const used = new Set(LIB.songs.flatMap(songLoops)), loops = LOOPS.filter(l => used.has(l.id)).map(loopToFile);
+  const data = JSON.stringify({app: 'Riff Trader', version: 1, exported: new Date().toISOString(), sessions: LIB.sessions, songs: LIB.songs, loops}, null, 1);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'}));
   a.download = 'riff-trader-library.json'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  say(`Exported ${LIB.sessions.length} session${LIB.sessions.length === 1 ? '' : 's'} and ${LIB.songs.length} song${LIB.songs.length === 1 ? '' : 's'}.`);
+  say(`Exported ${LIB.sessions.length} session${LIB.sessions.length === 1 ? '' : 's'} and ${LIB.songs.length} song${LIB.songs.length === 1 ? '' : 's'}${loops.length ? ` with their ${plural(loops.length, 'loop')}` : ''}.`);
 });
 $('libImportBtn').addEventListener('click', () => $('libImport').click());
 $('libImport').addEventListener('change', async e => {
@@ -4589,10 +4764,824 @@ $('libImport').addEventListener('change', async e => {
       const i = LIB[k].findIndex(y => y.id === x.id);
       if (i < 0) { LIB[k].push(x); added++; } else if ((x.updated || 0) >= (LIB[k][i].updated || 0)) { LIB[k][i] = x; updated++; }
     }));
-    saveLib(); renderLib(); renderSongPanel();
-    say(`Imported: ${added} new, ${updated} updated.`);
+    const lr = loopsFromFile(d.loops);
+    saveLib(); renderLib(); renderSongPanel(); renderLoops();
+    say(`Imported: ${added} new, ${updated} updated${lr.added + lr.updated ? `, and ${plural(lr.added + lr.updated, 'loop')}` : ''}.`);
   } catch (err) { say(`Couldn't import that file: ${err.message}.`, true); }
 });
+
+/* ---------- the looper (the Loops tab) ----------
+   Record a loop like a looper pedal, play over it, layer overdubs on it, and keep the ones you like in the loop bank:
+   loops with names and tags, kept on this device (IndexedDB, beside the sound banks). A song holds references to loops
+   (song.loops), not copies, so one loop can serve several songs; the song also remembers its backing loop (S.loopBack).
+   A loop records your instrument only (the input the reply listens to, never the click or the reply), moved back by the
+   mic delay so it sits on the beat, and plays on the same clock as everything else (the page's audio clock, or the
+   native engine's). One deck plays at a time: on the Loops tab it's the loop you're making or trying; in a jam it's the
+   backing loop under the trade. Every start, swap and close happens on a bar line, worked out a little ahead of time:
+   - on its own (no jam) the looper keeps its own bar clock (LC). A set length (1, 2, 4 or 8 bars) gets a bar of
+     count-in; Free starts at once and closes when you press again, and that length sets its tempo, like a Ditto pedal;
+   - in a jam it follows the jam's bars: schedule() calls loopBar() for each one.
+   A loop made at one tempo plays at another by changing speed (and so pitch) to fit its bars. */
+const LOOPS = [];   // the loop bank: {id, name, tags, bars, meter, bpm, sr, created, updated, layers: [{name, muted, pcm}]}
+const LOOP_TAGS = ['Clean', 'Driven', 'Funk', 'Blues', 'Drone', 'Ambient', 'Chords', 'Riff'];
+const LPV = {find: '', tag: 'All', song: 'auto', open: null};   // the bank's filters, and the row that's open
+const loopById = id => LOOPS.find(l => l.id === id) || null;
+const songLoops = s => (s && Array.isArray(s.loops)) ? s.loops : [];
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fmtBpm = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
+let lpUid = 0;
+
+/* --- keeping loops --- */
+function loopRecord(l){ return {id: l.id, name: l.name, tags: l.tags || [], bars: l.bars, meter: l.meter, bpm: l.bpm, sr: l.sr, created: l.created, updated: l.updated, layers: l.layers.map(y => ({name: y.name, muted: !!y.muted, pcm: y.pcm}))}; }
+function storeLoop(l){
+  return new Promise(res => {
+    if (!bankDB || !bankDB.objectStoreNames.contains('loops')) return res(false);
+    try { const tx = bankDB.transaction('loops', 'readwrite'); tx.objectStore('loops').put(loopRecord(l)); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (e) { res(false); }
+  });
+}
+function dropLoopRec(id){ if (bankDB && bankDB.objectStoreNames.contains('loops')) try { bankDB.transaction('loops', 'readwrite').objectStore('loops').delete(id); } catch (e) {} }
+async function loadLoops(){
+  if (!(await openBankDB()) || !bankDB.objectStoreNames.contains('loops')) return;
+  await new Promise(res => {
+    const rq = bankDB.transaction('loops').objectStore('loops').getAll();
+    rq.onsuccess = () => { LOOPS.length = 0; rq.result.forEach(r => { if (r && r.id && Array.isArray(r.layers) && r.layers.length && r.layers[0].pcm) LOOPS.push(r); }); LOOPS.sort((a, b) => (b.created || 0) - (a.created || 0)); res(); };
+    rq.onerror = () => res();
+  });
+}
+async function keepLoop(l){ if (!(await storeLoop(l))) say(`Couldn’t keep “${l.name}” on this device (its storage may be full, or private browsing won’t keep it).`, true); }
+function nextLoopName(){ let n = LOOPS.length + 1; while (LOOPS.some(x => x.name === 'Loop ' + n)) n++; return 'Loop ' + n; }
+
+/* --- a loop's sound: its layers mixed (muted ones left out), and a picture of it --- */
+function loopMix(l){
+  if (l.mix) return l.mix;
+  const n = l.layers[0] && l.layers[0].pcm ? l.layers[0].pcm.length : 0, m = new Float32Array(Math.max(1, n));
+  l.layers.forEach(y => { if (y.muted || !y.pcm) return; const p = y.pcm, k = Math.min(n, p.length); for (let i = 0; i < k; i++) m[i] += p[i]; });
+  l.mix = m; l.ver = (l.ver || 0) + 1; l.pk = null;
+  return m;
+}
+const loopTouched = l => { l.mix = null; l.pk = null; };
+const lpKey = l => `L${l.uid || (l.uid = ++lpUid)}v${l.ver || 0}`;
+const loopSecs = l => (l.layers[0] && l.layers[0].pcm ? l.layers[0].pcm.length : 0) / l.sr;
+function peaksOf(d, n){
+  const out = new Float32Array(n); if (!d || !d.length) return out;
+  const step = d.length / n;
+  for (let i = 0; i < n; i++) { let m = 0; const a = Math.floor(i * step), b = Math.min(d.length, Math.floor((i + 1) * step)); for (let k = a; k < b; k += 2) { const v = Math.abs(d[k]); if (v > m) m = v; } out[i] = m; }
+  return out;
+}
+const loopPeaks = l => l.pk || (l.pk = peaksOf(loopMix(l), 240));
+function drawWave(cv, pk, color, bars, upto){
+  if (!cv) return;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  const d = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  if (bars > 1) { g.fillStyle = '#ffffff1c'; for (let b = 1; b < bars; b++) g.fillRect(Math.round(b / bars * w), 0, 1, h); }
+  if (!pk) return;
+  let mx = 0.05; for (const v of pk) mx = Math.max(mx, v);
+  const n = pk.length, bw = w / n; g.fillStyle = color;
+  for (let i = 0; i < n; i++) { if (upto != null && i / n > upto) break; const v = Math.max(0.75, pk[i] / mx * h * 0.46); g.fillRect(i * bw, h / 2 - v, Math.max(1, bw - 0.5), v * 2); }
+}
+function fadeEdges(d, sr){
+  const a = Math.min(d.length >> 2, Math.round(sr * 0.002)), b = Math.min(d.length >> 2, Math.round(sr * 0.004));
+  for (let i = 0; i < a; i++) d[i] *= i / a;
+  for (let i = 0; i < b; i++) d[d.length - 1 - i] *= i / b;
+}
+
+/* --- playing: the page's audio (a buffer source per time round) or the native engine (the same, on its clock) --- */
+const LPB = new Map();     // sounds ready to play, by key: {pcm, sr, eng, buf (page) or ready (engine)}
+const LPSRC = new Set();   // the page's sources playing or due: {src, g, t0, t1}
+function lpBus(){
+  if (!A.loops) { A.loops = A.ctx.createGain(); A.loops.connect(A.master); if (A.recBus) A.loops.connect(A.recBus); }
+  A.loops.gain.value = loopGain();
+  return A.loops;
+}
+const loopGain = () => Math.pow((S.loopVol == null ? 80 : S.loopVol) / 100, 1.5) * 1.1;
+function lpPrep(key, pcm, sr){
+  const h = LPB.get(key);
+  if (h && h.pcm === pcm && h.eng === ENG.on) return h;
+  const e = {pcm, sr, eng: ENG.on};
+  if (ENG.on) {
+    const head = new TextEncoder().encode(JSON.stringify({id: key, sr})), out = new Uint8Array(4 + head.length + pcm.length * 4);
+    new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); out.set(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.length * 4), 4 + head.length);
+    e.ready = TAURI().invoke('eng_loop_buf', out).then(() => true, () => false);
+  } else { const b = A.ctx.createBuffer(1, Math.max(1, pcm.length), sr); b.copyToChannel(pcm, 0); e.buf = b; }
+  LPB.set(key, e); return e;
+}
+function lpDrop(key){
+  const e = LPB.get(key); if (!e) return;
+  LPB.delete(key);
+  if (e.eng && ENG.on) { const head = new TextEncoder().encode(JSON.stringify({id: key, drop: true})), out = new Uint8Array(4 + head.length); new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); TAURI().invoke('eng_loop_buf', out).catch(() => {}); }
+}
+// play `dur` seconds of a sound from `from` seconds into it, at clock time `at`, at speed `rate`
+function lpPlay(key, at, from, dur, rate){
+  const e = LPB.get(key), pg = DK.pgen; if (!e || !A) return;
+  const go = () => {
+    if (pg !== DK.pgen) return;   // stopped meanwhile
+    const now = clockNow();
+    if (at < now + 0.01) { const late = now + 0.01 - at; from += late * rate; dur -= late; at = now + 0.01; }
+    if (dur <= 0.004 || from >= e.pcm.length / e.sr) return;
+    if (e.eng) { if (ENG.on) ENG.ev({k: 'loop', at, id: key, from, dur, rate}); return; }
+    if (ENG.on) return;
+    const src = A.ctx.createBufferSource(), g = A.ctx.createGain();
+    src.buffer = e.buf; src.playbackRate.value = rate; src.connect(g).connect(lpBus());
+    src.start(at, from); src.stop(at + dur);
+    const r = {src, g, t0: at, t1: at + dur}; LPSRC.add(r);
+    src.onended = () => { LPSRC.delete(r); try { g.disconnect(); } catch (er) {} };
+  };
+  if (e.eng && e.ready) e.ready.then(ok => { if (ok) go(); }); else go();
+}
+// stop the looper at clock time t: what starts later doesn't play, what's playing fades out over 5 ms
+function lpCut(t){
+  if (!A) return;
+  DK.pgen++;
+  t = Math.max(t, clockNow() + 0.005);
+  if (ENG.on) { ENG.flush(); TAURI().invoke('eng_loop_cut', {at: t}).catch(() => {}); }
+  for (const r of LPSRC) {
+    if (r.t1 <= t) continue;
+    if (r.t0 >= t) { try { r.src.onended = null; r.src.stop(); r.g.disconnect(); } catch (e) {} LPSRC.delete(r); continue; }
+    try { r.g.gain.setValueAtTime(1, t); r.g.gain.linearRampToValueAtTime(0, t + 0.005); r.src.stop(t + 0.006); } catch (e) {}
+  }
+}
+
+/* --- the looper's own bar clock, when there's no jam --- */
+const LC = {on: false, t0: 0, next: 0, timer: null, bpm: 96, meter: '4/4', m: meterOf('4/4'), six: 0.15625, barDur: 2.5};
+function lcStart(bpm, meter, t0, first = 0){
+  const m = meterOf(meter), six = 60 / bpm / (m.compound ? 6 : 4);
+  Object.assign(LC, {on: true, bpm, meter, m, six, barDur: m.bar * six, t0, next: first});
+  DK.barDur = LC.barDur;
+  clearInterval(LC.timer); LC.timer = setInterval(lcTick, 25); lcTick();
+}
+function lcStop(){ LC.on = false; clearInterval(LC.timer); LC.timer = null; }
+function lcTick(){
+  if (!LC.on || run || !A) return;
+  const horizon = clockNow() + 0.2;
+  while (LC.on && LC.t0 + LC.next * LC.barDur < horizon) { const n = LC.next++; loopBar(n, LC.t0 + n * LC.barDur, LC, 'own'); }
+}
+const lpClock = () => run || (LC.on ? LC : null);
+const nextBarN = () => run ? DK.jn : LC.next;
+function lpClicks(n, t){
+  const s = DK.state, mode = S.loopClick || 'rec';
+  const kind = s === 'countin' ? 'count' : (s === 'rec' && mode !== 'off') || (['loop', 'dub', 'free'].includes(s) && mode === 'always') ? 'you' : null;
+  if (!kind || s === 'free') return;
+  LC.m.clicks.forEach((p, i) => playClick(t + p * LC.six, i === 0, kind));
+}
+// the demo riffs play into the looper while it records (Demo riffs in Setup), bar by bar
+function lpDemo(t, C, n){
+  const riff = DEMO[DK.demo % DEMO.length], bl = C.m.bar, span = Math.ceil(Math.max(...riff.map(x => x[0] + x[1])) / bl) * bl, b0 = (n % (span / bl)) * bl;
+  for (const [p, l, m] of riff) {
+    if (p < b0 || p >= b0 + bl) continue;
+    const st = t + (p - b0) * C.six, d = l * C.six, v = 0.65 + rnd() * 0.3;
+    if (ENG.on) ENG.ev({k: 'voice', at: st, dur: d, midi: m + INST().demo, v, voice: 'pluck', demo: true}); else pluck(st, d, m + INST().demo, v, A.demo);
+  }
+}
+
+/* --- the deck --- */
+// state: empty | countin | rec | free | loop | dub | stopped
+const DK = {state: 'empty', loop: null, saved: true, src: 'deck', anchor: 0, skip: -1, rec: null, dub: null, gen: 0, pgen: 0, n: -1, jn: 0, jamGo: false, resume: false,
+  queue: undefined, cyc: [], barDur: 0, cap: null, holdT: null, held: false, demo: 0, lastKey: null, dirty: true, sig: ''};
+const lpBusy = () => ['countin', 'rec', 'free', 'loop', 'dub'].includes(DK.state);
+const lpRecording = () => ['countin', 'rec', 'free'].includes(DK.state);
+const lpHasTake = () => !!(DK.loop && DK.loop.layers[0] && DK.loop.layers[0].pcm);
+const inLat = () => S.input === 'demo' ? 0 : Math.max(0, latSec());
+function heardTo(){ const c = rec.chunks[rec.chunks.length - 1]; return c ? (c.start + c.data.length) / clockRate() : 0; }
+// wait until the input up to clock time t has arrived (false if the deck changed meanwhile)
+function whenHeard(t, gen){
+  return new Promise(res => { const tick = () => { if (gen !== DK.gen) return res(false); if (heardTo() >= t + 0.003 || clockNow() > t + 2) return res(true); setTimeout(tick, 20); }; tick(); });
+}
+function lpClone(l){ return {id: l.id, name: l.name, tags: [...(l.tags || [])], bars: l.bars, meter: l.meter, bpm: l.bpm, sr: l.sr, created: l.created, layers: l.layers.map(y => ({name: y.name, muted: !!y.muted, pcm: y.pcm}))}; }
+// why a loop can't play on this clock ('' if it can)
+function lpWhyNot(l, C){
+  if (!C) return '';
+  if (l.meter !== C.meter) return `“${l.name || 'This loop'}” is in ${l.meter}; ${C === run ? 'the jam' : 'what’s playing'} is in ${C.meter}.`;
+  const rate = loopSecs(l) / (l.bars * C.barDur);
+  if (rate < 0.5 || rate > 2) return `“${l.name || 'This loop'}” was made at ${fmtBpm(l.bpm)} BPM: too far from ${fmtBpm(C.bpm)} to stretch.`;
+  return '';
+}
+const lpRate = () => { const C = lpClock(); return C && lpHasTake() ? loopSecs(DK.loop) / (DK.loop.bars * C.barDur) : 1; };
+async function lpReady(){
+  await ensureAudio();
+  if (ENG.on) return true;
+  if (S.input === 'mic') return enableMic();
+  disconnectMic(); return true;
+}
+function lpCutDeck(t){ if (A) lpCut(t == null ? clockNow() + 0.005 : t); DK.cyc = []; }
+function lpIdle(){ if (!run && !lpBusy()) lcStop(); }
+function lpSay(t, bad){ say(t, bad); }
+
+// every bar line, a little ahead of time: n counts bars on the clock C (the jam's, or the looper's own)
+function loopBar(n, t, C, kind){
+  DK.n = n;
+  // the tempo changed in the jam: the loop starts again from this bar, at its new speed
+  if (DK.barDur && Math.abs(C.barDur - DK.barDur) > 1e-6 && (DK.state === 'loop' || DK.state === 'dub')) { lpCut(t); DK.cyc = []; DK.anchor = n; DK.skip = -1; }
+  DK.barDur = C.barDur;
+  // the jam's first bar after the count-in: the backing loop comes in
+  if (C === run && !DK.jamGo && kind !== 'count') { DK.jamGo = true; lpStartBacking(n, t); }
+  // recording a loop
+  if (DK.state === 'countin' && n >= DK.rec.startN) { DK.state = 'rec'; DK.rec.startN = n; DK.rec.t0 = t; DK.dirty = true; }
+  else if (DK.state === 'rec') {
+    const r = DK.rec, bars = n - r.startN;
+    if ((r.len && bars >= r.len) || (r.closeN != null && n >= r.closeN)) {
+      lpFinishTake(r.t0, t, Math.max(1, bars), n, C, inLat());
+      lpSay(`Looping: ${plural(Math.max(1, bars), 'bar')}. Play over it, overdub it, or keep it in the loop bank.`);
+    }
+  }
+  // capturing in a jam
+  if (DK.cap && C === run) {
+    if (DK.cap.startN == null) { DK.cap.startN = n; DK.cap.t0 = t; DK.dirty = true; }
+    else if (n - DK.cap.startN >= DK.cap.len) lpFinishCapture(n, t, C);
+  }
+  // a loop lined up: in at this bar line, or at the end of the loop that's playing
+  if (DK.queue !== undefined && !lpRecording() && DK.state !== 'dub') {
+    const playing = DK.state === 'loop' && lpHasTake(), atEnd = !playing || n <= DK.anchor || (n - DK.anchor) % DK.loop.bars === 0;
+    if (!playing || S.loopSwap !== 'loop' || atEnd) lpApplyQueue(n, t, C);
+  }
+  // each time round
+  if ((DK.state === 'loop' || DK.state === 'dub') && lpHasTake() && n >= DK.anchor && n !== DK.skip && (n - DK.anchor) % DK.loop.bars === 0) lpCycle(t, C);
+  if (S.input === 'demo' && C !== run && (DK.state === 'rec' || DK.state === 'free' || DK.state === 'dub')) lpDemo(t, C, n);
+  if (C === LC) lpClicks(n, t);
+  DK.dirty = true;
+}
+function lpCycle(t, C){
+  const l = DK.loop, mix = loopMix(l), key = lpKey(l), dur = l.bars * C.barDur, rate = (mix.length / l.sr) / dur;
+  lpPrep(key, mix, l.sr);
+  lpPlay(key, t, 0, dur, rate);
+  DK.cyc.push({t, dur}); if (DK.cyc.length > 4) DK.cyc.shift();
+  if (DK.lastKey && DK.lastKey !== key) { const old = DK.lastKey; setTimeout(() => { if (old !== DK.lastKey) lpDrop(old); }, (dur * 2 + 1) * 1000); }
+  DK.lastKey = key;
+}
+// after a change to the layers: the new mix, from where the loop is now (and the next time round, if it's already lined up)
+function lpRestartNow(){
+  const l = DK.loop; if (!lpHasTake() || DK.state !== 'loop' && DK.state !== 'dub') return;
+  const t = clockNow() + 0.04, cyc = DK.cyc.slice();
+  lpCut(t); DK.cyc = cyc;
+  const mix = loopMix(l), key = lpKey(l); lpPrep(key, mix, l.sr); DK.lastKey = key;
+  cyc.forEach(c => { if (c.t + c.dur <= t) return; const from = Math.max(0, t - c.t), rate = (mix.length / l.sr) / c.dur; lpPlay(key, c.t + from, from * rate, c.dur - from, rate); });
+}
+
+/* recording */
+function lpRecord(){
+  if (DK.loop && !DK.saved && lpHasTake() && !lpRecording())
+    return lpAsk('Throw away the loop on the deck?', 'It isn’t in the loop bank yet.', [['Keep it first', () => lpKeep()], ['Throw it away and record', lpBeginRecord]]);
+  lpBeginRecord();
+}
+async function lpBeginRecord(){
+  if (!(await lpReady())) return;
+  lpCutDeck(); DK.gen++; DK.queue = undefined;
+  const len = S.loopBars | 0, C = lpClock();
+  DK.loop = {id: null, name: '', tags: [], bars: 0, meter: C ? C.meter : S.meter, bpm: C ? C.bpm : S.bpm, sr: clockRate(), layers: []};
+  DK.saved = false; DK.src = 'deck'; DK.demo = Math.floor(rnd() * DEMO.length);
+  if (!C && !len) {
+    // free length, nothing playing: it starts now, and the length you close it at sets the tempo
+    const now = clockNow();
+    DK.rec = {free: true, t0: now}; DK.state = 'free';
+    lcStart(S.bpm, S.meter, now + 0.02, 0);   // only times the demo riffs: no click
+    lpSay('Recording. Press Record again (or the footswitch) to close the loop.');
+  } else if (!C) {
+    DK.rec = {startN: 1, len}; DK.state = 'countin';
+    lcStart(S.bpm, S.meter, clockNow() + 0.15, 0);
+    lpSay(`One bar of count-in at ${S.bpm} BPM, then play ${plural(len, 'bar')}.`);
+  } else {
+    DK.rec = {startN: nextBarN(), len}; DK.state = 'countin';
+    lpSay(len ? `Recording ${plural(len, 'bar')} from the next bar line.` : 'Recording from the next bar line: press again to close it at a bar line.');
+  }
+  renderLoops();
+}
+function lpClose(){
+  if (DK.state === 'free') return lpFinishFree();
+  if (DK.state === 'rec') { DK.rec.closeN = Math.max(DK.rec.startN + 1, nextBarN()); lpSay('Closing the loop at the next bar line.'); renderLoops(); }
+}
+function lpFinishFree(){
+  const now = clockNow(), L = now - DK.rec.t0;
+  if (L < 0.5) return lpSay('Too short for a loop: play a little longer, then close it.');
+  // read the length as bars, at the tempo nearest the song's
+  const m = meterOf(S.meter), beats = m.bar / (m.compound ? 6 : 4);
+  let bars = 1, bd = Infinity;
+  [1, 2, 4, 8, 16].forEach(b => { const bpm = b * beats * 60 / L; if (bpm < 30 || bpm > 300) return; const d = Math.abs(Math.log(bpm / S.bpm)); if (d < bd) { bd = d; bars = b; } });
+  const bpm = bars * beats * 60 / L, t0 = DK.rec.t0;
+  lcStart(bpm, S.meter, now, 1);   // bar 0 is now: the loop's first time round
+  // the presses were made in time with what you heard, so only the input's own delay is taken off
+  lpFinishTake(t0, now, bars, 0, LC, Math.max(0, inLat() - outLat()));
+  lpSay(`Looping: ${L.toFixed(2)} seconds, read as ${plural(bars, 'bar')} of ${S.meter} at ${fmtBpm(bpm)} BPM.`);
+}
+// a take between clock times t0 and t1 plays straight away, from the bar it ends on. The input arrives late by `off`
+// seconds; what's already in plays on time, and the rest follows as soon as it has arrived.
+async function lpFinishTake(t0, t1, bars, n, C, off, then){
+  const gen = ++DK.gen, L = t1 - t0, sr = clockRate(), l = DK.loop;
+  Object.assign(l, {bars, bpm: C.bpm, meter: C.meter, sr});
+  const layer = {name: 'Take', muted: false, pcm: null}; l.layers = [layer]; loopTouched(l);
+  DK.state = 'loop'; DK.anchor = n; DK.skip = n; DK.rec = null; DK.cyc = [{t: t1, dur: L}];
+  const have = Math.min(L, heardTo() - (t0 + off) - 0.01);
+  let keyA = null;
+  if (have > 0.1) {
+    const a = getSamples(t0 + off, t0 + off + have), fi = Math.min(a.length, Math.round(sr * 0.002));
+    for (let i = 0; i < fi; i++) a[i] *= i / fi;
+    keyA = 'T' + (++lpUid); lpPrep(keyA, a, sr); lpPlay(keyA, t1, 0, have, 1);
+  }
+  renderLoops();
+  if (!(await whenHeard(t1 + off, gen))) return;
+  const full = getSamples(t0 + off, t1 + off); fadeEdges(full, sr);
+  layer.pcm = full; loopTouched(l);
+  const mix = loopMix(l), key = lpKey(l); lpPrep(key, mix, sr); DK.lastKey = key;
+  if (DK.state === 'loop' || DK.state === 'dub') { if (keyA) lpPlay(key, t1 + have, have, L - have, 1); else lpPlay(key, t1, 0, L, 1); }
+  if (keyA) { const k = keyA; setTimeout(() => lpDrop(k), (L + 1) * 1000); }
+  renderLoops();
+  if (then) then();
+}
+
+/* overdubs: from press to press, anywhere in the loop; each moment is laid at its place in the loop */
+function lpDubStart(){
+  if (DK.state !== 'loop') return;
+  if (!lpHasTake()) return lpSay('Wait a moment: the take is still coming in.');
+  if (Math.abs(lpRate() - 1) > 0.003) return lpSay(`Overdubs need the loop at its own tempo (${fmtBpm(DK.loop.bpm)} BPM); it’s playing at ${fmtBpm(lpClock().bpm)}.`, true);
+  if (clockRate() !== DK.loop.sr) return lpSay('This loop was made at another sample rate, so it can’t take overdubs here.', true);
+  lpReady();
+  DK.dub = {t0: clockNow(), gen: DK.gen, n: DK.loop.layers.filter(y => /^Overdub/.test(y.name)).length + 1};
+  DK.state = 'dub';
+  lpSay('Overdubbing: what you play now is added. Press again to finish the layer.');
+  renderLoops();
+}
+async function lpDubEnd(thenStop){
+  if (DK.state !== 'dub') return;
+  const d = DK.dub, t1 = clockNow(), lat = inLat(), l = DK.loop, cyc = DK.cyc[DK.cyc.length - 1];
+  DK.state = thenStop ? 'stopped' : 'loop'; DK.dub = null;
+  if (thenStop) lpCutDeck();
+  renderLoops();
+  if (!(await whenHeard(t1 + lat, d.gen)) || DK.loop !== l || !cyc) return lpSay('The loop changed, so that overdub was left out.');
+  const seg = getSamples(d.t0 + lat, t1 + lat), sr = clockRate();
+  if (seg.length < sr * 0.05) return lpSay('Overdub too short: nothing added.');
+  const fl = Math.min(seg.length >> 1, Math.round(sr * 0.01));
+  for (let i = 0; i < fl; i++) { seg[i] *= i / fl; seg[seg.length - 1 - i] *= i / fl; }
+  const frames = l.layers[0].pcm.length, C = cyc.dur, out = new Float32Array(frames);
+  for (let k = 0; k < seg.length; k++) { const pos = (((d.t0 + k / sr) - cyc.t) % C + C) % C, f = Math.floor(pos * sr); if (f < frames) out[f] += seg[k]; }
+  l.layers.push({name: 'Overdub ' + d.n, muted: false, pcm: out}); loopTouched(l); DK.saved = false;
+  lpRestartNow();
+  lpSay(`Overdub ${d.n} added${thenStop ? ', and the loop stopped' : ''}.`);
+  renderLoops();
+}
+function lpStop(){
+  if (lpRecording()) { DK.gen++; DK.state = 'empty'; DK.loop = null; DK.rec = null; lpSay('Take thrown away.'); }
+  else if (DK.state === 'dub') lpDubEnd(true);
+  else if (DK.state === 'loop') { lpCutDeck(); DK.gen++; DK.state = 'stopped'; lpSay('Stopped. Press Play (or the footswitch) to start it again.'); }
+  lpIdle(); renderLoops();
+}
+async function lpPlayDeck(){
+  const l = DK.loop; if (!lpHasTake()) return;
+  await ensureAudio();
+  const C = lpClock(), why = lpWhyNot(l, C);
+  if (why) return lpSay(why, true);
+  DK.skip = -1; DK.gen++; DK.cyc = [];
+  if (!C) { DK.state = 'loop'; DK.anchor = 0; lcStart(l.bpm, l.meter, clockNow() + 0.08, 0); }
+  else { DK.anchor = nextBarN(); DK.state = 'loop'; }
+  lpSay(`Playing ${l.name ? '“' + l.name + '”' : 'the new loop'}${C ? ' from the next bar line' : ''}.`);
+  renderLoops();
+}
+function lpUndo(){
+  if (DK.state === 'dub') { DK.state = 'loop'; DK.dub = null; lpSay('Overdub left out.'); return renderLoops(); }
+  const l = DK.loop; if (!l || l.layers.length < 2) return;
+  const y = l.layers.pop(); loopTouched(l); DK.saved = false; lpRestartNow();
+  lpSay(`${y.name} taken off.`); renderLoops();
+}
+function lpTap(){
+  switch (DK.state) {
+    case 'empty': return lpRecord();
+    case 'rec': case 'free': return lpClose();
+    case 'loop': return lpDubStart();
+    case 'dub': return lpDubEnd(false);
+    case 'stopped': return lpPlayDeck();
+  }
+}
+// the footswitch on the Loops tab (when there's no jam): tap to record, close, overdub; hold to stop
+function lpFoot(down, pressOnly){
+  if (pressOnly) { if (down) lpTap(); return; }
+  if (down) { clearTimeout(DK.holdT); DK.held = false; DK.holdT = setTimeout(() => { DK.held = true; lpStop(); }, 700); return; }
+  clearTimeout(DK.holdT); if (!DK.held) lpTap();
+}
+const lpPedalHere = () => !$('pane-loops').hidden && !run;
+// load a bank loop onto the deck (and play it)
+function lpLoad(id, play = true){
+  const go = () => {
+    const l = loopById(id); if (!l) return;
+    if (run) { lpQueue(id); return; }
+    lpCutDeck(); DK.gen++; DK.queue = undefined;
+    if (LC.on && !lpBusy()) lcStop();
+    if (LC.on) lcStop();
+    DK.loop = lpClone(l); DK.saved = true; DK.src = 'deck'; DK.state = 'stopped';
+    if (play) lpPlayDeck(); else renderLoops();
+  };
+  if (!run && DK.loop && !DK.saved && lpHasTake() && DK.loop.id !== id)
+    return lpAsk('Throw away the loop on the deck?', 'It isn’t in the loop bank yet.', [['Keep it first', () => lpKeep()], ['Throw it away', go]]);
+  go();
+}
+// keep the deck's unsaved loop quietly (so a jam doesn't lose it)
+function lpAutoKeep(){
+  const l = DK.loop; if (!l || DK.saved || !lpHasTake()) return;
+  const now = Date.now(), id = l.id || newId('l'), name = l.name || nextLoopName(), have = loopById(id);
+  const r = {id, name, tags: l.tags || [], bars: l.bars, meter: l.meter, bpm: l.bpm, sr: l.sr, created: have ? have.created : now, updated: now, layers: l.layers.map(y => ({name: y.name, muted: !!y.muted, pcm: y.pcm}))};
+  if (have) { Object.assign(have, r); loopTouched(have); } else LOOPS.unshift(r);
+  l.id = id; l.name = name; DK.saved = true; keepLoop(have || r);
+  say(`Kept the loop you made as “${name}” so it isn’t lost.`);
+}
+
+/* --- in a jam: the backing loop, lining loops up, and capturing one --- */
+// the backing loop for the jam (kept with the session or song); a song also takes the loop into its own list
+function lpSetBack(id, on = true){
+  if (id) S.loopBack = id;
+  S.loopOn = on; save();
+  const song = curSong();
+  if (song && id && on && !songLoops(song).includes(id)) { song.loops = songLoops(song).concat(id); song.updated = Date.now(); saveLib(); }
+}
+function lpQueue(id){
+  if (!run) return;
+  if (DK.loop && !DK.saved && lpHasTake()) lpAutoKeep();
+  DK.queue = id || null; DK.dirty = true; renderBack();
+}
+function lpApplyQueue(n, t, C){
+  const id = DK.queue; DK.queue = undefined;
+  if (!id) { if (DK.state === 'loop') { lpCutDeck(t); DK.state = 'stopped'; } return; }
+  const l = loopById(id); if (!l) return;
+  const why = lpWhyNot(l, C); if (why) { say(why + ' It’s left out.', true); return; }
+  if (DK.loop && DK.loop.id === id && DK.state === 'loop') return;   // already playing
+  lpCutDeck(t); DK.gen++;
+  DK.loop = lpClone(l); DK.saved = true; DK.src = 'backing'; DK.state = 'loop'; DK.anchor = n; DK.skip = -1;
+}
+// when the jam starts: a loop playing on the Loops tab carries on under the count-in, in time, if the tempo matches
+function lpJamStart(){
+  DK.cap = null; DK.queue = undefined; DK.jamGo = false; DK.jn = 0; DK.resume = false;
+  if (DK.state === 'dub') lpDubEnd(false);
+  else if (lpRecording()) { DK.gen++; DK.state = 'empty'; DK.loop = null; DK.rec = null; say('The loop being recorded was left out: the jam started.'); }
+  let t0 = null;
+  if (DK.state === 'loop' && LC.on && Math.abs(LC.bpm - S.bpm) < 0.05 && LC.meter === S.meter) {
+    let N0 = LC.next; while (LC.t0 + N0 * LC.barDur < clockNow() + 0.12) N0++;
+    while (LC.next < N0) { const n = LC.next++; loopBar(n, LC.t0 + n * LC.barDur, LC, 'own'); }   // bars due before the jam's first
+    t0 = LC.t0 + N0 * LC.barDur; DK.anchor -= N0; DK.skip = -1;
+  } else if (DK.state === 'loop') { lpCutDeck(); DK.state = 'stopped'; DK.resume = true; }
+  lcStop(); renderLoops();
+  return t0;
+}
+function lpStartBacking(n, t){
+  if (DK.state === 'loop') return;   // carried on from the Loops tab
+  if (DK.resume && lpHasTake() && !lpWhyNot(DK.loop, run)) { DK.state = 'loop'; DK.anchor = n; DK.skip = -1; DK.cyc = []; return; }
+  if (S.loopOn && S.loopBack && loopById(S.loopBack)) { DK.queue = S.loopBack; lpApplyQueue(n, t, run); }
+}
+function lpJamStop(){
+  DK.cap = null; DK.queue = undefined;
+  if (lpRecording()) { DK.gen++; DK.state = 'empty'; DK.loop = null; DK.rec = null; }
+  else if (DK.state === 'dub') lpDubEnd(true);
+  else if (DK.state === 'loop') { lpCutDeck(); DK.state = 'stopped'; }
+  DK.barDur = 0; renderLoops();
+}
+function lpCapture(){
+  if (!run) return say('Capture works while you’re jamming: press Start first.');
+  if (DK.cap) { DK.cap = null; say('Capture cancelled.'); return renderBack(); }
+  if (lpRecording() || DK.state === 'dub') return say('The looper is busy recording.', true);
+  if (S.input === 'mic' && !ENG.on && !micSrc) return say('There’s no input to capture: turn on the mic in Setup.', true);
+  DK.cap = {len: S.loopBars || 2, startN: null};
+  say(`Capturing your next ${plural(DK.cap.len, 'bar')} from the next bar line.`); renderBack();
+}
+function lpFinishCapture(n, t, C){
+  const cap = DK.cap; DK.cap = null;
+  if (DK.loop && !DK.saved && lpHasTake()) lpAutoKeep();
+  lpCutDeck(t);
+  const d = new Date(), name = 'Jam capture, ' + d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) + ' ' + d.toTimeString().slice(0, 5);
+  DK.loop = {id: null, name, tags: ['From a jam'], bars: cap.len, meter: C.meter, bpm: C.bpm, sr: clockRate(), layers: []};
+  DK.saved = false; DK.src = 'capture';
+  lpFinishTake(cap.t0, t, cap.len, n, C, inLat(), () => {
+    const l = DK.loop; if (!l || l.id) return;
+    const id = newId('l'), now = Date.now(), r = {id, name, tags: ['From a jam'], bars: l.bars, meter: l.meter, bpm: l.bpm, sr: l.sr, created: now, updated: now, layers: l.layers.map(y => ({name: y.name, muted: false, pcm: y.pcm}))};
+    LOOPS.unshift(r); l.id = id; DK.saved = true; keepLoop(r);
+    const song = curSong();
+    if (song) { song.loops = songLoops(song).concat(id); song.updated = now; saveLib(); }
+    lpSetBack(id);
+    say(`Captured, and looping under the trade. It’s in the loop bank${song ? ' and in ' + song.name : ''} as “${name}”: rename and tag it on the Loops tab.`);
+    renderLoops();
+  });
+  say(`Captured ${plural(cap.len, 'bar')}: looping it under the trade.`);
+}
+
+/* --- keeping a loop: name, tags and songs (or changing a kept one's) --- */
+function lpAsk(title, text, choices){
+  lpDialog(`<h2 class="lp-dh">${escH(title)}</h2><p class="hint">${escH(text)}</p><div class="lp-btns"><button type="button" data-i="-1">Cancel</button>${choices.map((c, i) => `<button type="button" data-i="${i}" class="${i === choices.length - 1 ? 'lp-primary' : ''}">${escH(c[0])}</button>`).join('')}</div>`, d => {
+    d.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { lpDialogClose(); const i = +b.dataset.i; if (i >= 0) choices[i][1](); }));
+  });
+}
+function lpDialog(html, bind){ $('lpDialog').innerHTML = html; $('lpDim').hidden = false; if (bind) bind($('lpDialog')); const f = $('lpDialog').querySelector('input,button.lp-primary'); if (f) f.focus(); }
+function lpDialogClose(){ $('lpDim').hidden = true; $('lpDialog').innerHTML = ''; }
+function lpKeep(id){
+  const editing = !!id, l = editing ? loopById(id) : DK.loop;
+  if (!l || !l.layers.length || !l.layers[0].pcm) return lpSay('Wait a moment: the take is still coming in.');
+  const tags = new Set(l.tags || []), songs = new Set(LIB.songs.filter(s => l.id && songLoops(s).includes(l.id)).map(s => s.id));
+  if (!l.id && curSong()) songs.add(curSong().id);
+  const allTags = [...new Set([...LOOP_TAGS, ...LOOPS.flatMap(x => x.tags || []), ...tags])];
+  const changes = !editing && l.id && loopById(l.id);
+  const title = editing ? `Change “${l.name}”` : changes ? `Save the changes to “${l.name}”` : 'Keep this loop';
+  const defName = l.name || nextLoopName();
+  let name = defName;
+  const draw = () => lpDialog(`
+    <div class="lp-dtop"><h2 class="lp-dh">${escH(title)}</h2><span class="tnote">${plural(l.bars, 'bar')} · ${escH(l.meter)} · ${fmtBpm(l.bpm)} BPM · ${plural(l.layers.length, 'layer')} · ${loopSecs(l).toFixed(1)} s</span></div>
+    <div class="lp-kgrid">
+      <div>
+        <span class="tlab">Name</span><input class="lp-name" id="lpkName" maxlength="60" value="${escH(name)}">
+        <div class="lp-kwave"><canvas id="lpkWave"></canvas></div>
+        <span class="tlab">Tags</span>
+        <div class="lp-chips" id="lpkTags">${allTags.map(t => `<button type="button" class="lp-chip${tags.has(t) ? ' on' : ''}" data-t="${escH(t)}" aria-pressed="${tags.has(t)}">${escH(t)}</button>`).join('')}</div>
+        <div class="row lp-newtag"><input id="lpkNewTag" placeholder="New tag" maxlength="24" aria-label="New tag"><button type="button" class="small" id="lpkAddTag">Add</button></div>
+      </div>
+      <div>
+        <span class="tlab">Put it in these songs</span>
+        <div class="lp-songtick">${LIB.songs.length ? LIB.songs.map(s => `<label class="${songs.has(s.id) ? 'on' : ''}"><input type="checkbox" data-s="${escH(s.id)}" ${songs.has(s.id) ? 'checked' : ''}><b>${escH(s.name)}</b><span>${s === curSong() ? 'the song you’re in · ' : ''}${s.settings ? s.settings.bpm + ' BPM, ' + s.settings.meter : ''}</span></label>`).join('') : '<p class="hint">No songs yet: make one on the Songs tab, and its loops can go straight into it.</p>'}</div>
+        <p class="hint">It always goes in the loop bank too, so you can find it by its tags. One loop can be in many songs.</p>
+      </div>
+    </div>
+    <div class="lp-btns">${editing || changes ? '<button type="button" id="lpkCancel">Cancel</button>' : '<button type="button" id="lpkThrow">Throw away</button><button type="button" id="lpkCancel">Not yet</button>'}<button type="button" class="lp-primary" id="lpkKeep">${editing || changes ? 'Save' : 'Keep'}</button></div>`, d => {
+    requestAnimationFrame(() => drawWave($('lpkWave'), loopPeaks(l), '#b49bff', l.bars));
+    $('lpkName').addEventListener('input', e => { name = e.target.value; });
+    d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.t; tags.has(t) ? tags.delete(t) : tags.add(t); draw(); }));
+    d.querySelectorAll('[data-s]').forEach(c => c.addEventListener('change', () => { c.checked ? songs.add(c.dataset.s) : songs.delete(c.dataset.s); c.closest('label').classList.toggle('on', c.checked); }));
+    const addTag = () => { const t = $('lpkNewTag').value.trim(); if (t) { allTags.push(t); tags.add(t); draw(); } };
+    $('lpkAddTag').addEventListener('click', addTag);
+    $('lpkNewTag').addEventListener('keydown', e => { if (e.key === 'Enter') addTag(); });
+    $('lpkCancel').addEventListener('click', lpDialogClose);
+    if ($('lpkThrow')) $('lpkThrow').addEventListener('click', () => { lpDialogClose(); lpCutDeck(); DK.gen++; DK.loop = null; DK.state = 'empty'; DK.saved = true; lpIdle(); lpSay('Loop thrown away.'); renderLoops(); });
+    $('lpkKeep').addEventListener('click', () => {
+      const nm = name.trim() || defName, now = Date.now();
+      let stored;
+      if (editing) { stored = l; l.name = nm; l.tags = [...tags]; l.updated = now; }
+      else {
+        const lid = l.id || newId('l'), have = loopById(lid);
+        const r = {id: lid, name: nm, tags: [...tags], bars: l.bars, meter: l.meter, bpm: l.bpm, sr: l.sr, created: have ? have.created : now, updated: now, layers: l.layers.map(y => ({name: y.name, muted: !!y.muted, pcm: y.pcm}))};
+        if (have) { Object.assign(have, r); loopTouched(have); stored = have; } else { LOOPS.unshift(r); stored = r; }
+        l.id = lid; l.name = nm; l.tags = [...tags]; DK.saved = true;
+      }
+      if (DK.loop && DK.loop.id === stored.id) { DK.loop.name = nm; DK.loop.tags = [...tags]; }
+      LIB.songs.forEach(s => {
+        const has = songLoops(s).includes(stored.id);
+        if (songs.has(s.id) && !has) { s.loops = songLoops(s).concat(stored.id); s.updated = now; }
+        if (!songs.has(s.id) && has) { s.loops = s.loops.filter(x => x !== stored.id); s.updated = now; }
+      });
+      saveLib(); lpDialogClose(); keepLoop(stored);
+      const inS = LIB.songs.filter(s => songs.has(s.id)).map(s => s.name);
+      lpSay(`${editing || changes ? 'Saved' : 'Kept'} “${nm}” in the loop bank${inS.length ? ' and in ' + inS.join(', ') : ''}.`);
+      renderLoops();
+    });
+  });
+  draw();
+}
+function lpDelete(id){
+  const l = loopById(id); if (!l) return;
+  const used = LIB.songs.filter(s => songLoops(s).includes(id));
+  lpAsk(`Delete “${l.name}”?`, `It goes from the loop bank${used.length ? ' and from ' + used.map(s => s.name).join(', ') : ''}. This can’t be undone (Export it first to keep a copy).`, [['Delete it', () => {
+    LOOPS.splice(LOOPS.indexOf(l), 1); dropLoopRec(id);
+    used.forEach(s => { s.loops = s.loops.filter(x => x !== id); s.updated = Date.now(); }); if (used.length) saveLib();
+    if (S.loopBack === id) { S.loopBack = ''; save(); }
+    if (DK.loop && DK.loop.id === id) { DK.loop.id = null; DK.saved = false; }
+    if (LPV.open === id) LPV.open = null;
+    lpSay(`Deleted “${l.name}”.`); renderLoops();
+  }]]);
+}
+
+/* --- moving loops between devices: Export / Import (the audio as 16-bit samples in the file) --- */
+const loopToFile = l => ({id: l.id, name: l.name, tags: l.tags || [], bars: l.bars, meter: l.meter, bpm: l.bpm, sr: l.sr, created: l.created, updated: l.updated, layers: l.layers.map(y => ({name: y.name, muted: !!y.muted, pcm16: pcmTo64(y.pcm)}))});
+function loopsFromFile(list){
+  let added = 0, updated = 0;
+  (Array.isArray(list) ? list : []).forEach(x => {
+    if (!x || typeof x.id !== 'string' || typeof x.name !== 'string' || !Array.isArray(x.layers) || !x.layers.length || !METERS[x.meter]) return;
+    if (!(x.sr >= 8000 && x.sr <= 192000) || !(x.bars >= 1 && x.bars <= 64) || !(x.bpm >= 20 && x.bpm <= 400)) return;
+    const layers = x.layers.filter(y => y && typeof y.pcm16 === 'string').map(y => ({name: String(y.name || 'Layer').slice(0, 40), muted: !!y.muted, pcm: b64ToPcm(y.pcm16)}));
+    if (!layers.length) return;
+    const n = layers[0].pcm.length; layers.forEach(y => { if (y.pcm.length !== n) { const p = new Float32Array(n); p.set(y.pcm.subarray(0, n)); y.pcm = p; } });
+    const r = {id: x.id, name: x.name.slice(0, 60), tags: (Array.isArray(x.tags) ? x.tags : []).filter(t => typeof t === 'string').map(t => t.slice(0, 24)), bars: Math.round(x.bars), meter: x.meter, bpm: +x.bpm, sr: +x.sr, created: +x.created || Date.now(), updated: +x.updated || Date.now(), layers};
+    const have = loopById(r.id);
+    if (!have) { LOOPS.unshift(r); added++; keepLoop(r); }
+    else if ((r.updated || 0) > (have.updated || 0)) { Object.assign(have, r); loopTouched(have); updated++; keepLoop(have); }
+  });
+  return {added, updated};
+}
+function downloadJSON(obj, file){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj)], {type: 'application/json'}));
+  a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* --- the screens --- */
+const LPSTATE = {empty: 'Empty', countin: 'Count-in', rec: 'Recording', free: 'Recording', loop: 'Looping', dub: 'Overdubbing', stopped: 'Stopped'};
+function lpWhere(){
+  const s = DK.state, l = DK.loop, C = lpClock();
+  if (s === 'empty') return `Press Record (or tap the footswitch). ${S.loopBars ? `A bar of count-in, then ${plural(S.loopBars, 'bar')} at ${run ? run.bpm : S.bpm} BPM.` : 'Free length: it starts at once, and closes when you press again.'}`;
+  if (s === 'countin') return C && DK.rec.startN > DK.n + 1 || !C ? 'Get ready: recording starts on the next bar line.' : 'Play when the bar turns over.';
+  if (s === 'free') return 'Free length: press Record again to close the loop.';
+  if (s === 'rec') return DK.rec.closeN != null ? 'Closing at the next bar line.' : DK.rec.len ? `It starts looping by itself at the end of bar ${DK.rec.len}. Press to close it early.` : 'Press Record again to close it at the next bar line.';
+  if (!l) return '';
+  const what = `${l.name ? l.name + ' · ' : ''}${plural(l.bars, 'bar')} of ${l.meter} at ${fmtBpm(l.bpm)} BPM · ${plural(l.layers.length, 'layer')}`;
+  if (s === 'dub') return `${what} · overdub ${DK.dub ? DK.dub.n : ''}: press again to finish it`;
+  if (s === 'loop') return `${what} · ${C && Math.abs(lpRate() - 1) > 0.003 ? `playing at ${fmtBpm(C.bpm)} BPM · ` : ''}play over it`;
+  return `${what} · ${DK.saved ? 'in the loop bank' : 'not kept yet'}`;
+}
+function renderLoops(){
+  DK.dirty = false; DK.sig = lpSig();
+  const s = DK.state, l = DK.loop, deck = $('lpDeck');
+  deck.dataset.st = s;
+  $('lpPhase').textContent = LPSTATE[s];
+  $('lpWhere').textContent = lpWhere();
+  // the pedals
+  const rec = $('lpRec');
+  $('lpRecLab').textContent = s === 'rec' || s === 'free' ? 'Close' : 'Record';
+  $('lpRecSub').textContent = s === 'rec' ? 'close it early' : s === 'free' ? 'close the loop' : s === 'countin' ? 'counting in…' : 'a new loop';
+  rec.classList.toggle('on', s === 'rec' || s === 'free' || s === 'countin');
+  $('lpDub').disabled = !(s === 'loop' || s === 'dub'); $('lpDub').classList.toggle('on', s === 'dub');
+  $('lpDubLab').textContent = s === 'dub' ? 'Finish layer' : 'Overdub';
+  const playing = lpBusy();
+  $('lpStopIco').textContent = playing || !lpHasTake() ? '■' : '▶';
+  $('lpStopLab').textContent = playing || !lpHasTake() ? 'Stop' : 'Play';
+  $('lpStopSub').textContent = playing ? (S.pedalAct === 'tap' ? 'or press here' : 'hold the footswitch') : lpHasTake() ? 'from the top' : '';
+  $('lpStop').disabled = !playing && !lpHasTake();
+  const layers = l && lpHasTake() ? l.layers.length : 0;
+  $('lpUndo').disabled = !(s === 'dub' || layers > 1);
+  $('lpUndoSub').textContent = s === 'dub' ? 'this overdub' : layers > 1 ? l.layers[layers - 1].name : '';
+  $('lpKeepBtn').disabled = !lpHasTake() || lpRecording();
+  $('lpKeepLab').textContent = l && l.id && !DK.saved ? 'Save changes' : DK.saved && l ? 'Kept' : 'Keep in bank';
+  $('lpKeepSub').textContent = l && lpHasTake() ? (DK.saved ? 'change its name or tags' : `with ${layers > 1 ? 'all ' + layers + ' layers' : 'its take'}`) : '';
+  // the lanes: one per layer
+  const lanes = $('lpLanes'), sig = l && lpHasTake() ? l.layers.map(y => y.name + y.muted + y.pcm.length).join('|') + lpKey(l) : s;
+  if (lanes.dataset.sig !== sig || !lanes.querySelector('canvas')) {
+    lanes.dataset.sig = sig;
+    if (l && lpHasTake()) {
+      lanes.innerHTML = l.layers.map((y, i) => `<div class="lp-lane${y.muted ? ' muted' : ''}"><span class="lp-lname">${escH(y.name)}</span><canvas data-i="${i}"></canvas><span class="lp-lbtns"><button type="button" class="lp-mini" data-m="${i}" aria-pressed="${y.muted}" title="Mute this layer">M</button>${l.layers.length > 1 ? `<button type="button" class="lp-mini" data-x="${i}" title="Take this layer out">×</button>` : ''}</span></div>`).join('') + '<span class="lp-ph" id="lpPh"></span>';
+      requestAnimationFrame(() => lanes.querySelectorAll('canvas').forEach(cv => { const y = l.layers[+cv.dataset.i]; if (!y.pk) y.pk = peaksOf(y.pcm, 240); drawWave(cv, y.pk, y.muted ? '#5b5470' : '#b49bff', l.bars); }));
+      lanes.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const y = l.layers[+b.dataset.m]; y.muted = !y.muted; loopTouched(l); DK.saved = false; lpRestartNow(); renderLoops(); }));
+      lanes.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => { const y = l.layers.splice(+b.dataset.x, 1)[0]; if (l.layers[0] && l.layers[0].name !== 'Take' && !l.layers.some(z => z.name === 'Take')) {} loopTouched(l); DK.saved = false; lpRestartNow(); lpSay(`${y.name} taken out.`); renderLoops(); }));
+    } else lanes.innerHTML = `<div class="lp-lane lp-empty"><span class="lp-lname">${s === 'empty' ? 'No loop yet' : 'Take'}</span><div class="lp-recbar"><i id="lpRecFill"></i></div></div><span class="lp-ph" id="lpPh"></span>`;
+  }
+  // the length, click and level
+  document.querySelectorAll('input[name=loopBars]').forEach(i => { i.checked = +i.value === (S.loopBars | 0); });
+  document.querySelectorAll('input[name=loopClick]').forEach(i => { i.checked = i.value === (S.loopClick || 'rec'); });
+  $('loopVol').value = S.loopVol == null ? 80 : S.loopVol;
+  const it = curItem();
+  $('lpLenNote').textContent = it ? `kept with ${it.name}` : 'kept for Freeform';
+  $('lpInNote').textContent = `Records ${S.input === 'demo' ? 'the demo riffs' : INST().name.toLowerCase() + (S.inCh !== 'both' ? ', input ' + S.inCh : '')} only${S.input === 'demo' ? '' : ` · mic delay ${Math.max(0, S.latency)} ms taken off`}`;
+  const tb = $('lpTempoBtn'), diff = l && lpHasTake() && !run && (Math.abs(l.bpm - S.bpm) >= 0.5 && l.meter === S.meter);
+  tb.hidden = !diff; if (diff) tb.textContent = `Set the tempo to ${Math.round(l.bpm)} BPM`;
+  renderBank(); renderBack(); renderSongLoops();
+}
+const lpSig = () => [DK.state, DK.loop ? lpKey(DK.loop) + DK.loop.id + DK.saved : '', DK.queue, DK.cap ? DK.cap.startN : 'x', DK.rec ? DK.rec.closeN : ''].join('|');
+function renderBank(){
+  const list = $('lpList'); if (!list) return;
+  const cs = curSong();
+  if (LPV.song === 'auto') LPV.song = cs ? cs.id : 'all';
+  const sel = $('lpSongSel');
+  sel.innerHTML = '<option value="all">All loops</option>' + LIB.songs.map(s => `<option value="${escH(s.id)}">${escH(s.name)}’s loops</option>`).join('');
+  if (LPV.song !== 'all' && !LIB.songs.some(s => s.id === LPV.song)) LPV.song = 'all';
+  sel.value = LPV.song;
+  const song = LPV.song === 'all' ? null : LIB.songs.find(s => s.id === LPV.song);
+  const tagsHere = [...new Set(LOOPS.flatMap(l => l.tags || []))].sort();
+  if (LPV.tag !== 'All' && !tagsHere.includes(LPV.tag)) LPV.tag = 'All';
+  $('lpTags').innerHTML = ['All', ...tagsHere].map(t => `<button type="button" class="lp-chip${LPV.tag === t ? ' on' : ''}" data-tag="${escH(t)}" aria-pressed="${LPV.tag === t}">${escH(t)}</button>`).join('');
+  $('lpTags').querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => { LPV.tag = b.dataset.tag; renderBank(); }));
+  const q = LPV.find.trim().toLowerCase();
+  const shown = LOOPS.filter(l => (!song || songLoops(song).includes(l.id)) && (LPV.tag === 'All' || (l.tags || []).includes(LPV.tag)) &&
+    (!q || l.name.toLowerCase().includes(q) || (l.tags || []).some(t => t.toLowerCase().includes(q))));
+  $('lpCount').textContent = plural(LOOPS.length, 'loop');
+  const playingId = DK.loop && DK.loop.id && (DK.state === 'loop' || DK.state === 'dub') ? DK.loop.id : null;
+  if (!shown.length) {
+    list.innerHTML = `<p class="hint lp-none">${!LOOPS.length ? 'No loops yet. Record one on the deck and press Keep in bank, or Capture one while you jam.' : song && !songLoops(song).length ? `${escH(song.name)} has no loops yet. Choose All loops to bring some in, or keep a new one straight into it.` : 'No loops match.'}</p>`;
+    return;
+  }
+  list.innerHTML = shown.map(l => {
+    const inSongs = LIB.songs.filter(s => songLoops(s).includes(l.id)), open = LPV.open === l.id, play = playingId === l.id;
+    return `<div class="lp-row${play ? ' playing' : ''}${open ? ' open' : ''}" data-id="${escH(l.id)}">
+      <button type="button" class="lp-play" data-act="play" aria-label="${play ? 'Stop' : 'Play'} ${escH(l.name)}">${play ? '■' : '▶'}</button>
+      <div class="lp-info" data-act="open"><b>${escH(l.name)}</b>${play ? '<span class="lp-badge">Playing</span>' : ''}
+        <small>${plural(l.bars, 'bar')} · ${escH(l.meter)} · ${fmtBpm(l.bpm)} BPM${l.layers.length > 1 ? ' · ' + plural(l.layers.length, 'layer') : ''}</small>
+        <span class="lp-rtags">${(l.tags || []).map(t => `<i>${escH(t)}</i>`).join('')}${inSongs.map(s => `<i class="song">${escH(s.name)}</i>`).join('')}</span></div>
+      <canvas class="lp-rwave" data-act="open"></canvas>
+      ${open ? `<div class="lp-acts">
+        <button type="button" class="small" data-act="deck">Load onto the deck</button>
+        <button type="button" class="small" data-act="edit">Name, tags and songs</button>
+        ${cs ? (songLoops(cs).includes(l.id) ? `<button type="button" class="small" data-act="out">Take out of ${escH(cs.name)}</button>` : `<button type="button" class="small" data-act="in">Put in ${escH(cs.name)}</button>`) : ''}
+        <button type="button" class="small" data-act="back">${S.loopBack === l.id && S.loopOn ? 'The jam’s backing loop' : 'Use as the jam’s backing'}</button>
+        <button type="button" class="small" data-act="del">Delete</button></div>` : ''}
+    </div>`;
+  }).join('');
+  requestAnimationFrame(() => list.querySelectorAll('.lp-row').forEach(row => { const l = loopById(row.dataset.id); if (l) drawWave(row.querySelector('canvas'), loopPeaks(l), '#b49bff', l.bars); }));
+  list.querySelectorAll('[data-act]').forEach(el => el.addEventListener('click', e => {
+    const id = el.closest('.lp-row').dataset.id, l = loopById(id), act = el.dataset.act; e.stopPropagation();
+    if (!l) return;
+    if (act === 'open') { LPV.open = LPV.open === id ? null : id; renderBank(); }
+    else if (act === 'play') { if (playingId === id) { if (run) lpQueue(null); else lpStop(); } else lpLoad(id, true); }
+    else if (act === 'deck') lpLoad(id, false);
+    else if (act === 'edit') lpKeep(id);
+    else if (act === 'in' || act === 'out') { cs.loops = act === 'in' ? songLoops(cs).concat(id) : songLoops(cs).filter(x => x !== id); cs.updated = Date.now(); saveLib(); lpSay(act === 'in' ? `“${l.name}” is now in ${cs.name}.` : `“${l.name}” taken out of ${cs.name} (it stays in the loop bank).`); renderLoops(); }
+    else if (act === 'back') { lpSetBack(id); lpSay(`“${l.name}” plays under the trade when you press Start${cs ? ' in ' + cs.name : ''}.`); if (run) lpQueue(id); renderLoops(); }
+    else if (act === 'del') lpDelete(id);
+  }));
+}
+function renderBack(){
+  const sel = $('lpBackSel'); if (!sel) return;
+  const cs = curSong(), mine = cs ? songLoops(cs).map(loopById).filter(Boolean) : [], rest = LOOPS.filter(l => !mine.includes(l));
+  const opt = l => `<option value="${escH(l.id)}">${escH(l.name)} · ${plural(l.bars, 'bar')}${l.meter !== S.meter ? ' · ' + escH(l.meter) : ''}</option>`;
+  const html = '<option value="">No loop</option>' + (mine.length ? `<optgroup label="${escH(cs.name)}">${mine.map(opt).join('')}</optgroup>` : '') + (rest.length ? `<optgroup label="${mine.length ? 'Other loops' : 'The loop bank'}">${rest.map(opt).join('')}</optgroup>` : '');
+  if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+  const want = DK.queue !== undefined ? (DK.queue || '') : run && DK.state === 'loop' && DK.loop && DK.loop.id ? DK.loop.id : (S.loopBack || '');
+  if (document.activeElement !== sel) sel.value = [...sel.options].some(o => o.value === want) ? want : '';
+  $('lpBackOn').setAttribute('aria-pressed', S.loopOn ? 'true' : 'false');
+  const playing = run && (DK.state === 'loop' || DK.state === 'dub') && DK.loop;
+  let note = '';
+  if (DK.queue !== undefined) { const q = DK.queue && loopById(DK.queue); note = q ? `Next: ${q.name}, ${S.loopSwap === 'loop' ? 'at the end of the loop' : 'at the next bar'}` : `Stops ${S.loopSwap === 'loop' ? 'at the end of the loop' : 'at the next bar'}`; }
+  else if (playing) note = `${DK.loop.name || 'The loop from the deck'}${Math.abs(lpRate() - 1) > 0.003 ? ` · made at ${fmtBpm(DK.loop.bpm)} BPM` : ''}`;
+  else if (run) note = S.loopOn ? 'Comes in after the count-in' : 'Off';
+  else note = S.loopOn && S.loopBack && loopById(S.loopBack) ? 'Plays under the trade from bar 1' : S.loopOn ? 'Choose a loop, or Capture one as you play' : 'Switch it on to trade over a loop';
+  $('lpBackNext').textContent = note;
+  document.querySelectorAll('input[name=loopSwap]').forEach(i => { i.checked = i.value === (S.loopSwap === 'loop' ? 'loop' : 'bar'); });
+  const cap = $('lpCapBtn');
+  cap.classList.toggle('on', !!DK.cap);
+  cap.textContent = DK.cap ? (DK.cap.startN == null ? 'Capturing from the next bar…' : 'Capturing… (cancel)') : `● Capture ${plural(S.loopBars || 2, 'bar')}`;
+  cap.disabled = !run;
+  const l = playing ? DK.loop : (S.loopBack && loopById(S.loopBack));
+  const cv = $('lpBackWave'), k = l ? lpKey(l) + (playing ? 'p' : '') : '';
+  if (cv.dataset.k !== k || !cv.width) { cv.dataset.k = k; requestAnimationFrame(() => { if (l && lpHasTakeOf(l)) drawWave(cv, loopPeaks(l), playing ? '#b49bff' : '#5b5470', l.bars); else drawWave(cv, null, '', 0); }); }
+}
+const lpHasTakeOf = l => !!(l && l.layers[0] && l.layers[0].pcm);
+function renderSongLoops(){
+  const card = $('songLoops'); if (!card) return;
+  const song = curSong(); card.hidden = !song; if (!song) return;
+  const ls = songLoops(song).map(loopById).filter(Boolean), list = $('songLoopList');
+  $('songLoopsNote').textContent = ls.length ? `${plural(ls.length, 'loop')} · backing: ${S.loopOn && loopById(S.loopBack) ? loopById(S.loopBack).name : 'none'}` : '';
+  list.innerHTML = ls.length ? ls.map(l => `<div class="riff lp-srow" data-id="${escH(l.id)}"><div class="riffhead"><b class="lp-sname">${escH(l.name)}</b><span class="riffmeta">${plural(l.bars, 'bar')} · ${escH(l.meter)} · ${fmtBpm(l.bpm)} BPM${(l.tags || []).length ? ' · ' + escH(l.tags.join(', ')) : ''}</span>
+    <button type="button" class="small${S.loopBack === l.id && S.loopOn ? ' lp-on' : ''}" data-act="back">${S.loopBack === l.id && S.loopOn ? 'Backing loop' : 'Use as backing'}</button><button type="button" class="small" data-act="out">Take out</button></div></div>`).join('')
+    : '<p class="empty">No loops in this song yet. Keep a loop on the Loops tab and tick this song, or add one from the bank below.</p>';
+  list.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+    const id = b.closest('[data-id]').dataset.id, l = loopById(id);
+    if (b.dataset.act === 'out') { song.loops = songLoops(song).filter(x => x !== id); song.updated = Date.now(); saveLib(); say(`“${l.name}” taken out of ${song.name} (it stays in the loop bank).`); }
+    else { const on = !(S.loopBack === id && S.loopOn); lpSetBack(id, on); if (run) lpQueue(on ? id : null); }
+    renderLoops();
+  }));
+  const add = $('songLoopAdd'), others = LOOPS.filter(l => !songLoops(song).includes(l.id));
+  add.innerHTML = `<option value="">${others.length ? '+ Add a loop from the bank' : LOOPS.length ? 'Every loop is in this song' : 'No loops in the bank yet'}</option>` + others.map(l => `<option value="${escH(l.id)}">${escH(l.name)} · ${plural(l.bars, 'bar')} · ${escH(l.meter)}</option>`).join('');
+  add.disabled = !others.length;
+}
+// many times a second: where the loop is, the bar, the beat
+function lpFrame(now){
+  if (DK.dirty && lpSig() !== DK.sig) renderLoops();
+  DK.dirty = false;
+  const C = lpClock(), cyc = DK.cyc.filter(c => c.t <= now).pop();
+  let pos = null;
+  if (cyc && (DK.state === 'loop' || DK.state === 'dub') && now < cyc.t + cyc.dur + 0.05) pos = Math.min(1, (now - cyc.t) / cyc.dur);
+  const tabOn = !$('pane-loops').hidden;
+  if (tabOn) {
+    const ph = $('lpPh'); if (ph) { ph.hidden = pos == null; if (pos != null) ph.style.left = (pos * 100) + '%'; }
+    let bc = '';
+    if (C && now >= C.t0) {
+      const bar = Math.floor((now - C.t0) / C.barDur), inBar = now - C.t0 - bar * C.barDur;
+      let beat = 0; C.m.clicks.forEach((p, i) => { if (p * C.six <= inBar + 0.001) beat = i; });
+      const pips = $('lpPips');
+      if (pips.children.length !== C.m.clicks.length) { pips.innerHTML = C.m.clicks.map((_, i) => `<div class="pip${i ? '' : ' first'}"></div>`).join(''); }
+      for (let i = 0; i < pips.children.length; i++) pips.children[i].classList.toggle('on', i === beat);
+      if (DK.state === 'countin') bc = DK.rec.startN > (run ? Math.floor((now - run.t0) / run.barDur) : bar) + 1 ? 'Wait' : 'Count-in ' + (C.m.clicks.length - beat);
+      else if (DK.state === 'rec' && DK.rec.t0 != null) { const b = Math.floor((now - DK.rec.t0) / C.barDur) + 1; bc = `Bar ${Math.max(1, b)}${DK.rec.len ? ' of ' + DK.rec.len : ''}`; const f = $('lpRecFill'); if (f) f.style.width = DK.rec.len ? Math.min(100, (now - DK.rec.t0) / (DK.rec.len * C.barDur) * 100) + '%' : ((now - DK.rec.t0) / C.barDur % 1 * 100) + '%'; }
+      else if (pos != null && DK.loop) bc = `Bar ${Math.min(DK.loop.bars, Math.floor(pos * DK.loop.bars) + 1)} of ${DK.loop.bars}`;
+    } else if (DK.state === 'free') { bc = ((now - DK.rec.t0) > 0 ? (now - DK.rec.t0).toFixed(1) : '0.0') + ' s'; const f = $('lpRecFill'); if (f) f.style.width = ((now - DK.rec.t0) % 2 / 2 * 100) + '%'; }
+    else if ($('lpPips').children.length) $('lpPips').querySelectorAll('.pip').forEach(p => p.classList.remove('on'));
+    $('lpBarCt').textContent = bc;
+  }
+  const bp = $('lpBackPh'); if (bp) { const show = !!run && pos != null; bp.hidden = !show; if (show) bp.style.left = (pos * 100) + '%'; }
+}
+
+/* --- wiring --- */
+$('lpRec').addEventListener('click', () => (DK.state === 'rec' || DK.state === 'free') ? lpClose() : DK.state === 'countin' ? lpStop() : lpRecord());
+$('lpDub').addEventListener('click', () => DK.state === 'dub' ? lpDubEnd(false) : lpDubStart());
+$('lpStop').addEventListener('click', () => lpBusy() ? lpStop() : lpPlayDeck());
+$('lpUndo').addEventListener('click', lpUndo);
+$('lpKeepBtn').addEventListener('click', () => (DK.saved && DK.loop && DK.loop.id) ? lpKeep(DK.loop.id) : lpKeep());
+$('lpTempoBtn').addEventListener('click', () => { if (DK.loop) { setBpm(DK.loop.bpm); lpSay(`Tempo set to ${S.bpm} BPM${curItem() ? ' for ' + curItem().name : ''}.`); renderLoops(); } });
+document.querySelectorAll('input[name=loopBars]').forEach(el => el.addEventListener('change', e => { S.loopBars = +e.target.value; save(); renderLoops(); }));
+document.querySelectorAll('input[name=loopClick]').forEach(el => el.addEventListener('change', e => { S.loopClick = e.target.value; save(); }));
+document.querySelectorAll('input[name=loopSwap]').forEach(el => el.addEventListener('change', e => { S.loopSwap = e.target.value; save(); renderBack(); }));
+$('loopVol').addEventListener('input', e => { S.loopVol = +e.target.value; save(); applyVolumes(); });
+$('lpFind').addEventListener('input', e => { LPV.find = e.target.value; renderBank(); });
+$('lpSongSel').addEventListener('change', e => { LPV.song = e.target.value; renderBank(); });
+$('lpBackSel').addEventListener('change', e => { const id = e.target.value; lpSetBack(id, !!id); if (run) lpQueue(id || null); renderLoops(); });
+$('lpBackOn').addEventListener('click', () => { lpSetBack(S.loopBack, !S.loopOn); if (run) lpQueue(S.loopOn ? S.loopBack : null); renderLoops(); });
+$('lpCapBtn').addEventListener('click', lpCapture);
+$('lpDim').addEventListener('click', e => { if (e.target === $('lpDim')) lpDialogClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lpDim').hidden) lpDialogClose(); });
+$('songLoopAdd').addEventListener('change', e => { const song = curSong(), id = e.target.value; if (!song || !id) return; song.loops = songLoops(song).concat(id); song.updated = Date.now(); saveLib(); say(`“${loopById(id).name}” is now in ${song.name}.`); renderLoops(); });
+$('lpExport').addEventListener('click', () => {
+  const song = LPV.song === 'all' ? null : LIB.songs.find(s => s.id === LPV.song), ls = song ? LOOPS.filter(l => songLoops(song).includes(l.id)) : LOOPS;
+  if (!ls.length) return lpSay('No loops to export here.');
+  downloadJSON({app: 'Riff Trader', kind: 'loops', version: 1, exported: new Date().toISOString(), loops: ls.map(loopToFile)}, `riff-trader-loops${song ? '-' + song.name.replace(/[^\w-]+/g, '-').toLowerCase() : ''}.json`);
+  lpSay(`Exported ${plural(ls.length, 'loop')}${song ? ' from ' + song.name : ''}.`);
+});
+$('lpImportBtn').addEventListener('click', () => $('lpImport').click());
+$('lpImport').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.app !== 'Riff Trader' || !Array.isArray(d.loops)) throw new Error('not a Riff Trader loops file');
+    const r = loopsFromFile(d.loops);
+    lpSay(`Imported loops: ${r.added} new, ${r.updated} updated.`); renderLoops();
+  } catch (err) { lpSay(`Couldn’t import that file: ${err.message}.`, true); }
+});
+new ResizeObserver(() => { const lanes = $('lpLanes'); if (lanes) lanes.dataset.sig = ''; if (!$('pane-loops').hidden) renderLoops(); }).observe($('lpDeck'));
+loadLoops().then(renderLoops);
 
 /* --- tabs: the screen never scrolls; each tab (and Reply's and Setup's sub-tabs) shows one part --- */
 function showTab(t){
@@ -4601,6 +5590,7 @@ function showTab(t){
   document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + t; });
   try { localStorage.setItem('riffTrader.tab', t); } catch (e) {}
   if (t === 'jam') requestAnimationFrame(fit);
+  if (t === 'loops' || t === 'songs' || t === 'jam') { const ln = $('lpLanes'); if (ln) ln.dataset.sig = ''; $('lpBackWave').dataset.k = ''; requestAnimationFrame(renderLoops); }
 }
 function tabKeys(bar, pick){
   bar.addEventListener('keydown', e => {
