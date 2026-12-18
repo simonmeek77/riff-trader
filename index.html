@@ -1001,7 +1001,7 @@ const clone = ns => ns.map(n => ({...n}));
 const SCALES = { minor:[0,2,3,5,7,9,10], major:[0,2,4,5,7,9,10] };
 
 /* ---------- settings ---------- */
-const APP_VERSION = 17;
+const APP_VERSION = 18;
 const DEFAULTS = {engine:'web', engDev:'', engIn:'', engBuf:128, recWhat:'mix', recBits:16, recBeat:true, recDir:'', recDirName:'', midiOut:'', midiSend:'both', midiCh:1, midiNudge:0, pedalSw:null, pedalExp:null, pedalAct:'hold', expTo:'character', hearing:'sharp', inChBy:{}, clickRoute:'mix', clickDev:'', clickDevLabel:'', clickNudge:0, skills:[], musicianship:50, kraft:0, zappa:false, bank:null, sampling:false, myBeat:null, beatMode:'layer', beatGrid:8, lead:30, starts:'you', predict:true, autoLat:true, instrument:'guitar', replyPoly:'mono', talkOver:false, inDev:'', inDevLabel:'', inCh:'both', outDev:'', outDevLabel:'', bend:0, wah:0, trem:0, clickMode:'always', bpm:96, bars:2, form:'even', customForm:[[2,2],[2,1]], meter:'4/4', rhythmFree:15, noteFree:45, swing:0, swingGrid:8, swingFollow:false, style:'open', memory:40, voice:'pluck', input:'mic', sens:6, clickVol:55, replyVol:80, latency:-1, loopBars:2, loopClick:'rec', loopVol:80, loopBack:'', loopOn:false, loopSwap:'bar'};
 const S = {...DEFAULTS};
 try { Object.assign(S, JSON.parse(localStorage.getItem('riffTrader') || '{}')); } catch (e) {}
