@@ -15,6 +15,9 @@ const FACES = [
   ['Bricolage Grotesque', 'bricolage-grotesque', [500, 800]],
   ['IBM Plex Mono', 'ibm-plex-mono', [400, 500]],
   ['Instrument Sans', 'instrument-sans', [400, 500, 600]],
+  // the Loud look: stand-ins for Impact and Arial Black where those aren't on the device (Android)
+  ['Anton', 'anton', [400]],
+  ['Archivo Black', 'archivo-black', [400]],
 ];
 let css = '';
 for (const [family, pkg, weights] of FACES) {

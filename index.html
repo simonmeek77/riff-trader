@@ -10,7 +10,9 @@
 <title>Riff Trader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Anton&family=Archivo+Black&display=swap">
+<script>/* the look (Setup, Instrument): kept on this device; set before the page draws so it never flashes the other one */
+try { if (localStorage.getItem('riffTrader.look') === 'loud') document.documentElement.classList.add('loud'); } catch (e) {}</script>
 <style>
 /* Layout: the screen is locked (the page never scrolls): a header, tabs (Jam, Reply, Loops, Songs, Heard, Setup), the open tab, and the
    Start bar pinned at the bottom. Reply and Setup have sub-tabs where a screen can't hold everything at once. */
@@ -53,9 +55,9 @@ body{font:15px/1.45 var(--body);overflow:hidden;-webkit-tap-highlight-color:tran
   .rack .subtabs{display:none}
   .rgroups{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"char levels" "char mus"}
   .rgrp[data-g="char"]{grid-area:char} .rgrp[data-g="levels"]{grid-area:levels} .rgrp[data-g="mus"]{grid-area:mus}
-  .rgrp[data-g="levels"] .rack-sub:first-child{margin-top:12px}
+  .rgrp[data-g="levels"]>.rack-sub:first-child{margin-top:12px}
 }
-@media not ((min-width:920px) and (min-height:640px)){ .rack[data-sub] .rgrp:not([data-g]){display:none} .rack[data-sub="char"] .rgrp:not([data-g="char"]),.rack[data-sub="levels"] .rgrp:not([data-g="levels"]),.rack[data-sub="mus"] .rgrp:not([data-g="mus"]){display:none} .rgrp .rack-sub:first-child{margin-top:12px;border-top:0} }
+@media not ((min-width:920px) and (min-height:640px)){ .rack[data-sub] .rgrp:not([data-g]){display:none} .rack[data-sub="char"] .rgrp:not([data-g="char"]),.rack[data-sub="levels"] .rgrp:not([data-g="levels"]),.rack[data-sub="mus"] .rgrp:not([data-g="mus"]){display:none} .rgrp>.rack-sub:first-child{margin-top:12px;border-top:0} }
 /* Setup: one group at a time, its settings in columns */
 .controls[data-sub="inst"] .sgrp:not([data-g="inst"]),.controls[data-sub="audio"] .sgrp:not([data-g="audio"]),.controls[data-sub="listen"] .sgrp:not([data-g="listen"]),
 .controls[data-sub="rec"] .sgrp:not([data-g="rec"]),.controls[data-sub="midi"] .sgrp:not([data-g="midi"]),.controls[data-sub="pedal"] .sgrp:not([data-g="pedal"]){display:none}
@@ -470,6 +472,725 @@ body.playing .lp-back{flex:none}
 }
 @media (max-height:720px){ .stage .legend{display:none} .stage{gap:8px;padding:12px} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ===================== The Loud look (Setup, Instrument: Look) =====================
+   David Carson's redesign, "Reply, same map, louder": every control where it was, each shouting in its own type.
+   Everything is scoped under html.loud, so the look as before is untouched. Impact and Arial Black for what you act on,
+   Georgia italic for names, Courier for notes and readouts; switched-off things are crossed out. Anton and Archivo Black
+   stand in where Impact and Arial Black aren't installed (Android). Colours stay #rrggbb: the roll adds alpha to them. */
+.lp-ring,.lwave,.bigmeter,.lpick,.tally{display:none}
+#keyOut .kc:not(:last-child)::after{content:" · "}
+.ctl output b{font-weight:inherit}
+.loud{
+  --bg:#0e0d0c; --panel:#141210; --panel2:#1c1916; --line:#3a352f; --fg:#ece4d4; --muted:#a39a8a;
+  --you:#f5c242; --me:#4fd1c5; --warn:#ff5a1f; --loop:#ece4d4;
+  --ink:#0e0d0c; --cream:#ece4d4; --yel:#f5c242; --org:#ff5a1f; --red:#ff3b30; --grn:#7be08a; --blu:#8fa8d6; --rust:#8a3a1a;
+  --imp:Impact,"Anton","Haettenschweiler","Arial Narrow",sans-serif;
+  --blk:"Arial Black","Archivo Black","Segoe UI Black",sans-serif;
+  --ser:Georgia,"Noto Serif","Times New Roman",serif;
+  --typ:"Courier New",Courier,"Cutive Mono",monospace;
+  --bahn:Bahnschrift,"Roboto Condensed","Arial Narrow",sans-serif;
+  --display:var(--blk); --body:Arial,"Helvetica Neue",sans-serif; --mono:var(--typ);
+  --paper:repeating-linear-gradient(13deg,#0000000d 0 1px,#0000 1px 4px),repeating-linear-gradient(101deg,#0000000a 0 1px,#0000 1px 5px),#e9e0cd;
+  --dots:radial-gradient(circle,#ece4d438 1.3px,#0000 1.8px) 0 0/7px 7px;
+  --torn:polygon(0 6%,7% 0,19% 5%,33% 1%,48% 7%,62% 0,79% 4%,92% 0,100% 8%,98% 40%,100% 93%,86% 100%,70% 95%,55% 100%,38% 94%,22% 100%,8% 95%,0 100%,2% 52%);
+  --tag:polygon(0 8%,10% 0,30% 6%,52% 0,75% 5%,100% 0,97% 50%,100% 100%,78% 94%,50% 100%,24% 95%,0 100%,3% 50%);
+}
+.loud body{font:14px/1.4 var(--body);background:
+  repeating-linear-gradient(0deg,#ffffff06 0 1px,#0000 1px 3px),repeating-linear-gradient(87deg,#ffffff05 0 2px,#0000 2px 7px),
+  radial-gradient(ellipse at 70% 40%,#1d1a17,#0e0d0c 70%) fixed}
+.loud .wrap{max-width:none;gap:0;padding:0 0 calc(var(--gob,80px) + 4px)}
+.loud button{font:700 12px var(--typ);letter-spacing:.12em;text-transform:uppercase;color:var(--cream);background:none;border:1.5px solid #ece4d499;border-radius:0;padding:6px 12px}
+.loud button:hover{border-color:var(--cream)}
+.loud button:focus-visible,.loud input:focus-visible,.loud select:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+.loud button:disabled{opacity:.35;cursor:default}
+.loud .hint,.loud .tnote,.loud .libnote,.loud .style-note,.loud .lp-dialog p,.loud .lp-bank p{font:400 12px/1.35 var(--typ);color:#ece4d4cc}
+.loud .tlab,.loud .card h2,.loud .ctl>label,.loud .ctl>.lab,.loud .lab{font:400 11px var(--bahn);letter-spacing:.28em;text-transform:uppercase;color:#ece4d4bb}
+.loud .stage,.loud .card,.loud .rack,.loud .controls,.loud .library,.loud .transport,.loud .lp-deck{background:none;border:0;border-radius:0;box-shadow:none}
+.loud .rack::before,.loud .rack::after{display:none}
+.loud .pane{padding:12px 22px 10px;gap:10px;overflow-x:hidden}
+/* joined boxes for small choices */
+.loud .seg,.loud .mini{background:none;border:0;padding:0;gap:0;border-radius:0;flex-wrap:wrap}
+.loud .seg span,.loud .mini span{border:1.5px solid #ece4d480;margin-right:-1.5px;border-radius:0;padding:4px 10px;font:400 14px var(--typ);color:var(--cream);background:none;letter-spacing:0}
+.loud .seg input:checked+span,.loud .mini input:checked+span{background:var(--cream);color:var(--ink);border-color:var(--cream);font-weight:700}
+.loud .controls .seg input:checked+span,.loud .library .seg input:checked+span{font:15px var(--blk);text-transform:uppercase}
+/* dropdowns: the value in Arial Black on an underline, with an orange arrow */
+.loud select{-webkit-appearance:none;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cpath d='M0 0h14L7 12z' fill='%23ff5a1f'/%3E%3C/svg%3E") no-repeat right 4px center/13px 11px;
+  border:0;border-bottom:3px solid var(--cream);border-radius:0;color:var(--cream);font:22px/1.2 var(--blk);padding:4px 30px 6px 0;letter-spacing:-.02em;text-overflow:ellipsis}
+.loud select:disabled{opacity:.4;background-color:transparent}
+.loud select option{background:#141210;color:var(--cream);font:15px var(--body)}
+.loud input[type=text],.loud #libName,.loud .lp-search input,.loud .bkrow input[type=text],.loud .lp-name,.loud .lp-newtag input{background:none;border:0;border-bottom:3px solid var(--cream);border-radius:0;color:var(--cream);font:400 16px var(--typ);padding:4px 0}
+/* sliders: the mic meter's ticks, with a cream block for the handle */
+.loud input[type=range]{-webkit-appearance:none;appearance:none;height:34px;background:
+  repeating-linear-gradient(90deg,var(--you) 0 3px,#0000 3px 7px) 0 50%/calc(var(--f,0) * 100%) 20px no-repeat,
+  repeating-linear-gradient(90deg,#ece4d44d 0 3px,#0000 3px 7px) 0 50%/100% 20px no-repeat}
+.loud input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:32px;background:var(--cream);box-shadow:4px 2px 0 var(--org);border:0;transform:rotate(3deg)}
+.loud input[type=range]::-moz-range-thumb{width:14px;height:32px;background:var(--cream);box-shadow:4px 2px 0 var(--org);border:0;border-radius:0}
+.loud input[type=range]::-moz-range-track{background:none}
+/* switches (LED buttons): a stamp; off is crossed out */
+.loud .led{background:none;border:1.5px dashed #ece4d480;font:700 11px var(--typ);letter-spacing:.14em;color:#ece4d4aa;padding:5px 10px}
+.loud .led i{width:auto;height:auto;background:none;box-shadow:none;font-style:normal}
+.loud .led i::before{content:"○"}
+.loud .led[aria-pressed="true"]{border:2px solid var(--cream);color:var(--cream);background:var(--ink)}
+.loud .led[aria-pressed="true"] i::before{content:"●";color:var(--you)}
+.loud .led.wide{width:auto;justify-content:flex-start;font:12px var(--blk);letter-spacing:.12em;padding:8px 14px;transform:rotate(-1.5deg);border:2px solid var(--cream);background:var(--ink);color:var(--cream)}
+.loud .led.wide[aria-pressed="false"]{text-decoration:line-through;opacity:.6;border-style:dashed}
+
+/* ---- masthead: the giant cropped RIFF, Trader in italic with a misregistered copy ---- */
+.loud .top{position:relative;height:96px;display:block;flex:none;z-index:2}
+.loud h1{position:absolute;left:-12px;top:-30px;margin:0;line-height:1;white-space:nowrap;pointer-events:none}
+.loud h1 span{font:142px/1 var(--imp);color:var(--you);letter-spacing:-.04em;text-transform:uppercase}
+.loud h1 em{position:absolute;left:160px;top:50px;font:italic 400 88px/1 var(--ser);color:var(--me);letter-spacing:-.04em;text-shadow:6px 4px 0 #ff5a1f73}
+.loud .top .sub{position:absolute;left:480px;top:20px;width:250px;font:400 14px/1.1 var(--typ);color:var(--cream);transform:rotate(-2deg);text-transform:lowercase}
+.loud .libchip{position:absolute;left:760px;top:26px;max-width:22em;background:var(--paper);color:var(--ink);border:0;border-radius:0;clip-path:var(--tag);font:13px var(--blk);letter-spacing:.22em;text-transform:uppercase;padding:9px 18px 7px;transform:rotate(3deg)}
+.loud .libchip:hover{color:var(--ink)}
+.loud .ver{position:absolute;right:14px;top:12px;margin:0;border:0;padding:0;writing-mode:vertical-rl;font:400 12px var(--typ);color:#ece4d4b3}
+.loud .ver::after{content:" ——"}
+.loud .upd{position:absolute;right:46px;top:18px;margin:0;font:13px var(--blk);letter-spacing:.14em;text-transform:uppercase;background:var(--you);color:var(--ink);border:0;padding:8px 14px;clip-path:var(--tag);transform:rotate(-2deg)}
+.loud .upd.armed{background:var(--org)}
+.loud .upd.note{background:var(--paper);color:var(--ink)}
+/* ---- tabs: the open one a skewed cream block in Arial Black; the rest each in their own type ---- */
+.loud .tabs{position:relative;z-index:3;gap:30px;align-items:flex-end;border-bottom:2px solid #ece4d459;padding:0 24px;height:56px;overflow-y:hidden}
+.loud .tabs button{flex:none;max-width:none;border:0;padding:0 2px 11px;color:var(--cream);opacity:.6;background:none;letter-spacing:0;text-transform:none;font:400 15px var(--typ)}
+.loud .tabs [data-tab="jam"],.loud .tabs [data-tab="setup"]{font:400 15px var(--typ);letter-spacing:.12em;text-transform:lowercase}
+.loud .tabs [data-tab="reply"],.loud .tabs [data-tab="songs"]{font:italic 400 22px var(--ser);padding-bottom:9px}
+.loud .tabs [data-tab="loops"]{font:700 16px var(--bahn);letter-spacing:.2em;text-transform:uppercase}
+.loud .tabs [data-tab="heard"]{font:400 16px var(--bahn);letter-spacing:.4em;text-transform:uppercase}
+.loud .tabs button[aria-selected="true"]{opacity:1;color:var(--ink);font:40px/1 var(--blk);letter-spacing:-.06em;text-transform:uppercase;padding:2px 26px 4px 16px;margin:0 6px 10px;position:relative;z-index:0;border:0}
+.loud .tabs button[aria-selected="true"]::before{content:"";position:absolute;inset:2px -2px -2px -4px;background:var(--cream);transform:skewX(-14deg);z-index:-1;box-shadow:0 7px 0 -2px var(--org)}
+
+/* ---- the Start bar: a torn yellow poster ---- */
+.loud .go{background:#070606;border-top:0;-webkit-backdrop-filter:none;backdrop-filter:none;gap:6px 26px;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}
+.loud #startBtn{font:96px/.86 var(--imp);text-transform:uppercase;letter-spacing:-.03em;background:var(--yel);color:var(--ink);border:0;border-radius:0;clip-path:var(--torn);
+  padding:18px 50px 8px 28px;margin:-40px 0 -18px -14px;transform:rotate(-2deg);min-width:310px;text-align:left}
+.loud #startBtn:active{transform:rotate(-2deg) translateY(3px)}
+.loud .recb{font:22px var(--blk);letter-spacing:-.03em;text-transform:none;color:var(--red);border:0;padding:4px 10px;background:none}
+.loud .recb.on{background:var(--red);color:var(--ink);transform:rotate(-2deg)}
+.loud #viewBtn{font:12px var(--blk);background:var(--cream);color:var(--ink);border:0;transform:rotate(-2deg)}
+.loud .meterwrap{gap:6px}
+.loud .meterwrap span{font:400 11px var(--typ);letter-spacing:.35em;color:#ece4d4b3}
+.loud .meter{height:18px;border-radius:0;background:repeating-linear-gradient(90deg,#ece4d440 0 3px,#0000 3px 7px)}
+.loud #meterFill{background:repeating-linear-gradient(90deg,var(--me) 0 3px,#0000 3px 7px)}
+.loud .msg{font:400 13px var(--typ);color:var(--you);padding-left:min(300px,40vw)}
+.loud .msg.bad{color:var(--org)}
+/* ---- knobs: black caps with the misregistered teal shadow; the value as a thick arc ---- */
+.loud .knob .cap{inset:15%;border:0;background:radial-gradient(circle at 38% 32%,#3a3632,#141210 62%,#070606);box-shadow:5px 4px 0 #4fd1c58c,-3px -2px 0 #ff5a1f59}
+.loud .knob .cap::after{width:6px;margin-left:-3px;top:6%;height:40%;border-radius:0;box-shadow:none}
+.loud .knob svg line{stroke:var(--cream);opacity:.5}
+.loud .knob svg path:not(.val){stroke:#ece4d421;stroke-width:6;stroke-linecap:butt}
+.loud .knob svg path.val{stroke-width:6;stroke-linecap:butt;filter:none!important}
+.loud .knob svg text{font-family:"Courier New",monospace;fill:#ece4d499;letter-spacing:1px}
+.loud .kslot{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;column-gap:8px;row-gap:0;padding:0 4px;--ks:72px}
+.loud .kslot>.knob{grid-column:1/-1;justify-self:center;margin-bottom:6px}
+.loud .kslot>.kopts{grid-column:1/-1}
+.loud .klab{font:20px/.95 var(--blk);letter-spacing:-.04em;margin:0}
+.loud .kslot:not(.big) .klab{font-size:20px}
+.loud .kval{font:400 12px var(--typ);color:var(--you);letter-spacing:.04em;min-height:0;text-transform:none}
+.loud .kval.off{text-decoration:line-through;opacity:.75}
+/* ---- Reply: the same map; the style you've picked a slab of orange ---- */
+.loud .rack{padding:0;overflow:clip}
+.loud .rack-title{padding:0;font:400 12px var(--typ);letter-spacing:.25em;color:var(--cream)}
+.loud .rack>.rack-title>span:first-child::after{content:" /"}
+.loud .rack-hint{font:400 11px var(--typ);letter-spacing:0;color:#ece4d48c;text-transform:lowercase}
+.loud .rack-sub{border-top:0;margin-top:14px;padding-top:0}
+.loud .rgrp{position:relative;min-width:0;z-index:0}
+.loud .rgrp[data-g="char"]::before{content:"REPLY CHARACTER";position:absolute;left:-30px;top:-40px;font:118px/.85 var(--imp);color:#ece4d40f;white-space:nowrap;pointer-events:none;z-index:-1}
+.loud .presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;margin:14px 0 0}
+.loud .presets span{background:none;border:0;box-shadow:none;padding:0;color:var(--cream);opacity:.5;letter-spacing:0;font:46px/1 var(--blk);position:relative}
+.loud .presets i{display:none}
+.loud .rgrp .presets label:nth-child(1) span{font:42px/1 var(--blk);letter-spacing:-.05em;text-transform:uppercase}
+.loud .rgrp .presets label:nth-child(2) span{font:italic 400 38px/1 var(--ser);text-transform:lowercase}
+.loud .rgrp .presets label:nth-child(3) span{font:46px/1 var(--imp);letter-spacing:.02em;text-transform:uppercase;transform:scaleY(1.15)}
+.loud .rgrp .presets label:nth-child(4) span{font:700 30px/1 var(--typ);letter-spacing:.25em;text-transform:uppercase}
+.loud .rgrp .presets input:checked+span{opacity:1;background:var(--org);color:var(--ink);font:58px/1 var(--blk);letter-spacing:-.06em;text-transform:uppercase;padding:4px 16px 2px 20px;transform:rotate(-2deg);box-shadow:none}
+.loud .presets input:checked+span i{display:block;position:absolute;left:7px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--you);box-shadow:0 0 14px var(--you)}
+.loud .presets input:focus-visible+span{outline:2px solid var(--me)}
+.loud .style-note{margin:10px 0 0}
+.loud .style-note::before{content:"→ "}
+.loud .replymode{margin:14px 0 0;gap:8px 12px;align-items:center}
+.loud .replymode .tlab{width:auto}
+.loud #st-you+span{font:15px var(--blk)} .loud #st-me+span{font:italic 400 15px var(--ser)}
+.loud #talkBtn{transform:rotate(4deg);margin-left:10px}
+.loud #followBtn{font:12px var(--blk);letter-spacing:.14em;border:2px solid var(--cream);background:var(--ink);transform:rotate(-4deg);padding:6px 10px}
+.loud #followBtn[aria-pressed="false"]{background:none;border-style:dashed;color:#ece4d4aa}
+.loud .rgrp[data-g="char"] .knobs{justify-content:space-between;align-items:flex-start;gap:10px 18px;margin-top:20px;flex-wrap:nowrap}
+.loud .kslot:has(#kRhythm){--ks:150px}
+.loud #kRhythm{background:radial-gradient(circle,#ff5a1f8c 1.6px,#0000 2.1px) 0 0/8px 8px;border-radius:50%}
+.loud .kslot:has(#kRhythm) .klab{font:italic 400 56px/1 var(--ser);letter-spacing:-.04em;grid-column:1/-1}
+.loud #kRhythmVal{font:40px/1 var(--imp);color:var(--you);text-transform:uppercase;grid-column:1/-1;justify-self:end;margin-top:-16px}
+.loud .kslot:has(#kNotes){--ks:132px}
+.loud .kslot:has(#kNotes) .klab{font:48px/1 var(--blk);letter-spacing:-.06em;grid-column:1/-1}
+.loud #kNotesVal{font:italic 400 30px/1 var(--ser);color:var(--me);text-transform:lowercase;transform:rotate(-8deg);grid-column:1/-1;justify-self:end;margin-top:-6px}
+.loud .kslot:has(#kSwing){--ks:74px}
+.loud .kslot:has(#kSwing) .klab{font:34px/1 var(--imp);letter-spacing:.06em;text-transform:uppercase}
+.loud #kSwingVal{font:400 12px var(--typ);color:var(--org);letter-spacing:.25em;text-transform:lowercase;grid-column:1/-1}
+.loud .kopts{gap:10px;justify-items:start;margin-top:8px}
+/* levels & memory: the values that matter mid-gig set big */
+.loud .rgrp[data-g="levels"] .rack-title.rack-sub:first-child{margin-top:0}
+.loud .rgrp[data-g="levels"]>.rack-title span:first-child,.loud .rgrp[data-g="mus"]>.rack-title span:first-child{font:30px/1 var(--imp);letter-spacing:.03em;text-transform:uppercase}
+.loud .rgrp[data-g="levels"]>.knobs{justify-content:space-between;margin-top:18px}
+.loud .rgrp[data-g="levels"]>.knobs .kslot{--ks:64px}
+.loud .kslot:has(#kLead) .klab,.loud .kslot:has(#kReply) .klab{font:italic 400 24px var(--ser);letter-spacing:0}
+.loud #kMemoryVal,.loud #kLeadVal{grid-column:1/-1;text-transform:uppercase;font-size:11px}
+.loud #kLeadVal{text-transform:lowercase}
+.loud #kClickVal{font:30px/1 var(--imp);color:var(--you)}
+.loud #kReplyVal{font:52px/1 var(--imp);color:var(--org);position:absolute;right:-12px;top:6px}
+.loud .kslot:has(#kReply){position:relative;padding-right:56px}
+/* expression on a paper band */
+.loud .expr{background:var(--paper);color:var(--ink);transform:rotate(-1.2deg);margin:14px -40px 6px -14px;padding:6px 40px 12px 14px}
+.loud .expr .rack-title{color:var(--ink);margin:0;align-items:baseline}
+.loud .expr .rack-title span:first-child{font:13px var(--blk);letter-spacing:.38em}
+.loud .expr .rack-hint{font:italic 400 16px var(--ser);color:var(--ink);text-transform:lowercase}
+.loud .expr .knobs{justify-content:space-around;margin-top:4px}
+.loud .expr .kslot{--ks:52px;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:12px;align-items:center}
+.loud .expr .kslot>.knob{grid-row:1/3;grid-column:1;margin:0}
+.loud .expr .knob svg line{stroke:var(--ink)}
+.loud .expr .knob svg path:not(.val){stroke:#0e0d0c26}
+.loud .expr .klab{color:var(--ink);align-self:end}
+.loud .kslot:has(#kBend) .klab{font:34px/1 var(--imp);text-transform:uppercase}
+.loud .kslot:has(#kWah) .klab{font:italic 400 38px/1 var(--ser)}
+.loud .kslot:has(#kTrem) .klab{font:24px/1 var(--blk);letter-spacing:-.07em}
+.loud .expr .kval{color:var(--ink);align-self:start}
+/* musicianship: the chain */
+.loud .rgrp[data-g="mus"]>.rack-title span:first-child{font-size:54px;line-height:.9;color:transparent;-webkit-text-stroke:1.5px var(--cream);letter-spacing:-.01em}
+.loud .rgrp[data-g="mus"]>.rack-title .rack-hint{transform:rotate(2deg);max-width:15em}
+.loud .chain{margin-top:12px;align-items:stretch;gap:4px}
+.loud .jack{font:400 12px var(--typ);letter-spacing:.25em;color:var(--cream)}
+.loud .cable{flex:0 0 30px;background:none;height:auto}
+.loud .cable::after{content:"→";position:static;transform:none;border:0;font:30px var(--imp);color:var(--cream)}
+.loud .pedal{position:relative;border:0;border-radius:0;background:none;filter:none;opacity:1;align-items:flex-start;gap:6px;padding:10px 12px 12px}
+.loud .pedal .pdtop{justify-content:flex-start}
+.loud .pdled{background:none;box-shadow:none;width:auto;height:auto;font-style:normal}
+.loud .pdled::before{content:"○";font:700 12px var(--blk)}
+.loud .pedal.on .pdled{background:none;box-shadow:none} .loud .pedal.on .pdled::before{content:"●"}
+.loud .pd-mus{background:#141210;border-top:6px solid var(--grn);box-shadow:6px 6px 0 #7be08a33;color:var(--grn)}
+.loud .pd-mus .pdname{font:12px var(--blk);letter-spacing:.06em;color:var(--grn)}
+.loud .pd-mus .klab{font:italic 400 28px var(--ser);color:var(--cream)}
+.loud .pd-mus .kslot{--ks:54px;grid-template-columns:auto auto;column-gap:12px;align-items:center}
+.loud .pd-mus .kslot>.knob{grid-row:1/3;grid-column:1;margin:0}
+.loud #kMusVal{color:var(--grn);align-self:start}
+.loud .pd-mus .led.wide{white-space:nowrap;transform:none;background:none;border:1.5px solid var(--cream);font:700 11px var(--typ);letter-spacing:.16em;text-decoration:none;opacity:1;margin-top:auto}
+.loud .pd-mus .led.wide i::before{content:"+"}
+.loud .pd-mus .led.wide[aria-pressed="true"]{border-color:var(--grn);color:var(--grn)}
+.loud .pd-mus .led.wide[aria-pressed="true"] i::before{content:"●";color:var(--grn)}
+.loud .pd-zap{background:var(--dots);border:1.5px dashed #ece4d459;transform:rotate(2deg);color:var(--cream)}
+.loud .pd-zap .pdname{font:12px var(--blk);letter-spacing:.06em;color:var(--cream);opacity:.55}
+.loud .pd-zap .pdsub{font:italic 400 22px var(--ser);color:var(--cream);transform:rotate(-5deg)}
+.loud .pd-zap .stomp{position:absolute;inset:0;width:auto;height:auto;margin:0;border-radius:0;opacity:0!important;z-index:2}
+.loud .pd-zap:has(.stomp:focus-visible){outline:2px solid var(--me);outline-offset:3px}
+.loud .pd-zap .pdstate{font:44px/1 var(--imp);letter-spacing:.05em;color:var(--org);transform:rotate(-9deg);margin:10px 0 0 -6px;opacity:.9}
+.loud .pd-zap.on{background:var(--org);border:0;color:var(--ink)}
+.loud .pd-zap.on .pdname,.loud .pd-zap.on .pdsub{color:var(--ink);opacity:1}
+.loud .pd-zap.on .pdstate{color:var(--ink)}
+.loud .pd-kw{border:1.5px solid #8fa8d699;color:var(--blu)}
+.loud .pd-kw .pdname{font:400 12px var(--bahn);letter-spacing:.25em;color:var(--blu)}
+.loud .pd-kw .kslot{--ks:46px;grid-template-columns:auto auto;column-gap:12px;align-items:center}
+.loud .pd-kw .kslot>.knob{grid-row:1/3;grid-column:1;margin:0}
+.loud .pd-kw .klab{font:400 22px/1 var(--bahn);letter-spacing:.2em;text-transform:uppercase;color:var(--cream)}
+.loud #kKraftVal{color:#ece4d4aa}
+.loud .musnote{margin-top:10px}
+/* wide screens: the two-column map with a rough divider */
+@media (min-width:920px) and (min-height:640px){
+  .loud .rgroups{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:0 34px;margin-top:-4px}
+  .loud .rgrp[data-g="char"]{border-right:8px solid #ece4d41f;padding-right:26px}
+}
+/* reply's own sub-tabs (narrow screens) and Setup's: the open one in Impact with a teal bar, the rest in small typewriter */
+.loud .subtabs{gap:28px;border-bottom:2px solid #ece4d440;margin:0 -22px 14px;padding:0 22px;align-items:flex-end;overflow-y:hidden}
+.loud .subtabs button{flex:none;max-width:none;border:0;border-bottom:6px solid transparent;padding:0 2px 6px;font:400 14px var(--typ);letter-spacing:.12em;text-transform:lowercase;color:var(--cream);opacity:.65}
+.loud .subtabs button[aria-selected="true"]{opacity:1;font:38px/1 var(--imp);letter-spacing:.01em;text-transform:uppercase;border-bottom-color:var(--me);padding-bottom:3px}
+.loud .rack .subtabs{margin:0 -22px 10px}
+/* ---- Jam: READY huge, the roll in your yellow and the reply's teal, tempo on a paper band ---- */
+.loud .stage{padding:0;gap:8px}
+.loud .stage .head{align-items:flex-start;flex-wrap:nowrap;gap:20px}
+.loud .stage .head>div:first-child{min-width:0}
+.loud .phase{font:168px/.8 var(--imp);letter-spacing:-.02em;text-transform:uppercase;color:var(--cream);text-shadow:7px 7px 0 var(--rust);margin:0 0 0 -32px;white-space:nowrap}
+.loud .stage[data-phase="you"] .phase{color:var(--you)}
+.loud .stage[data-phase="count"] .phase{color:var(--org)}
+.loud .where{font:400 14px/1.3 var(--typ);color:var(--cream);margin-top:12px;max-width:44em}
+.loud .beatside{gap:10px}
+.loud .pips{gap:16px}
+.loud .pip{width:42px;height:42px;border:3px solid #ece4d44d}
+.loud .pip.first{border-color:var(--cream)}
+.loud .pip.on,.loud .stage[data-phase="you"] .pip.on{background:var(--cream);border-color:var(--cream)}
+.loud .drumlights i{width:30px;height:30px;font:22px/28px var(--imp);border-radius:0;border:0;background:#ece4d41a;color:#ece4d466}
+.loud .drumlights i.on{background:var(--org);color:var(--ink)}
+.loud .pedlight{font:12px/22px var(--blk);border-radius:0;border:2px solid var(--cream)}
+.loud .formstrip{gap:10px;min-height:44px}
+.loud .formlab{font:30px/1 var(--imp);letter-spacing:.02em;color:var(--cream);margin-right:10px}
+.loud .fpair{height:42px;border:0;border-radius:0;opacity:.75}
+.loud .fpair span{font:26px var(--imp);color:var(--ink);min-width:44px}
+.loud .fpair.now{opacity:1;box-shadow:0 0 0 3px var(--cream)}
+.loud .fpair.now .on{box-shadow:inset 0 -6px 0 var(--ink)}
+.loud .rollbox{border-radius:0;background:radial-gradient(circle,#ece4d41a 1px,#0000 1.5px) 0 0/6px 6px,#0b0a09}
+.loud .legend{font:400 11px var(--typ);letter-spacing:.3em;color:var(--cream)}
+.loud .legend i{border-radius:0}
+.loud .lp-back{background:none;border:0;border-top:1px solid #ece4d426;border-radius:0;padding:4px 0}
+.loud .lp-back select{font-size:15px;border-bottom-width:2px}
+.loud .lp-cap{color:var(--red);border-color:var(--red)}
+.loud .lp-cap.on{background:var(--red);color:var(--ink)}
+.loud .lp-ph{background:var(--org)}
+.loud #pane-jam .stage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:"phase form side" "phase where side" "back back back" "roll roll roll" "legend legend legend" "play play play";column-gap:28px;row-gap:6px}
+.loud #pane-jam .stage .head,.loud #pane-jam .stage .head>div:first-child{display:contents}
+.loud #pane-jam .phase{grid-area:phase;align-self:start}
+.loud #pane-jam .where{grid-area:where;align-self:start;margin-top:4px}
+.loud #pane-jam .beatside{grid-area:side;align-self:start;margin-top:12px}
+.loud #pane-jam .formstrip{grid-area:form;align-self:end;margin-top:20px}
+.loud #pane-jam .lp-back{grid-area:back}
+.loud #pane-jam .rollbox{grid-area:roll;height:auto;min-height:110px;margin-top:6px}
+.loud #pane-jam .legend{grid-area:legend}
+.loud #pane-jam .playbar{grid-area:play}
+/* the paper band: tempo, time, form, bars and beat */
+.loud .transport{background:var(--paper);color:var(--ink);transform:rotate(-1deg);margin:14px -40px 4px;padding:8px 40px 12px;gap:8px 18px;align-items:flex-end;flex:none}
+.loud .transport .tlab{color:var(--ink);font:12px var(--blk);letter-spacing:.32em}
+.loud .lcd{background:none;border:0;box-shadow:none;padding:0;gap:8px}
+.loud .tbtn{width:34px;height:34px;border:2.5px solid var(--ink);background:none;color:var(--ink);font:30px/1 var(--imp);padding:0}
+.loud .lcd input{width:1.62em;color:var(--ink);font:80px/.9 var(--imp);text-shadow:none;letter-spacing:-.03em}
+.loud .lcd .unit{color:var(--ink);font:400 11px/1.1 var(--typ);white-space:normal;width:2.4em;margin:0}
+.loud .transport .tgroup{gap:6px 8px}
+.loud .tap{height:auto;border:2.5px solid var(--ink);color:var(--ink);font:italic 400 24px var(--ser);text-transform:none;letter-spacing:0;padding:2px 12px;transform:rotate(-3deg)}
+.loud .transport select{color:var(--ink);border-bottom-color:var(--ink);box-shadow:none}
+.loud .transport select option{background:var(--cream);color:var(--ink)}
+.loud #meter{font:italic 400 54px/1 var(--ser);border:0;padding:0 26px 0 0;min-width:0;background-color:transparent}
+.loud .formsel{font:19px var(--blk);max-width:9em;min-width:6em;padding:6px 30px 8px 0}
+.loud .transport .tnote{color:#0e0d0caa}
+.loud .transport .mini span{border-color:var(--ink);color:var(--ink);font:400 17px var(--typ);padding:4px 8px}
+.loud .transport .mini input:checked+span{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.loud .beatgroup{width:auto;flex-direction:column;align-items:flex-start;gap:2px}
+.loud .beatbtns{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:none;width:auto;margin:0}
+.loud .beatbtns span{opacity:1;color:var(--ink);font:400 13px var(--typ);letter-spacing:.02em;text-transform:lowercase;padding:0 4px}
+.loud .beatbtns span::before{content:"○ "}
+.loud .beatbtns label:nth-child(3) span{font:18px var(--imp);letter-spacing:.03em;text-transform:uppercase}
+.loud .beatbtns input:checked+span{background:var(--ink);color:var(--cream);font:20px/1.2 var(--blk);letter-spacing:-.02em;text-transform:uppercase;padding:2px 10px;transform:none}
+.loud .beatbtns input:checked+span::before{content:"● ";color:var(--you)}
+.loud .beatbtns input:checked+span i{display:none}
+.loud #beOpen{border-color:var(--ink);color:var(--ink);font-size:11px;transform:rotate(2deg);padding:4px 10px}
+.loud .pending{color:var(--org);font:400 13px var(--typ)}
+.loud .customform .pair{background:none;border:1.5px solid var(--ink);border-radius:0;color:var(--ink)}
+.loud .customform .pair select{font:14px var(--blk);color:var(--ink);border-bottom-color:var(--ink)}
+.loud .customform button{color:var(--ink);border-color:var(--ink)}
+/* the play view: on your turn the stage is dark with yellow; on the reply's turn it floods teal and the type goes black */
+.loud body.playing .stage{background:radial-gradient(ellipse at 70% 40%,#1d1a17,#0e0d0c 70%);padding:14px 26px 0;gap:10px}
+.loud body.playing .stage[data-phase="you"],.loud body.playing .stage[data-phase="me"]{box-shadow:none}
+.loud .stage[data-phase="me"]{--you:#1d6f69;--me:#0e0d0c;--line:#2a8f87;--muted:#0e0d0c;--fg:#ff5a1f;color:var(--ink)}
+.loud body.playing .stage[data-phase="me"]{background:radial-gradient(circle,#0e0d0c1f 1.3px,#0000 1.8px) 0 0/7px 7px,#4fd1c5}
+.loud body:not(.playing) .stage[data-phase="me"]{background:#4fd1c5;margin:-12px -22px 0;padding:12px 22px}
+.loud .stage[data-phase="me"] .phase{color:var(--ink);text-shadow:7px 7px 0 var(--cream)}
+.loud .stage[data-phase="me"] .where,.loud .stage[data-phase="me"] .formlab,.loud .stage[data-phase="me"] .legend,.loud .stage[data-phase="me"] .tnote{color:var(--ink)}
+.loud .stage[data-phase="me"] .pip{border-color:#0e0d0c66} .loud .stage[data-phase="me"] .pip.first{border-color:var(--ink)}
+.loud .stage[data-phase="me"] .pip.on{background:var(--ink);border-color:var(--ink)}
+.loud .stage[data-phase="me"] .rollbox{background:radial-gradient(circle,#0e0d0c26 1px,#0000 1.5px) 0 0/6px 6px,#46c2b6}
+.loud .stage[data-phase="me"] .fpair.now{box-shadow:0 0 0 3px var(--ink)}
+.loud .stage[data-phase="me"] .fpair .y{background:none;box-shadow:inset 0 0 0 2px #0e0d0c80;color:var(--ink)}
+.loud .stage[data-phase="me"] .fpair .m{background:var(--ink);color:#4fd1c5}
+.loud .stage[data-phase="me"] .lp-back{border-color:#0e0d0c40}
+.loud .stage[data-phase="me"] .lp-back select{color:var(--ink);border-bottom-color:var(--ink)}
+.loud .stage[data-phase="me"] .lp-back .led,.loud .stage[data-phase="me"] .lp-back .mini span,.loud .stage[data-phase="me"] .lp-back button{color:var(--ink);border-color:var(--ink)}
+.loud body.playing .phase{font-size:min(200px,22vh);margin-left:-34px}
+.loud body.playing .playbar{gap:22px;margin:0 -26px;padding:6px 26px 8px 0;background:#070606;align-items:center}
+.loud .stopbig{font:84px/.86 var(--imp);text-transform:uppercase;letter-spacing:-.03em;background:var(--yel);color:var(--ink);border:0;border-radius:0;clip-path:var(--torn);padding:16px 46px 6px 26px;margin:-30px 0 -10px -8px;transform:rotate(-2deg);min-width:260px;text-align:left}
+.loud body.playing .playbar .recb{color:var(--red)}
+.loud body.playing .playbar .recb.on{color:var(--ink);background:var(--red)}
+.loud .playnote{font:italic 400 20px var(--ser);color:var(--cream)}
+.loud #ctlBtn{font:14px var(--blk);letter-spacing:.14em;background:var(--ink);color:var(--cream);border:2px solid var(--cream);transform:rotate(-3deg);padding:8px 14px}
+.loud #ctlBtn::before{content:"← "}
+
+/* ---- Loops: the ring counts the bars, each layer in its own lane, the bank down the right ---- */
+.loud .lp-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0}
+.loud .lp-deck{position:relative;z-index:0;padding:0 26px 0 0;border-right:8px solid #ece4d41f;grid-template-columns:220px minmax(0,1fr);grid-template-areas:"head head" "ring peds" "ring foot" "lanes lanes";gap:10px 22px;align-items:start}
+.loud .lp-deck::before{content:"LOOPER";position:absolute;left:-30px;top:-14px;font:118px/.85 var(--imp);color:#ece4d40f;pointer-events:none;z-index:-1}
+.loud .lp-deck>.head{grid-area:head;align-items:flex-start;flex-wrap:nowrap}
+.loud .lp-deck .beatside{flex-direction:row-reverse;align-items:center;gap:14px}
+.loud .lp-foot .mini{flex-wrap:nowrap}
+.loud .lp-pedals{row-gap:8px}
+.loud .lp-deck .phase{font:40px/1 var(--imp);margin:0;text-shadow:none;color:var(--cream);letter-spacing:.02em}
+.loud .lp-deck[data-st="rec"] .phase,.loud .lp-deck[data-st="free"] .phase,.loud .lp-deck[data-st="dub"] .phase{background:var(--org);color:var(--ink);padding:2px 12px 0;transform:rotate(-3deg);display:inline-block}
+.loud .lp-deck[data-st="loop"] .phase{color:var(--me)}
+.loud .lp-deck[data-st="countin"] .phase{color:var(--org)}
+.loud .lp-deck .where{font-size:12px;margin-top:4px}
+.loud .lp-barct{font:400 11px var(--typ);letter-spacing:.2em;color:var(--cream)}
+.loud .lp-deck .pip{width:22px;height:22px;border-width:2px}
+.loud .lp-deck[data-st] .pip.on{background:var(--org);border-color:var(--org)}
+.loud .lp-ring{grid-area:ring;display:grid;place-items:center;position:relative;z-index:0;width:210px;height:210px;margin:8px 0 0 4px;border-radius:50%;--rc:#ff5a1f;
+  background:conic-gradient(var(--rc) calc(var(--p,0) * 1turn),#ece4d421 0)}
+.loud .lp-ring[data-st="loop"]{--rc:#4fd1c5}
+.loud .lp-ring::before{content:"";position:absolute;inset:20px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#3a3632,#141210 62%,#070606);box-shadow:6px 5px 0 #4fd1c58c}
+.loud .lp-ring::after{content:"";position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(circle,#ff5a1f70 1.6px,#0000 2.1px) 0 0/8px 8px;z-index:-1;opacity:.5}
+.loud .lp-rnum{position:relative;font:100px/1 var(--imp);color:var(--cream);margin-top:-16px}
+.loud .lp-rnum small{font:34px var(--imp);color:#ece4d4aa}
+.loud .lp-rlab{position:absolute;bottom:54px;font:400 10px var(--typ);letter-spacing:.3em;text-transform:uppercase;color:#ece4d4aa}
+.loud .lp-pedals{grid-area:peds;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;background:none;border:0;padding:0}
+.loud .lp-ped{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:0}
+.loud .lp-sw{position:absolute;inset:0;width:auto;height:auto;border-radius:0;opacity:0!important;z-index:2;padding:0;margin:0}
+.loud .lp-ped:has(.lp-sw:disabled){opacity:.35}
+.loud .lp-ped:has(.lp-sw:focus-visible){outline:2px solid var(--me);outline-offset:3px}
+.loud .lp-ped b{font:20px var(--blk);color:var(--cream);letter-spacing:-.02em}
+.loud .lp-ped small{font:400 11px var(--typ);color:#ece4d4aa;max-width:16em}
+.loud .lp-ped:has(#lpRec) b{font:40px/1 var(--imp);color:var(--red);text-transform:uppercase}
+.loud .lp-ped:has(#lpRec) b::before{content:"● "}
+.loud .lp-ped:has(#lpRec.on) b{animation:lpblink .8s steps(2) infinite}
+.loud .lp-ped:has(#lpDub) b{font:34px/1 var(--imp);text-transform:uppercase;background:var(--org);color:var(--ink);padding:2px 12px 0;transform:rotate(-2deg)}
+.loud .lp-ped:has(#lpDub.on) b{background:var(--you)}
+.loud .lp-ped:has(#lpStop) b{font:26px var(--blk)}
+.loud .lp-ped:has(#lpStop) b::before{content:"■ "}
+.loud .lp-ped:has(#lpUndo) b{font:700 12px var(--typ);letter-spacing:.14em;text-transform:uppercase;border:1.5px solid var(--cream);padding:5px 10px}
+.loud .lp-ped:has(#lpKeepBtn) b{font:13px var(--blk);letter-spacing:.12em;text-transform:uppercase;border:2.5px solid var(--cream);background:var(--ink);padding:7px 12px;transform:rotate(-4deg)}
+.loud .lp-ped:has(#lpKeepBtn) b::before{content:"+ "}
+.loud .lp-foot{grid-area:foot;gap:8px 22px}
+.loud .lp-foot .tgroup{flex-wrap:nowrap;gap:10px}
+.loud .lp-foot .tlab{width:auto;white-space:nowrap}
+.loud .lp-foot .lp-vol{max-width:none}
+.loud .lp-ped:has(#lpRec) small,.loud .lp-ped:has(#lpDub) small{display:none}
+.loud .lp-lanes{grid-area:lanes;background:none;border-radius:0;gap:6px;padding-top:6px}
+.loud .lp-lanes::before{content:"LAYERS";font:30px/1 var(--imp);letter-spacing:.03em;color:var(--cream)}
+.loud .lp-lane{height:clamp(44px,7vh,64px);border:0}
+.loud .lp-lane canvas{inset:4px 96px 4px 120px;width:calc(100% - 216px);height:calc(100% - 8px)}
+.loud .lp-lname{top:50%;transform:translateY(-50%);left:0;font:24px/1 var(--imp);letter-spacing:.02em;color:var(--cream);max-width:115px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.loud .lp-lane.muted .lp-lname{opacity:.45}
+.loud .lp-lane.muted canvas{opacity:.35}
+.loud .lp-lane.muted::after{content:"";position:absolute;left:0;right:92px;top:50%;height:2px;background:#ece4d4b3;pointer-events:none}
+.loud .lp-lbtns{top:50%;transform:translateY(-50%);right:0;gap:10px}
+.loud .lp-mini{width:30px;height:28px;font:700 12px var(--typ);background:none;border:1.5px solid var(--cream);color:var(--cream);padding:0}
+.loud .lp-mini[aria-pressed="true"]{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+.loud .lp-recbar{left:120px;right:0;height:20px;margin-top:-10px;border-radius:0;background:repeating-linear-gradient(90deg,#ece4d433 0 3px,#0000 3px 7px)}
+.loud .lp-recbar i{background:repeating-linear-gradient(90deg,var(--org) 0 3px,#0000 3px 7px)}
+/* the bank */
+.loud .lp-bank{padding:0 0 0 26px;gap:12px}
+.loud .lp-banktop{align-items:center}
+.loud .lp-banktop h2{font:54px/.9 var(--imp);letter-spacing:-.01em;text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px var(--cream);margin:0}
+.loud .libfile{gap:12px}
+.loud .libfile button{background:var(--paper);color:var(--ink);border:0;clip-path:var(--tag);font:13px var(--blk);letter-spacing:.24em;padding:9px 16px 7px;transform:rotate(3deg)}
+.loud .libfile button+button{transform:rotate(-2deg)}
+.loud .lp-search{align-items:flex-end;gap:16px}
+.loud .lp-search select{font-size:14px;max-width:45%}
+.loud .lp-chips{gap:0}
+.loud .lp-chip{border:1.5px solid #ece4d480;margin-right:-1.5px;font:400 13px var(--typ);text-transform:none;letter-spacing:0;color:var(--cream);padding:4px 10px}
+.loud .lp-chip.on{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+.loud .lp-list{gap:2px}
+.loud .lp-row{grid-template-columns:auto minmax(0,1fr) minmax(60px,26%);background:none;border:0;border-bottom:1px solid #ece4d41a;border-radius:0;padding:10px 4px;gap:4px 16px}
+.loud .lp-play{width:44px;height:44px;border-radius:50%;border:2px solid #ece4d4cc;font:16px var(--body);color:var(--cream);padding:0;letter-spacing:0}
+.loud .lp-info b{font:italic 400 28px/1.05 var(--ser);color:var(--cream)}
+.loud .lp-info small{font:400 11px var(--typ);color:#ece4d4aa}
+.loud .lp-rtags i{border:0;padding:0 8px 0 0;font:400 11px var(--typ);color:#ece4d4aa}
+.loud .lp-rtags i.song{color:var(--org)}
+.loud .lp-rwave{background:none;border-radius:0}
+.loud .lp-badge{font:400 11px var(--typ);color:var(--org);letter-spacing:.1em}
+.loud .lp-row.playing{background:var(--paper);box-shadow:none;transform:rotate(-1deg);margin:4px -10px;padding:12px 14px}
+.loud .lp-row.playing .lp-info b,.loud .lp-row.playing .lp-info small,.loud .lp-row.playing .lp-rtags i{color:var(--ink)}
+.loud .lp-row.playing .lp-play{background:var(--ink);color:var(--you);border-color:var(--ink)}
+.loud .lp-row.playing .lp-acts button{color:var(--ink);border-color:var(--ink)}
+.loud .lp-acts button{font-size:11px;padding:4px 9px}
+/* ---- Songs: three words for the mode, the song you're in set like a title, riffs tallied ---- */
+.loud .library{padding:0;gap:12px;position:relative;z-index:0}
+.loud .library::before{content:"SONGS & SESSIONS";position:absolute;left:-30px;top:-16px;font:118px/.85 var(--imp);color:#ece4d40f;white-space:nowrap;pointer-events:none;z-index:-1}
+.loud .librow{gap:12px 24px;align-items:center}
+.loud .libmode{max-width:none;flex:1 1 auto;align-items:center;gap:6px 18px}
+.loud .libmode label{flex:none}
+.loud .libmode span{border:0;margin:0;padding:0;opacity:.45;color:var(--cream);font:44px/1 var(--imp);text-transform:uppercase;letter-spacing:-.01em;position:relative}
+.loud .libmode label:nth-child(1) span{font:italic 400 38px/1 var(--ser);text-transform:lowercase}
+.loud .libmode label:nth-child(3) span{font:40px/1 var(--blk);letter-spacing:-.05em}
+.loud .library .libmode input:checked+span{opacity:1;background:var(--org);color:var(--ink);font:44px/1 var(--blk);letter-spacing:-.06em;text-transform:uppercase;padding:4px 16px 0 22px;transform:rotate(-2deg)}
+.loud .library .libmode input:checked+span::before{content:"";position:absolute;left:7px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--you);box-shadow:0 0 14px var(--you)}
+.loud #libPick{flex-direction:column;align-items:stretch;gap:6px}
+.loud #libSelect{max-width:24em;font-size:16px;align-self:flex-start}
+.loud #libName{font:italic 400 clamp(40px,5.6vw,76px)/1.05 var(--ser);color:var(--cream);border:0;border-left:7px solid var(--org);padding:0 0 0 18px;width:100%;letter-spacing:-.02em}
+.loud #libDelete{align-self:flex-start}
+.loud #libDelete.armed{background:var(--org);color:var(--ink);border-color:var(--org)}
+.loud .libnote{color:var(--you)}
+.loud .libnote::before{content:"→ "}
+.loud .songcard{gap:10px;padding:0}
+.loud .songtop{align-items:center}
+.loud .songtop h2{font:54px/.9 var(--imp);letter-spacing:-.01em;text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px var(--cream)}
+.loud #songKey{font:52px/1 var(--imp);color:var(--you);text-transform:uppercase}
+.loud #songLoops .songtop h2{font:400 11px var(--bahn);letter-spacing:.3em;color:var(--cream);-webkit-text-stroke:0}
+.loud #riffList{gap:4px}
+.loud .riff{background:none;border:0;border-bottom:1px solid #ece4d41a;border-radius:0;padding:10px 0;gap:2px}
+.loud .riff.idea{border:1.5px dashed #ece4d466;padding:10px 14px;margin-top:8px}
+.loud .riffhead{gap:6px 18px}
+.loud .riffhead input{font:italic 400 30px/1.1 var(--ser);color:var(--cream);width:8em;padding:0;border-color:transparent}
+.loud .ideatag{font:italic 400 24px var(--ser);text-transform:none;letter-spacing:0;color:var(--cream);padding:0}
+.loud .riffmeta{font:400 11px var(--typ);color:#ece4d4aa;flex:0 1 auto}
+.loud .tally{display:inline;font:700 30px/1 var(--typ);letter-spacing:-.12em;color:var(--you);flex:1;white-space:nowrap;overflow:hidden}
+.loud .tally.idea{color:#ece4d480}
+.loud .riffhead button{font-size:11px;padding:3px 8px}
+.loud .riffnotes{font:400 12px var(--typ);color:#ece4d4cc}
+.loud .lp-srow .lp-sname{font:italic 400 22px var(--ser)}
+@media (min-width:920px){
+  .loud #pane-songs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;gap:10px 0}
+  .loud #pane-songs>.library{grid-column:1;grid-row:1;padding-right:26px}
+  .loud #pane-songs>#songLoops{grid-column:1;grid-row:2;padding-right:26px;align-self:start}
+  .loud #pane-songs>#songPanel{grid-column:2;grid-row:1/3;border-left:8px solid #ece4d41f;padding-left:26px;align-self:stretch;align-content:start}
+}
+/* ---- Heard: readouts set as type, at the size of how much they matter ---- */
+.loud .readout{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);gap:0;position:relative;z-index:0}
+.loud .readout::before{content:"WHAT IT HEARD";position:absolute;left:-30px;top:-14px;font:118px/.85 var(--imp);color:#ece4d40f;white-space:nowrap;pointer-events:none;z-index:-1}
+.loud .readout>.card:not(.moves){padding:0 22px;border-left:8px solid #ece4d41a;min-height:180px}
+.loud .readout>.card:first-child{border-left:0;padding-left:0}
+.loud .readout .card h2{font:400 12px var(--typ);letter-spacing:.25em;color:var(--cream);margin-bottom:10px}
+.loud .readout .card:not(.moves) h2::after{content:" /"}
+.loud #youPlayed{font:46px/1.05 var(--imp);letter-spacing:.08em;color:var(--cream)}
+.loud #keyOut{display:flex;flex-direction:column;font:400 15px var(--typ)}
+.loud #keyOut .kk{font:clamp(70px,9.5vw,140px)/.86 var(--imp);text-transform:uppercase;color:var(--cream);text-shadow:6px 6px 0 var(--rust);letter-spacing:-.01em}
+.loud #keyOut .kc::after{content:none}
+.loud #keyOut .kc{order:2;font:italic 400 24px var(--ser);color:var(--me);margin-top:8px}
+.loud #keyOut .ks{order:3;font:italic 400 18px var(--ser);color:var(--me)}
+.loud #feelOut{font:50px/.95 var(--imp);text-transform:uppercase;color:var(--you)}
+.loud .readout p.empty{font:400 16px/1.3 var(--typ)!important;color:#ece4d4aa!important;text-transform:none!important;letter-spacing:0!important}
+.loud .guess{font:400 12px var(--typ)!important;color:#ece4d4cc!important}
+.loud .card.moves{background:var(--paper);color:var(--ink);transform:rotate(-1.4deg);margin:22px -50px 0;padding:18px 70px 26px;gap:14px}
+.loud .card.moves h2{font:13px var(--blk);letter-spacing:.38em;color:var(--ink)}
+.loud .moverow{align-items:center;gap:20px}
+.loud .mk{width:110px;padding:6px 0;text-align:center;font:11px var(--blk);letter-spacing:.24em;transform:rotate(-2deg);color:var(--ink)}
+.loud .mk.you{background:var(--you)} .loud .mk.me{background:var(--me)} .loud .mk.mem{background:var(--ink);color:var(--cream)} .loud .mk.skill{background:var(--org)} .loud .mk.song{background:none;border:2px solid var(--ink)}
+.loud .moves .tags{gap:2px 14px;align-items:baseline}
+.loud .moves .tags li{background:none;border:0;padding:0;color:#0e0d0c99;font:400 12px var(--typ);border-radius:0}
+.loud .moves .tags li:first-child{color:var(--ink)}
+.loud #rhythmMoves li:first-child{font:30px/1.1 var(--blk);letter-spacing:-.05em}
+.loud #noteMoves li:first-child{font:italic 400 36px/1.1 var(--ser)}
+.loud #memMoves li:first-child{font:34px/1.1 var(--imp);text-transform:uppercase}
+.loud #skillMoves li:first-child,.loud #songMoves li:first-child{font:700 22px/1.2 var(--typ)}
+/* ---- Setup: the calm ones. Columns between thin strips; dropdowns as big words on a line ---- */
+.loud .controls{padding:0;position:relative}
+.loud .sgrp{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 0;align-items:stretch}
+.loud .sgrp>.ctl{padding:0 22px;border-left:8px solid #ece4d41a;gap:8px;align-content:start;min-width:0}
+.loud .sgrp>.ctl:first-child,.loud .sgrp>.ctl[hidden]+.ctl{border-left:0;padding-left:0}
+.loud .ctl>label,.loud .ctl>.lab{justify-content:flex-start;gap:12px}
+.loud .ctl output,.loud .ctl .val{font:400 14px var(--typ);color:var(--cream)}
+.loud .controls .seg span{font-size:15px;padding:6px 12px}
+.loud .controls button.small,.loud #calBtn,.loud #midiOn{font:15px var(--blk);letter-spacing:.12em;border:2.5px solid var(--cream);transform:rotate(-3deg);padding:6px 14px}
+.loud .pedname{font:18px var(--blk);color:var(--cream)}
+.loud .pedinfo{font:400 12px var(--typ)}
+.loud .swlight{border-radius:0}
+.loud .expwrap,.loud .chlv b{border-radius:0;background:repeating-linear-gradient(90deg,#ece4d433 0 3px,#0000 3px 7px)}
+.loud .expwrap i,.loud .chlv i{background:var(--me)}
+.loud .pedlight.on,.loud .swlight.on{background:var(--you);box-shadow:none}
+/* instrument: the chosen one huge in yellow, the rest a quiet list */
+.loud #instrument{display:none}
+.loud .lpick{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.loud .lpick button{border:0;padding:0;text-transform:none;letter-spacing:0;font:italic 400 28px/1.15 var(--ser);color:#ece4d499;text-align:left}
+.loud .lpick button small{font:400 11px var(--typ);color:#ece4d480}
+.loud .lpick button.on{order:-1;font:clamp(70px,9vw,128px)/.88 var(--imp);text-transform:uppercase;color:var(--you);text-shadow:6px 6px 0 var(--rust);margin:2px 0 14px -4px;letter-spacing:-.01em}
+.loud .lpick button.on small{display:none}
+.loud .lwave{display:block;width:100%;max-width:360px;height:86px;margin:10px 0 4px;overflow:visible}
+.loud .lwave path{fill:none;stroke:var(--me);stroke-width:3;filter:drop-shadow(-3px 3px 0 #8a3a1a)}
+.loud #bankOpen{background:var(--ink);font:14px var(--blk);letter-spacing:.14em;border:2.5px solid var(--cream);transform:rotate(-3deg);justify-self:start}
+.loud #bankOpen::after{content:" →"}
+.loud .sgrp[data-g="inst"] .seg{flex-direction:column;align-items:flex-start;gap:12px}
+.loud .sgrp[data-g="inst"] .seg span{border:0;margin:0;padding:0;font:44px/1 var(--imp);text-transform:uppercase;color:var(--cream);opacity:.45;position:relative}
+.loud .sgrp[data-g="inst"] .seg input:checked+span{opacity:1;background:var(--org);color:var(--ink);font:44px/1 var(--blk);letter-spacing:-.06em;text-transform:none;padding:6px 16px 4px 18px;transform:rotate(-2deg)}
+.loud .sgrp[data-g="inst"] .seg input:checked+span::before{content:"";position:absolute;left:6px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--you);box-shadow:0 0 12px var(--you)}
+.loud .sgrp[data-g="inst"]>.ctl:nth-child(3) .hint{border-left:4px solid var(--me);padding-left:12px}
+.loud .sgrp[data-g="inst"]>.lookctl{grid-column:1/-1;border-left:0;border-top:2px solid #ece4d433;padding:12px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.loud .sgrp[data-g="inst"]>.lookctl .seg{flex-direction:row;gap:0}
+.loud .sgrp[data-g="inst"]>.lookctl .seg span{font:15px var(--blk);padding:6px 14px;border:1.5px solid #ece4d480;margin-right:-1.5px;text-transform:uppercase;transform:none;opacity:1}
+.loud .sgrp[data-g="inst"]>.lookctl .seg input:checked+span{background:var(--org);color:var(--ink);border-color:var(--org);font-size:15px;letter-spacing:0;padding:6px 14px;transform:none;text-transform:uppercase}
+.loud .sgrp[data-g="inst"]>.lookctl .seg input:checked+span::before{display:none}
+.loud .lookctl .hint{flex:1;min-width:16em}
+.loud .lookctl .seg label{flex:none;white-space:nowrap}
+/* audio: the input meter big enough to check from across the room */
+.loud .sgrp[data-g="audio"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.loud .bigmeter{display:grid;grid-row:1/span 3;grid-column:2}
+.loud .bmhead{display:flex;align-items:baseline;gap:30px;flex-wrap:wrap}
+.loud .bmhead b{font:96px/.9 var(--imp);text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px var(--cream);font-weight:400}
+.loud .bmhead i{font:italic 400 30px var(--ser);color:#ece4d466;transform:rotate(-5deg)}
+.loud .bmhead i.on{color:var(--me)}
+.loud .bmbars{display:flex;align-items:flex-end;gap:7px;height:clamp(120px,32vh,280px);padding:10px;background:radial-gradient(circle,#ece4d414 1px,#0000 1.5px) 0 0/6px 6px}
+.loud .bmbars i{flex:1;background:#ece4d42e}
+.loud .bmbars i.on{background:var(--me)}
+.loud .bigmeter .lab{letter-spacing:.35em}
+/* listening: the number a slider sets is the hero of its column */
+.loud .sgrp[data-g="listen"]>.ctl:nth-child(1){grid-column:1;grid-row:1}
+.loud .sgrp[data-g="listen"]>.ctl:nth-child(2){grid-column:2;grid-row:1/3}
+.loud .sgrp[data-g="listen"]>.ctl:nth-child(3){grid-column:3;grid-row:1/3}
+.loud .sgrp[data-g="listen"]>.ctl:nth-child(4){grid-column:1;grid-row:2;border-left:0;padding-left:0;align-self:end}
+.loud label[for="sens"],.loud label[for="latency"]{flex-direction:column;gap:6px}
+.loud #sensOut{font:400 26px var(--typ);color:var(--cream)}
+.loud #sensOut b{font:clamp(120px,22vh,240px)/.85 var(--imp);color:var(--you);text-shadow:7px 7px 0 var(--rust)}
+.loud #latOut{font:clamp(60px,10vh,96px)/.9 var(--imp);color:var(--org);text-transform:uppercase}
+.loud #hearing{font-size:26px}
+.loud .sgrp[data-g="rec"],.loud .sgrp[data-g="midi"],.loud .sgrp[data-g="pedal"]{grid-template-columns:minmax(0,640px)}
+.loud .sgrp .two{gap:22px}
+.loud .two select{font-size:18px}
+/* ---- pop-ups: a sheet of paper slapped over the dimmed rack, the title crashing through its top edge ---- */
+.loud body:has(.beated:not([hidden]))::after{content:"";position:fixed;inset:0;z-index:39;background:radial-gradient(circle,#ece4d41a 1.2px,#0000 1.7px) 0 0/7px 7px,#0a0908d1}
+.loud .beated{inset:76px max(24px,6vw) calc(var(--gob,80px) + 20px);background:var(--paper);color:var(--ink);box-shadow:16px 14px 0 var(--org);padding:62px 42px 26px;gap:14px}
+.loud .beated .behead{justify-content:flex-end;gap:18px}
+.loud .beated .behead h2{position:fixed;z-index:45;top:8px;left:calc(max(24px,6vw) - 12px);margin:0;font:clamp(64px,10vw,124px)/1 var(--imp);text-transform:uppercase;color:var(--cream);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:5px 5px 0 var(--ink);transform:rotate(-3deg);pointer-events:none;letter-spacing:.01em}
+.loud .beated .behead .tnote{flex:1;text-align:right;font:400 12px var(--typ);letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+.loud .beated .behead button{position:fixed;z-index:45;top:58px;right:calc(max(24px,6vw) - 14px);background:var(--ink);color:var(--cream);font:18px var(--blk);letter-spacing:.2em;border:3px solid var(--cream);box-shadow:0 0 0 2px var(--ink);padding:8px 16px;transform:rotate(-3deg)}
+.loud .beated .hint,.loud .beated .tnote,.loud .beated p{color:var(--ink)}
+.loud .beated .hint{font-size:13px;max-width:70em}
+.loud .beated button{color:var(--ink);border-color:var(--ink)}
+.loud .beated select,.loud .beated input[type=text]{color:var(--ink);border-bottom-color:var(--ink)}
+.loud .beated select option{background:var(--cream);color:var(--ink)}
+.loud .beated .mini span,.loud .beated .seg span{color:var(--ink);border-color:var(--ink)}
+.loud .beated .mini input:checked+span,.loud .beated .seg input:checked+span{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.loud .beated .led{color:var(--ink);border-color:var(--ink)}
+.loud .beated .led[aria-pressed="true"]{background:var(--ink);color:var(--cream)}
+.loud .beated input[type=range]{background:repeating-linear-gradient(90deg,var(--org) 0 3px,#0000 3px 7px) 0 50%/calc(var(--f,0) * 100%) 20px no-repeat,repeating-linear-gradient(90deg,#0e0d0c40 0 3px,#0000 3px 7px) 0 50%/100% 20px no-repeat}
+.loud .beated input[type=range]::-webkit-slider-thumb{background:var(--ink);box-shadow:4px 2px 0 var(--org)}
+.loud .bestatus{font:italic 400 24px/1.2 var(--ser);color:var(--ink)}
+.loud .beated .tlab,.loud .beated .bkh,.loud .beated .patch label{color:var(--ink)}
+/* skills: on gets an orange ON and heavy type; off drops back to quiet italic, crossed through */
+.loud .skillgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px 40px}
+.loud .skillcard{background:none;border:0;border-radius:0;padding:4px 0;gap:3px;color:var(--ink);text-transform:none;letter-spacing:0}
+.loud .skillcard .sh{font:italic 400 28px/1.1 var(--ser);color:#0e0d0c99;gap:14px}
+.loud .skillcard .sh i{width:auto;height:auto;border-radius:0;background:none;box-shadow:none;border:1.5px solid #0e0d0c66;padding:2px 9px;font:400 12px var(--typ);font-style:normal;color:#0e0d0c99;text-decoration:line-through;flex:none}
+.loud .skillcard .sh i::before{content:"off"}
+.loud .skillcard[aria-pressed="true"] .sh{font:28px/1.1 var(--blk);letter-spacing:-.05em;color:var(--ink)}
+.loud .skillcard[aria-pressed="true"] .sh i{background:var(--org);border:0;color:var(--ink);font:13px var(--blk);letter-spacing:.1em;text-decoration:none;padding:5px 12px;transform:rotate(-3deg);box-shadow:none}
+.loud .skillcard[aria-pressed="true"] .sh i::before{content:"● ON"}
+.loud .skillcard p{font:400 12px var(--typ);color:#0e0d0caa;padding-left:72px}
+.loud .skillcard small{font:400 10px var(--typ);color:#0e0d0c80;padding-left:72px}
+/* make a beat: four big pads, the step grid in black hits, and USE THIS BEAT as the yellow poster */
+.loud .begrid{gap:5px}
+.loud .begridwrap{flex:none}
+.loud .begrid .lab{font:16px var(--blk);color:var(--ink);letter-spacing:-.02em}
+.loud .begrid button{height:30px;min-width:20px;border-radius:0;background:none;border:1.5px solid #0e0d0c80;padding:0}
+.loud .begrid button.beat{border-color:var(--ink)}
+.loud .begrid button.bar{border-left:3px solid var(--ink)}
+.loud .begrid button.on{background:var(--ink);border-color:var(--ink);box-shadow:3px 3px 0 var(--me)}
+.loud .begrid button.now{outline:0;background:var(--org);border-color:var(--org)}
+.loud .begrid button.on.now{background:var(--ink);box-shadow:0 0 0 3px var(--org)}
+.loud .bepads{gap:22px}
+.loud .beated .pad{background:var(--ink);border:0;border-radius:0;box-shadow:7px 7px 0 var(--me);color:var(--cream);align-items:flex-start;justify-content:flex-end;padding:12px 16px}
+.loud .pad b{font:clamp(28px,3.8vw,52px)/1 var(--imp);text-transform:uppercase;font-weight:400;text-align:left;white-space:nowrap}
+.loud .pad small{order:-1;margin-bottom:auto;font:400 12px var(--typ);color:#ece4d4aa}
+.loud .beated .pad.hit{background:var(--org);color:var(--ink)} .loud .pad.hit small{color:var(--ink)}
+.loud .beated .recbtn{font:38px/1 var(--imp);text-transform:uppercase;background:var(--ink);color:var(--red);border:0;border-radius:0;transform:rotate(-3deg);padding:8px 18px;letter-spacing:0}
+.loud .recbtn::before{content:"● "}
+.loud .beated .recbtn.on{background:var(--red);color:var(--ink);border:0}
+.loud .beated .usebtn{font:52px/.9 var(--imp);text-transform:uppercase;background:var(--yel);color:var(--ink);border:0;border-radius:0;clip-path:var(--torn);padding:16px 34px 10px;transform:rotate(-2deg);letter-spacing:-.01em}
+@media (min-width:900px){
+  .loud #beatEd{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:40px;align-content:start}
+  .loud #beatEd>.behead,.loud #beatEd>.beopts{grid-column:1/-1}
+  .loud #beatEd>.begridwrap{grid-column:1;grid-row:3}
+  .loud #beatEd>.bestatus{grid-column:1;grid-row:4}
+  .loud #beatEd>.bepads{grid-column:2;grid-row:3/5;min-height:240px}
+  .loud #beatEd>.beact{grid-column:1/-1;grid-row:5}
+}
+/* sound banks */
+.loud .bkh{font:13px var(--blk);letter-spacing:.3em;color:var(--ink)}
+.loud .zones .zone{background:none;border:1.5px solid var(--ink);border-radius:0}
+.loud .zones .zone button{font:700 13px var(--typ);color:var(--ink)}
+.loud .zones .zone button.x{border-left:1.5px solid var(--ink);color:var(--ink)}
+.loud .patch label{font:400 11px var(--typ)}
+.loud .patch label output{color:var(--ink)}
+.loud #bankEd .bestatus{font-size:18px}
+/* the loop bank's dialog */
+.loud .lp-dim{background:radial-gradient(circle,#ece4d41f 1.2px,#0000 1.7px) 0 0/7px 7px,#0a0908d9}
+.loud .lp-dialog{background:var(--paper);color:var(--ink);border:0;border-radius:0;box-shadow:16px 14px 0 var(--org);padding:22px 28px}
+.loud .lp-dh{font:44px/1 var(--imp)!important;text-transform:uppercase!important;color:var(--ink)!important}
+.loud .lp-dialog p,.loud .lp-dialog .tlab,.loud .lp-dialog .tnote{color:var(--ink)}
+.loud .lp-dialog button{color:var(--ink);border-color:var(--ink)}
+.loud .lp-dialog .lp-primary{background:var(--ink);color:var(--cream);font:15px var(--blk)}
+.loud .lp-dialog input,.loud .lp-dialog select{color:var(--ink);border-bottom-color:var(--ink)}
+.loud .lp-dialog .lp-chip{color:var(--ink);border-color:var(--ink)} .loud .lp-dialog .lp-chip.on{background:var(--ink);color:var(--cream)}
+.loud .lp-songtick label{border:1.5px solid #0e0d0c66;border-radius:0}
+.loud .lp-songtick label.on{border-color:var(--org);background:#ff5a1f1f}
+.loud .lp-songtick b{font:italic 400 18px var(--ser)} .loud .lp-songtick span{color:#0e0d0caa}
+.loud .lp-kwave{background:#0e0d0c;border-radius:0}
+
+/* ---- in-between widths: the tagline makes way for the song tag ---- */
+@media (max-width:1100px){ .loud .top .sub{display:none} .loud .libchip{left:auto;right:56px} }
+@media (max-width:919px), (max-height:639px){
+  .loud .rgrp[data-g="levels"]>.knobs{justify-content:space-around}
+  .loud .expr{margin:12px -30px 6px -24px;padding:6px 30px 12px 24px}
+}
+@media (max-width:860px){ .loud .lp-grid{grid-template-columns:minmax(0,1fr)} .loud .lp-deck{border-right:0;padding-right:0} .loud .lp-bank{padding-left:0;border-top:8px solid #ece4d41f;padding-top:12px} }
+@media (max-width:900px){
+  .loud .sgrp,.loud .sgrp[data-g="audio"]{grid-template-columns:minmax(0,1fr)}
+  .loud .sgrp>.ctl,.loud .sgrp[data-g="listen"]>.ctl{grid-column:1!important;grid-row:auto!important;border-left:0;padding:0 0 14px;border-bottom:1px solid #ece4d41f}
+  .loud .bigmeter{grid-column:1;grid-row:auto}
+  .loud .readout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .loud .readout>.card:nth-child(2){grid-column:1/-1;grid-row:1;border-left:0;padding-left:0;min-height:0}
+  .loud .readout>.card:first-child{grid-row:2} .loud .readout>.card:nth-child(3){grid-row:2}
+}
+/* ---- phones: the masthead shrinks but still crops off the edge; tabs become a scrolling strip ---- */
+@media (max-width:600px){
+  .loud .top{height:62px}
+  .loud h1{top:-14px;left:-6px}
+  .loud h1 span{font-size:70px;letter-spacing:-.05em}
+  .loud h1 em{left:82px;top:16px;font-size:50px;text-shadow:4px 3px 0 #ff5a1f73}
+  .loud .libchip{right:30px;top:12px;font-size:10px;letter-spacing:.14em;padding:6px 10px 5px;max-width:11em}
+  .loud .ver{right:6px;top:24px;font-size:10px}
+  .loud .upd{right:30px;top:36px;font-size:10px;padding:5px 8px}
+  .loud .tabs{gap:16px;padding:0 12px;height:44px;overflow-x:auto}
+  .loud .tabs button{font-size:13px!important;letter-spacing:.06em!important;padding-bottom:9px}
+  .loud .tabs [data-tab="reply"],.loud .tabs [data-tab="songs"]{font-size:16px!important}
+  .loud .tabs button[aria-selected="true"]{font-size:24px!important;letter-spacing:-.05em!important;padding:2px 16px 3px 10px;margin-bottom:8px}
+  .loud .pane{padding:10px 12px 8px}
+  .loud .subtabs{gap:14px;margin:0 -12px 10px;padding:0 12px}
+  .loud .subtabs button{font-size:12px!important}
+  .loud .subtabs button[aria-selected="true"]{font-size:24px!important}
+  .loud .rack .subtabs{margin:0 -12px 10px}
+  .loud .rgrp[data-g="char"]::before,.loud .lp-deck::before,.loud .library::before,.loud .readout::before{font-size:70px;top:-8px}
+  .loud .presets span{font-size:30px!important}
+  .loud .presets input:checked+span{font-size:42px!important}
+  .loud .rgrp[data-g="char"] .knobs{gap:10px 16px;margin-top:14px}
+  .loud .kslot:has(#kRhythm){--ks:118px} .loud .kslot:has(#kNotes){--ks:96px} .loud .kslot:has(#kSwing){--ks:60px}
+  .loud .kslot:has(#kRhythm) .klab{font-size:44px} .loud #kRhythmVal{font-size:30px}
+  .loud .kslot:has(#kNotes) .klab{font-size:36px} .loud #kNotesVal{font-size:24px}
+  .loud .rgrp[data-g="levels"]>.knobs{display:grid;grid-template-columns:1fr 1fr;gap:16px 8px}
+  .loud .rgrp[data-g="mus"]>.rack-title span:first-child{font-size:40px}
+  .loud .chain{flex-direction:column;gap:8px}
+  .loud .cable{flex:none;align-self:center}
+  .loud .cable::after{content:"↓"}
+  .loud .jack{writing-mode:horizontal-tb;transform:none;align-self:flex-start}
+  .loud .pd-zap{transform:rotate(1deg)}
+  .loud .phase{font-size:96px;margin-left:-16px}
+  .loud body.playing .phase{font-size:min(110px,14vh);margin-left:-16px}
+  .loud .pip{width:24px;height:24px}
+  .loud .pips{gap:8px}
+  .loud .transport{margin:4px -12px;padding:10px 18px 12px;gap:8px 18px}
+  .loud .lcd input{font-size:60px}
+  .loud #meter{font-size:40px}
+  .loud .formsel{font-size:16px;min-width:0}
+  .loud #startBtn{font-size:62px;min-width:190px;padding:14px 34px 6px 18px;margin:-26px 0 -12px -10px}
+  .loud .stopbig{font-size:56px;min-width:170px;margin-top:-20px}
+  .loud .go{gap:4px 14px}
+  .loud .recb{font-size:18px}
+  .loud .lp-deck{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "ring" "peds" "foot" "lanes"}
+  .loud .lp-ring{width:170px;height:170px;justify-self:center}
+  .loud .lp-rnum{font-size:70px} .loud .lp-rlab{bottom:40px}
+  .loud .lp-ped:has(#lpRec) b{font-size:34px}
+  .loud .lp-lane canvas{inset:4px 80px 4px 90px;width:calc(100% - 170px)}
+  .loud .lp-lname{font-size:18px;max-width:86px}
+  .loud .lp-recbar{left:90px}
+  .loud .lp-banktop h2,.loud .songtop h2{font-size:38px}
+  .loud .libmode span{font-size:34px!important}
+  .loud .library .libmode input:checked+span{font-size:38px!important}
+  .loud #songKey{font-size:34px}
+  .loud .readout{grid-template-columns:minmax(0,1fr)}
+  .loud .readout>.card:not(.moves){grid-column:1!important;grid-row:auto!important;border-left:0;padding:0 0 12px;min-height:0}
+  .loud .card.moves{margin:12px -12px 0;padding:14px 18px 18px;transform:rotate(-1deg)}
+  .loud .moverow{flex-direction:column;align-items:flex-start;gap:6px}
+  .loud #rhythmMoves li:first-child{font-size:22px} .loud #noteMoves li:first-child{font-size:26px} .loud #memMoves li:first-child{font-size:24px}
+  .loud .beated{inset:58px 10px calc(var(--gob,80px) + 12px);padding:44px 16px 16px;box-shadow:8px 8px 0 var(--org)}
+  .loud .beated .behead h2{left:2px;top:6px;font-size:54px}
+  .loud .beated .behead button{top:40px;right:2px;font-size:14px;padding:6px 10px}
+  .loud .skillcard p,.loud .skillcard small{padding-left:0}
+  .loud .beated .usebtn{font-size:34px}
+  .loud .pad b{font-size:28px}
+  .loud #pane-jam .stage{grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"phase side" "form form" "where where" "back back" "roll roll" "legend legend" "play play";column-gap:10px}
+  .loud .phase{white-space:normal}
+  .loud #pane-jam .phase{font-size:84px;line-height:.82}
+  .loud body.playing #pane-jam .phase{font-size:min(84px,11vh)}
+  .loud #pane-jam .formstrip{margin-top:4px}
+  .loud .formlab{font-size:24px}
+  .loud .fpair{height:34px} .loud .fpair span{font-size:20px;min-width:30px}
+  .loud .rgrp[data-g="char"] .knobs{flex-wrap:wrap}
+  .loud .go .meterwrap{min-width:70px}
+  .loud .msg{padding-left:0}
+  .loud body.playing .stage{padding:10px 14px 0}
+  .loud body.playing .playbar{margin:0 -14px;padding-right:14px;gap:12px}
+  .loud #ctlBtn{font-size:12px;padding:6px 10px}
+  .loud .beatgroup{width:100%}
+  .loud .beatbtns{flex-direction:row;flex-wrap:wrap;gap:4px 10px;align-items:center}
+  .loud .beatbtns span{font-size:12px} .loud .beatbtns label:nth-child(3) span{font-size:14px}
+  .loud .beatbtns input:checked+span{font-size:16px}
+}
+.loud #ctlBtn{white-space:nowrap}
+.loud .lp-foot .mini span{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -624,11 +1345,13 @@ body.playing .lp-back{flex:none}
         <div class="kslot"><div class="knob" id="kClick"></div><div class="klab">Beat</div><div class="kval" id="kClickVal"></div></div>
         <div class="kslot"><div class="knob" id="kReply"></div><div class="klab">Reply</div><div class="kval" id="kReplyVal"></div></div>
       </div>
+      <div class="expr">
       <div class="rack-title rack-sub"><span>Expression</span><span class="rack-hint">On the reply</span></div>
       <div class="knobs">
         <div class="kslot"><div class="knob" id="kBend"></div><div class="klab">Bend</div><div class="kval" id="kBendVal"></div></div>
         <div class="kslot"><div class="knob" id="kWah"></div><div class="klab">Wah</div><div class="kval" id="kWahVal"></div></div>
         <div class="kslot"><div class="knob" id="kTrem"></div><div class="klab">Tremolo</div><div class="kval" id="kTremVal"></div></div>
+      </div>
       </div>
       </div>
       <div class="rgrp" data-g="mus">
@@ -667,6 +1390,7 @@ body.playing .lp-back{flex:none}
             <div><div class="phase" id="lpPhase">Empty</div><div class="where" id="lpWhere"></div></div>
             <div class="beatside"><div class="lp-barct" id="lpBarCt"></div><div class="pips" id="lpPips" aria-hidden="true"></div></div>
           </div>
+          <div class="lp-ring" id="lpRing" aria-hidden="true"><span class="lp-rnum"><b id="lpRingN">–</b><small id="lpRingOf"></small></span><span class="lp-rlab">bar of the loop</span></div>
           <div class="lp-lanes" id="lpLanes"></div>
           <div class="lp-pedals">
             <div class="lp-ped"><button type="button" class="lp-sw rec" id="lpRec" aria-label="Record"><i></i></button><b id="lpRecLab">Record</b><small id="lpRecSub">a new loop</small></div>
@@ -768,6 +1492,7 @@ body.playing .lp-back{flex:none}
       <div class="ctl">
         <label for="voice">Reply sound</label>
         <select id="voice"><option value="pluck">Plucked string</option><option value="keys">Electric piano</option><option value="synth">Synth lead</option><option value="vibes">Vibes</option><option value="bank">My sound bank</option></select>
+        <svg class="lwave" viewBox="0 0 360 80" aria-hidden="true"><path d="M0 40 Q 12 0 24 40 T 48 40 Q 60 10 72 40 T 96 40 Q 108 18 120 40 T 144 40 Q 156 24 168 40 T 192 40 Q 204 28 216 40 T 240 40 Q 252 32 264 40 T 288 40 Q 300 35 312 40 T 336 40 L 360 40"/></svg>
         <button type="button" class="small" id="bankOpen">Sound banks</button>
         <p class="hint" id="bankHint"></p>
       </div>
@@ -778,6 +1503,14 @@ body.playing .lp-back{flex:none}
           <label><input type="radio" name="input" value="demo" id="inDemo"><span>Demo riffs</span></label>
         </div>
         <p class="hint">Demo riffs plays a made-up guitar phrase on your turn, so you can hear how it trades without a guitar. With the mic, headphones or a little distance from the speaker help, so the reply doesn't get heard as you.</p>
+      </div>
+      <div class="ctl lookctl">
+        <span class="lab">Look</span>
+        <div class="seg" role="radiogroup" aria-label="Look">
+          <label><input type="radio" name="look" value="calm" id="lk-calm"><span>As before</span></label>
+          <label><input type="radio" name="look" value="loud" id="lk-loud"><span>Loud</span></label>
+        </div>
+        <p class="hint">Loud is the poster look from David Carson's redesign: the same controls in the same places, set big enough to read from a stool. It's kept on this device.</p>
       </div>
     </div>
     <div class="sgrp" data-g="audio">
@@ -826,6 +1559,12 @@ body.playing .lp-back{flex:none}
           <input type="range" id="clickNudge" min="-150" max="150" step="1">
         </div>
         <p class="hint" id="routeHint"></p>
+      </div>
+      <div class="ctl bigmeter" aria-hidden="true">
+        <div class="bmhead"><b>Input</b><i id="bmOk">waiting for sound</i></div>
+        <div class="bmbars" id="bigMeter"></div>
+        <span class="lab" id="bmLab"></span>
+        <p class="hint">The same level the meter by Start shows, big enough to check from across the room.</p>
       </div>
     </div>
     <div class="sgrp" data-g="listen">
@@ -991,6 +1730,13 @@ body.playing .lp-back{flex:none}
 'use strict';
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
+// the look: 'calm' (as before) or 'loud' (David Carson's poster redesign). Kept on this device only, like the tab you were on.
+const LOOK = {
+  loud: () => document.documentElement.classList.contains('loud'),
+  wave: () => LOOK.loud() ? '#ece4d4' : '#b49bff',
+  waveOff: () => LOOK.loud() ? '#5a544c' : '#5b5470',
+};
+const PICKERS = [];   // [select, its Loud-look picker]
 const NOTE = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const pcOf = m => ((m % 12) + 12) % 12;
 const noteName = m => NOTE[pcOf(m)] + (Math.floor(m / 12) - 1);
@@ -3273,7 +4019,9 @@ function showReadout(c){
   const fo = $('feelOut');
   if (c.feel == null) { fo.textContent = 'Not enough offbeats to tell'; fo.classList.add('empty'); }
   else { fo.textContent = c.feel < 2 ? 'Straight' : `Swung ${swingText(c.feel)} on the ${S.swingGrid === 16 ? '16ths' : '8ths'}`; fo.classList.remove('empty'); }
-  const chs = [...new Set(c.you.filter(n => n.hc).map(n => n.hc.name))]; const ko = $('keyOut'); ko.textContent = (chs.length ? `Chords ${chs.join(' ')} · ` : '') + `${NOTE[c.key.root]} ${c.key.mode}${curSong() && curSong().key ? ' (the song’s key)' : ''}`; ko.classList.remove('empty');
+  const chs = [...new Set(c.you.filter(n => n.hc).map(n => n.hc.name))], ko = $('keyOut'); ko.textContent = '';
+  [['kc', chs.length ? `Chords ${chs.join(' ')}` : ''], ['kk', `${NOTE[c.key.root]} ${c.key.mode}`], ['ks', curSong() && curSong().key ? ' (the song’s key)' : '']].forEach(([cl, t]) => { if (!t) return; const sp = document.createElement('span'); sp.className = cl; sp.textContent = t; ko.appendChild(sp); });
+  ko.classList.remove('empty');
   if (curSong()) { const ul = $('songMoves'); ul.textContent = ''; const li = document.createElement('li'); li.textContent = c.songInfo || 'Too few notes to match against the song'; ul.appendChild(li); }
   const memList = (c.memory && c.memory.length ? c.memory : [S.memory > 0 ? 'Nothing from earlier this round' : 'Memory is off']).concat(c.sampled && curBank() ? [`Sampled ${c.sampled} note${c.sampled > 1 ? 's' : ''} into ${curBank().name}`] : []);
   $('skillRow').hidden = !(c.skills && c.skills.length);
@@ -3289,9 +4037,17 @@ function fit(){ const r = cv.getBoundingClientRect(), d = window.devicePixelRati
 new ResizeObserver(fit).observe(cv);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = {};
-['--you', '--me', '--line', '--muted', '--fg', '--panel2'].forEach(k => COL[k] = css(k));
+let colKey = '';
+function rollCols(){
+  const k = (LOOK.loud() ? 'L' : 'C') + document.body.classList.contains('playing') + stage.dataset.phase;
+  if (k === colKey) return; colKey = k;
+  const cs = getComputedStyle(stage);
+  ['--you', '--me', '--line', '--muted', '--fg', '--panel2'].forEach(n => COL[n] = cs.getPropertyValue(n).trim());
+}
+rollCols();
 
 function drawRoll(now){
+  rollCols();
   g2.clearRect(0, 0, cw, ch);
   if (!run) { drawIdle(); return; }
   { const r0 = tmAt(now); if (r0.pedal) { drawPedal(now, r0, Math.floor((now - r0.t0) / r0.barDur)); return; } }
@@ -3456,6 +4212,19 @@ function drawIdle(){
 }
 
 let meterV = 0;
+// the big input meter on Setup, Audio (Loud look): 24 rising bars, lit up to the level
+const BIGM = {
+  el: null, lit: -1, ok: null,
+  on(){ if (!LOOK.loud()) return false; const p = $('pane-setup'); return !p.hidden && document.querySelector('.controls').dataset.sub === 'audio'; },
+  show(v){
+    if (!this.el) { this.el = $('bigMeter'); this.el.innerHTML = Array.from({length: 24}, (_, i) => `<i style="height:${(18 + i * 82 / 23).toFixed(1)}%"></i>`).join(''); }
+    const n = Math.round(v * 24);
+    if (n !== this.lit) { this.lit = n; [...this.el.children].forEach((b, i) => b.classList.toggle('on', i < n)); }
+    const ok = v > 0.08; if (ok !== this.ok) { this.ok = ok; $('bmOk').textContent = ok ? 'it’s working' : 'waiting for sound'; $('bmOk').classList.toggle('on', ok); }
+    const lab = ($('inDev').selectedOptions[0] || {}).textContent + ' · ' + (S.inCh === 'both' ? 'both' : 'input ' + S.inCh);
+    if ($('bmLab').textContent !== lab) $('bmLab').textContent = lab;
+  },
+};
 function frame(){
   const now = A ? clockNow() - outLat() : 0;
   if (run) {
@@ -3492,6 +4261,7 @@ function frame(){
     $('drumLights').querySelectorAll('i').forEach(i => i.classList.toggle('on', on.has(i.dataset.k))); }
   meterV = Math.max(rec.level, meterV * 0.92); rec.level *= 0.9;
   $('meterFill').style.width = Math.min(100, Math.sqrt(meterV) * 120) + '%';
+  if (BIGM.on()) BIGM.show(Math.min(1, Math.sqrt(meterV) * 1.2));
   requestAnimationFrame(frame);
 }
 
@@ -3511,7 +4281,7 @@ function syncUI(){
   $('instNote').textContent = 'You: ' + INST().name;
   $('voice').value = S.voice; $(S.input === 'mic' ? 'inMic' : 'inDemo').checked = true;
   $('hearing').value = HEARING[S.hearing] ? S.hearing : 'sharp'; $('hearHint').textContent = HEAR_NOTES[$('hearing').value];
-  $('sens').value = S.sens; $('sensOut').textContent = S.sens + ' / 10';
+  $('sens').value = S.sens; $('sensOut').innerHTML = `<b>${+S.sens}</b> / 10`;
   KNOBS.forEach(k => k.render());
   $(S.swingGrid === 16 ? 'sg16' : 'sg8').checked = true;
   $('st' + STYLE().name).checked = true; $('styleNote').textContent = STYLE_NOTES[S.style] || STYLE_NOTES.open;
@@ -3527,6 +4297,7 @@ function syncUI(){
   $('meterLab').textContent = S.input === 'mic' ? 'Mic level' : 'Demo level';
   if (typeof showLatency === 'function') showLatency();
   if ($('pedalLight')) $('pedalLight').hidden = S.form !== 'pedal';
+  syncPickers();
 }
 const bindRange = (id, key) => $(id).addEventListener('input', e => { S[key] = +e.target.value; syncUI(); save(); applyVolumes(); });
 bindRange('sens', 'sens'); bindRange('latency', 'latency');
@@ -3565,7 +4336,8 @@ function makeKnob(id, key, label, color, fmt, ends){
     const v = S[key], a = -135 + 270 * v / 100;
     valPath.setAttribute('d', v > 0.5 ? arc(41, -135, a) : '');
     cap.style.transform = `rotate(${a}deg)`;
-    out.textContent = fmt(v);
+    out.textContent = fmt(v); out.classList.toggle('off', /^off$/i.test(out.textContent));
+    el.style.setProperty('--v', (v / 100).toFixed(3));
     el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', fmt(v));
   }};
   const set = v => { S[key] = Math.max(0, Math.min(100, Math.round(v))); k.render(); applyVolumes(); save(); };
@@ -4712,6 +5484,9 @@ function renderSongPanel(){
     const bars = rf.P / meterOf(rf.meter).bar;
     meta.textContent = `${rf.meter} · ${bars} bar${bars > 1 ? 's' : ''} · played ${rf.plays}×`;
     head.appendChild(meta);
+    const tally = document.createElement('span'); tally.className = 'tally' + (rf.established ? '' : ' idea'); tally.setAttribute('aria-hidden', 'true');
+    tally.textContent = Array.from({length: Math.ceil(Math.min(rf.plays, 30) / 5)}, (_, i) => '|'.repeat(Math.min(5, Math.min(rf.plays, 30) - i * 5)).replace('|||||', '||||/')).join(' ') + (rf.plays > 30 ? '+' : '');
+    head.appendChild(tally);
     const del = document.createElement('button'); del.type = 'button'; del.className = 'small'; del.textContent = 'Remove';
     let armed = null;
     del.addEventListener('click', () => {
@@ -5294,7 +6069,7 @@ function lpKeep(id){
       </div>
     </div>
     <div class="lp-btns">${editing || changes ? '<button type="button" id="lpkCancel">Cancel</button>' : '<button type="button" id="lpkThrow">Throw away</button><button type="button" id="lpkCancel">Not yet</button>'}<button type="button" class="lp-primary" id="lpkKeep">${editing || changes ? 'Save' : 'Keep'}</button></div>`, d => {
-    requestAnimationFrame(() => drawWave($('lpkWave'), loopPeaks(l), '#b49bff', l.bars));
+    requestAnimationFrame(() => drawWave($('lpkWave'), loopPeaks(l), LOOK.wave(), l.bars));
     $('lpkName').addEventListener('input', e => { name = e.target.value; });
     d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.t; tags.has(t) ? tags.delete(t) : tags.add(t); draw(); }));
     d.querySelectorAll('[data-s]').forEach(c => c.addEventListener('change', () => { c.checked ? songs.add(c.dataset.s) : songs.delete(c.dataset.s); c.closest('label').classList.toggle('on', c.checked); }));
@@ -5406,7 +6181,7 @@ function renderLoops(){
     lanes.dataset.sig = sig;
     if (l && lpHasTake()) {
       lanes.innerHTML = l.layers.map((y, i) => `<div class="lp-lane${y.muted ? ' muted' : ''}"><span class="lp-lname">${escH(y.name)}</span><canvas data-i="${i}"></canvas><span class="lp-lbtns"><button type="button" class="lp-mini" data-m="${i}" aria-pressed="${y.muted}" title="Mute this layer">M</button>${l.layers.length > 1 ? `<button type="button" class="lp-mini" data-x="${i}" title="Take this layer out">×</button>` : ''}</span></div>`).join('') + '<span class="lp-ph" id="lpPh"></span>';
-      requestAnimationFrame(() => lanes.querySelectorAll('canvas').forEach(cv => { const y = l.layers[+cv.dataset.i]; if (!y.pk) y.pk = peaksOf(y.pcm, 240); drawWave(cv, y.pk, y.muted ? '#5b5470' : '#b49bff', l.bars); }));
+      requestAnimationFrame(() => lanes.querySelectorAll('canvas').forEach(cv => { const y = l.layers[+cv.dataset.i]; if (!y.pk) y.pk = peaksOf(y.pcm, 240); drawWave(cv, y.pk, y.muted ? LOOK.waveOff() : LOOK.wave(), l.bars); }));
       lanes.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const y = l.layers[+b.dataset.m]; y.muted = !y.muted; loopTouched(l); DK.saved = false; lpRestartNow(); renderLoops(); }));
       lanes.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => { const y = l.layers.splice(+b.dataset.x, 1)[0]; if (l.layers[0] && l.layers[0].name !== 'Take' && !l.layers.some(z => z.name === 'Take')) {} loopTouched(l); DK.saved = false; lpRestartNow(); lpSay(`${y.name} taken out.`); renderLoops(); }));
     } else lanes.innerHTML = `<div class="lp-lane lp-empty"><span class="lp-lname">${s === 'empty' ? 'No loop yet' : 'Take'}</span><div class="lp-recbar"><i id="lpRecFill"></i></div></div><span class="lp-ph" id="lpPh"></span>`;
@@ -5461,7 +6236,7 @@ function renderBank(){
         <button type="button" class="small" data-act="del">Delete</button></div>` : ''}
     </div>`;
   }).join('');
-  requestAnimationFrame(() => list.querySelectorAll('.lp-row').forEach(row => { const l = loopById(row.dataset.id); if (l) drawWave(row.querySelector('canvas'), loopPeaks(l), '#b49bff', l.bars); }));
+  requestAnimationFrame(() => list.querySelectorAll('.lp-row').forEach(row => { const l = loopById(row.dataset.id); if (l) drawWave(row.querySelector('canvas'), loopPeaks(l), LOOK.loud() && row.classList.contains('playing') ? '#0e0d0c' : LOOK.wave(), l.bars); }));
   list.querySelectorAll('[data-act]').forEach(el => el.addEventListener('click', e => {
     const id = el.closest('.lp-row').dataset.id, l = loopById(id), act = el.dataset.act; e.stopPropagation();
     if (!l) return;
@@ -5497,7 +6272,7 @@ function renderBack(){
   cap.disabled = !run;
   const l = playing ? DK.loop : (S.loopBack && loopById(S.loopBack));
   const cv = $('lpBackWave'), k = l ? lpKey(l) + (playing ? 'p' : '') : '';
-  if (cv.dataset.k !== k || !cv.width) { cv.dataset.k = k; requestAnimationFrame(() => { if (l && lpHasTakeOf(l)) drawWave(cv, loopPeaks(l), playing ? '#b49bff' : '#5b5470', l.bars); else drawWave(cv, null, '', 0); }); }
+  if (cv.dataset.k !== k || !cv.width) { cv.dataset.k = k; requestAnimationFrame(() => { if (l && lpHasTakeOf(l)) drawWave(cv, loopPeaks(l), playing ? LOOK.wave() : LOOK.waveOff(), l.bars); else drawWave(cv, null, '', 0); }); }
 }
 const lpHasTakeOf = l => !!(l && l.layers[0] && l.layers[0].pcm);
 function renderSongLoops(){
@@ -5541,6 +6316,17 @@ function lpFrame(now){
     } else if (DK.state === 'free') { bc = ((now - DK.rec.t0) > 0 ? (now - DK.rec.t0).toFixed(1) : '0.0') + ' s'; const f = $('lpRecFill'); if (f) f.style.width = ((now - DK.rec.t0) % 2 / 2 * 100) + '%'; }
     else if ($('lpPips').children.length) $('lpPips').querySelectorAll('.pip').forEach(p => p.classList.remove('on'));
     $('lpBarCt').textContent = bc;
+    if (LOOK.loud()) {
+      const ring = $('lpRing'), L = DK.loop, bars = L && L.bars || (DK.rec && DK.rec.len) || 0;
+      let p = 0, n = '–';
+      if (pos != null && L) { p = pos; n = Math.min(L.bars, Math.floor(pos * L.bars) + 1); }
+      else if (DK.state === 'rec' && DK.rec.t0 != null && C) { const b = (now - DK.rec.t0) / C.barDur; n = Math.max(1, Math.floor(b) + 1); p = DK.rec.len ? Math.min(1, b / DK.rec.len) : b % 1; }
+      else if (DK.state === 'free') { n = Math.floor(Math.max(0, now - DK.rec.t0)); p = (now - DK.rec.t0) % 2 / 2; }
+      ring.style.setProperty('--p', p.toFixed(3)); ring.dataset.st = DK.state;
+      if ($('lpRingN').textContent !== String(n)) $('lpRingN').textContent = n;
+      const of = DK.state === 'free' ? 's' : bars ? '/' + bars : '';
+      if ($('lpRingOf').textContent !== of) $('lpRingOf').textContent = of;
+    }
   }
   const bp = $('lpBackPh'); if (bp) { const show = !!run && pos != null; bp.hidden = !show; if (show) bp.style.left = (pos * 100) + '%'; }
 }
@@ -5588,6 +6374,7 @@ function showTab(t){
   if (!$('pane-' + t)) t = 'jam';
   document.querySelectorAll('.tabs [data-tab]').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + t; });
+  { const bar = document.querySelector('.tabs'), b = $('tab-' + t); if (b && bar.scrollWidth > bar.clientWidth) b.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
   try { localStorage.setItem('riffTrader.tab', t); } catch (e) {}
   if (t === 'jam') requestAnimationFrame(fit);
   if (t === 'loops' || t === 'songs' || t === 'jam') { const ln = $('lpLanes'); if (ln) ln.dataset.sig = ''; $('lpBackWave').dataset.k = ''; requestAnimationFrame(renderLoops); }
@@ -5603,7 +6390,7 @@ document.querySelectorAll('.tabs [data-tab]').forEach(b => b.addEventListener('c
 tabKeys(document.querySelector('.tabs'), b => showTab(b.dataset.tab));
 document.querySelectorAll('.subtabs').forEach(bar => {
   const host = bar.closest('.rack, .controls'), key = 'riffTrader.sub.' + (host.classList.contains('rack') ? 'reply' : 'setup');
-  const pick = b => { host.dataset.sub = b.dataset.sub; bar.querySelectorAll('[data-sub]').forEach(x => { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; }); try { localStorage.setItem(key, b.dataset.sub); } catch (e) {} };
+  const pick = b => { host.dataset.sub = b.dataset.sub; if (b.scrollIntoView && bar.scrollWidth > bar.clientWidth) b.scrollIntoView({block: 'nearest', inline: 'nearest'}); bar.querySelectorAll('[data-sub]').forEach(x => { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; }); try { localStorage.setItem(key, b.dataset.sub); } catch (e) {} };
   bar.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => pick(b)));
   tabKeys(bar, pick);
   let saved = null; try { saved = localStorage.getItem(key); } catch (e) {}
@@ -5651,7 +6438,38 @@ $('expTo').addEventListener('change', e => { S.expTo = e.target.value; save(); }
 renderMidi();
 if (S.midiOut || (S.pedalSw && S.pedalSw.type !== 'key') || S.pedalExp) midiInit();
 
-syncUI(); buildPips(); fit(); renderLib(); renderSongPanel(); renderFormStrip(true); requestAnimationFrame(frame);
+/* --- the look: As before, or Loud (Setup, Instrument). Only the styles change; every control stays the same one. --- */
+// a select with a handful of choices, shown in the Loud look as the chosen one huge and the rest as a quiet list
+function makePicker(id){
+  const sel = $(id), box = document.createElement('div');
+  box.className = 'lpick'; box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', sel.labels[0] ? sel.labels[0].textContent : id);
+  [...sel.options].forEach(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = o.value; b.setAttribute('role', 'radio');
+    const m = o.textContent.match(/^(.*?)\s*(\(.*\))?$/); b.textContent = m[1]; if (m[2]) { const sm = document.createElement('small'); sm.textContent = ' ' + m[2]; b.appendChild(sm); }
+    b.addEventListener('click', () => { if (sel.value === o.value) return; sel.value = o.value; sel.dispatchEvent(new Event('change', {bubbles: true})); syncPickers(); });
+    box.appendChild(b);
+  });
+  sel.insertAdjacentElement('afterend', box); PICKERS.push([sel, box]);
+}
+function syncRanges(){ document.querySelectorAll('input[type=range]').forEach(r => r.style.setProperty('--f', ((r.value - r.min) / ((r.max - r.min) || 1)).toFixed(3))); }
+document.addEventListener('input', e => { if (e.target.type === 'range') syncRanges(); });
+function syncPickers(){ syncRanges(); PICKERS.forEach(([sel, box]) => box.querySelectorAll('button').forEach(b => { const on = b.dataset.v === sel.value; b.setAttribute('aria-checked', on); b.classList.toggle('on', on); })); }
+makePicker('instrument');
+$('instrument').addEventListener('change', () => setTimeout(syncPickers));
+function setLook(v, keep = true){
+  const loud = v === 'loud';
+  document.documentElement.classList.toggle('loud', loud);
+  if (keep) try { localStorage.setItem('riffTrader.look', loud ? 'loud' : 'calm'); } catch (e) {}
+  document.querySelector('meta[name=theme-color]').content = loud ? '#0e0d0c' : '#16131d';
+  $(loud ? 'lk-loud' : 'lk-calm').checked = true;
+  colKey = ''; BIGM.lit = -1; BIGM.ok = null;
+  const ln = $('lpLanes'); if (ln) ln.dataset.sig = ''; $('lpBackWave').dataset.k = '';
+  requestAnimationFrame(() => { fit(); renderLoops(); });
+}
+document.querySelectorAll('input[name=look]').forEach(el => el.addEventListener('change', e => { setLook(e.target.value); say(e.target.value === 'loud' ? 'Loud look on. Switch back in Setup, Instrument.' : 'Back to the look as before.'); }));
+setLook(LOOK.loud() ? 'loud' : 'calm', false);
+
+syncUI(); syncPickers(); buildPips(); fit(); renderLib(); renderSongPanel(); renderFormStrip(true); requestAnimationFrame(frame);
 </script>
 </body>
 </html>

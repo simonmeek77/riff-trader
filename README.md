@@ -26,6 +26,28 @@ pinned at the bottom whichever is open:
 The tab (and each sub-tab) you were on is remembered on the device. If a screen is too small for a tab
 (a very small phone, or a phone on its side), that tab scrolls on its own; the rest of the screen stays put.
 
+## Two looks: as before, or Loud
+
+*Setup → Instrument → Look* switches between the look as before and **Loud**, David Carson's poster
+redesign ("Reply, same map, louder"). Every control stays where it was and does the same thing; only the
+styling changes. In Loud:
+
+- The giant cropped **RIFF** masthead, the open tab as a skewed cream block, and a torn yellow **Start**
+  poster pinned at the bottom.
+- Impact and Arial Black for what you act on, Georgia italic for names, Courier for notes and readouts.
+  Values that matter mid-gig (the Reply level, Rhythm's word, Zappa's BYPASSED) are set big; things that
+  are off are crossed out rather than greyed.
+- One hero per tab: the turn on Jam (READY, YOUR TURN; on the reply's turn the whole stage floods teal and
+  the type goes black), a ring counting the bars on Loops, the song's name on Songs (each riff's plays as
+  tally marks), the key on Heard, and the chosen instrument, the sensitivity number and a big input meter
+  on Setup.
+- Pop-ups (Skills, Make a beat, Sound banks, the loop bank's dialog) are a sheet of paper over the dimmed
+  screen, with the title crashing through its top edge.
+
+It starts off. The choice belongs to the device (like the tab you were on), not to a session or song.
+Impact, Arial Black, Georgia and Courier New come with Windows; on Android, where they're missing, Anton and
+Archivo Black stand in (bundled in the installed app, from Google Fonts on the web).
+
 ## Freeform, sessions and songs
 
 The bar at the top picks how you're jamming:
@@ -531,7 +553,8 @@ The "What the reply did" panel names the rhythm moves and the note moves it made
 
 `app/` wraps the same web app in [Tauri 2](https://tauri.app), so it installs and runs offline on
 a Windows laptop and an Android phone or tablet. `app/scripts/build-web.mjs` copies `index.html`
-into `app/dist` and swaps the Google Fonts link for bundled fonts (`@fontsource`); the web
+into `app/dist` and swaps the Google Fonts link for bundled fonts (`@fontsource`, including Anton and
+Archivo Black for the Loud look); the web
 version on GitHub Pages carries on as it is. Nothing in `app/dist`, `node_modules` or build
 output is kept in Git.
 

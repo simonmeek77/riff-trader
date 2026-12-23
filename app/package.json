@@ -11,6 +11,8 @@
     "@tauri-apps/cli": "^2"
   },
   "dependencies": {
+    "@fontsource/anton": "^5",
+    "@fontsource/archivo-black": "^5",
     "@fontsource/bricolage-grotesque": "^5",
     "@fontsource/ibm-plex-mono": "^5",
     "@fontsource/instrument-sans": "^5"
